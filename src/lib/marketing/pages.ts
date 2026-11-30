@@ -80,6 +80,13 @@ export const marketingPages: Array<MarketingPage> = [
     changefreq: 'monthly',
   },
   {
+    key: 'vs-actual-budget',
+    en: '/vs-actual-budget',
+    it: '/it/vs-actual-budget',
+    priority: 0.7,
+    changefreq: 'monthly',
+  },
+  {
     key: 'guide-budget',
     en: '/guides/zero-based-budgeting',
     it: '/it/guide/budget-zero-based',
@@ -124,7 +131,7 @@ export const marketingPages: Array<MarketingPage> = [
 ];
 
 /** Bump when marketing copy changes; used as sitemap lastmod. */
-export const MARKETING_LASTMOD = '2026-11-26';
+export const MARKETING_LASTMOD = '2026-11-30';
 
 export function alternateFor(path: string): { en: string; it: string } | null {
   const page = marketingPages.find((entry) => entry.en === path || entry.it === path);

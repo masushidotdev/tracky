@@ -9,6 +9,8 @@ import { Route as FaqEnRoute, FaqEnView, faqEnItems } from '@/routes/faq';
 import { Route as FaqItRoute, FaqItView, faqItItems } from '@/routes/it/domande-frequenti';
 import { Route as OpenSourceEnRoute, OpenSourceEnView, openSourceEnFaq } from '@/routes/open-source';
 import { Route as OpenSourceItRoute, OpenSourceItView, openSourceItFaq } from '@/routes/it/open-source';
+import { Route as ActualEnRoute, VsActualBudgetEnView, vsActualBudgetEnFaq } from '@/routes/vs-actual-budget';
+import { Route as ActualItRoute, VsActualBudgetItView, vsActualBudgetItFaq } from '@/routes/it/vs-actual-budget';
 import { Route as VsEnRoute, VsSpreadsheetsEnView, vsSpreadsheetsEnFaq } from '@/routes/vs-spreadsheets';
 import { Route as VsItRoute, VsSpreadsheetsItView, vsSpreadsheetsItFaq } from '@/routes/it/vs-fogli-di-calcolo';
 import { Route as CouplesEnRoute, CouplesEnView, couplesEnFaq } from '@/routes/for-couples-and-families';
@@ -123,6 +125,28 @@ const b1Pages = [
     blogDate: null,
   },
   {
+    name: 'EN Vs Actual Budget',
+    locale: 'en' as const,
+    path: '/vs-actual-budget',
+    altPath: '/it/vs-actual-budget',
+    altLang: 'it',
+    Component: VsActualBudgetEnView,
+    Route: ActualEnRoute,
+    faq: vsActualBudgetEnFaq,
+    blogDate: null,
+  },
+  {
+    name: 'IT Vs Actual Budget',
+    locale: 'it' as const,
+    path: '/it/vs-actual-budget',
+    altPath: '/vs-actual-budget',
+    altLang: 'en',
+    Component: VsActualBudgetItView,
+    Route: ActualItRoute,
+    faq: vsActualBudgetItFaq,
+    blogDate: null,
+  },
+  {
     name: 'EN For Couples & Families',
     locale: 'en' as const,
     path: '/for-couples-and-families',
@@ -212,7 +236,7 @@ const b1Pages = [
   },
 ];
 
-describe('Atelier Phase b1 marketing pages (14 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (16 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {

@@ -69,6 +69,7 @@ function buildFooterColumns(locale: AppLocale): Array<{ title: string; links: Ar
         title: "Guide e casi d'uso",
         links: [
           { label: 'Tracky vs fogli di calcolo', href: '/it/vs-fogli-di-calcolo' },
+          { label: 'Tracky vs Actual Budget', href: '/it/vs-actual-budget' },
           { label: 'Per freelance e partita IVA', href: '/it/per-freelance-e-partita-iva' },
           { label: 'Per coppie e famiglie', href: '/it/per-coppie-e-famiglie' },
           { label: 'Guida al budget zero-based', href: '/it/guide/budget-zero-based' },
@@ -106,6 +107,7 @@ function buildFooterColumns(locale: AppLocale): Array<{ title: string; links: Ar
       title: 'Guides & use cases',
       links: [
         { label: 'Tracky vs. spreadsheets', href: '/vs-spreadsheets' },
+        { label: 'Tracky vs. Actual Budget', href: '/vs-actual-budget' },
         { label: 'For freelancers', href: '/for-freelancers' },
         { label: 'For couples & families', href: '/for-couples-and-families' },
         { label: 'Zero-based budgeting guide', href: '/guides/zero-based-budgeting' },

@@ -18,6 +18,7 @@ import { Route as ForFreelancersRouteImport } from './routes/for-freelancers'
 import { Route as OgRouteImport } from './routes/og'
 import { Route as OpenSourceRouteImport } from './routes/open-source'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as VsActualBudgetRouteImport } from './routes/vs-actual-budget'
 import { Route as VsSpreadsheetsRouteImport } from './routes/vs-spreadsheets'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
@@ -37,6 +38,7 @@ import { Route as ItOpenSourceRouteImport } from './routes/it/open-source'
 import { Route as ItPerCoppieEFamiglieRouteImport } from './routes/it/per-coppie-e-famiglie'
 import { Route as ItPerFreelanceEPartitaIvaRouteImport } from './routes/it/per-freelance-e-partita-iva'
 import { Route as ItPrezziRouteImport } from './routes/it/prezzi'
+import { Route as ItVsActualBudgetRouteImport } from './routes/it/vs-actual-budget'
 import { Route as ItVsFogliDiCalcoloRouteImport } from './routes/it/vs-fogli-di-calcolo'
 import { Route as ItBlogIndexRouteImport } from './routes/it/blog/index'
 import { Route as ItBlogSelfHostingTrackyDockerRouteImport } from './routes/it/blog/self-hosting-tracky-docker'
@@ -116,6 +118,11 @@ const OpenSourceRoute = OpenSourceRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VsActualBudgetRoute = VsActualBudgetRouteImport.update({
+  id: '/vs-actual-budget',
+  path: '/vs-actual-budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VsSpreadsheetsRoute = VsSpreadsheetsRouteImport.update({
@@ -214,6 +221,11 @@ const ItPerFreelanceEPartitaIvaRoute =
 const ItPrezziRoute = ItPrezziRouteImport.update({
   id: '/it/prezzi',
   path: '/it/prezzi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItVsActualBudgetRoute = ItVsActualBudgetRouteImport.update({
+  id: '/it/vs-actual-budget',
+  path: '/it/vs-actual-budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItVsFogliDiCalcoloRoute = ItVsFogliDiCalcoloRouteImport.update({
@@ -433,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/og': typeof OgRoute
   '/open-source': typeof OpenSourceRoute
   '/pricing': typeof PricingRoute
+  '/vs-actual-budget': typeof VsActualBudgetRoute
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
@@ -449,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/it/per-coppie-e-famiglie': typeof ItPerCoppieEFamiglieRoute
   '/it/per-freelance-e-partita-iva': typeof ItPerFreelanceEPartitaIvaRoute
   '/it/prezzi': typeof ItPrezziRoute
+  '/it/vs-actual-budget': typeof ItVsActualBudgetRoute
   '/it/vs-fogli-di-calcolo': typeof ItVsFogliDiCalcoloRoute
   '/blog/': typeof BlogIndexRoute
   '/it/': typeof ItIndexRoute
@@ -497,6 +511,7 @@ export interface FileRoutesByTo {
   '/og': typeof OgRoute
   '/open-source': typeof OpenSourceRoute
   '/pricing': typeof PricingRoute
+  '/vs-actual-budget': typeof VsActualBudgetRoute
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
@@ -513,6 +528,7 @@ export interface FileRoutesByTo {
   '/it/per-coppie-e-famiglie': typeof ItPerCoppieEFamiglieRoute
   '/it/per-freelance-e-partita-iva': typeof ItPerFreelanceEPartitaIvaRoute
   '/it/prezzi': typeof ItPrezziRoute
+  '/it/vs-actual-budget': typeof ItVsActualBudgetRoute
   '/it/vs-fogli-di-calcolo': typeof ItVsFogliDiCalcoloRoute
   '/blog': typeof BlogIndexRoute
   '/it': typeof ItIndexRoute
@@ -561,6 +577,7 @@ export interface FileRoutesById {
   '/og': typeof OgRoute
   '/open-source': typeof OpenSourceRoute
   '/pricing': typeof PricingRoute
+  '/vs-actual-budget': typeof VsActualBudgetRoute
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
@@ -578,6 +595,7 @@ export interface FileRoutesById {
   '/it/per-coppie-e-famiglie': typeof ItPerCoppieEFamiglieRoute
   '/it/per-freelance-e-partita-iva': typeof ItPerFreelanceEPartitaIvaRoute
   '/it/prezzi': typeof ItPrezziRoute
+  '/it/vs-actual-budget': typeof ItVsActualBudgetRoute
   '/it/vs-fogli-di-calcolo': typeof ItVsFogliDiCalcoloRoute
   '/blog/': typeof BlogIndexRoute
   '/it/': typeof ItIndexRoute
@@ -628,6 +646,7 @@ export interface FileRouteTypes {
     | '/og'
     | '/open-source'
     | '/pricing'
+    | '/vs-actual-budget'
     | '/vs-spreadsheets'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
@@ -644,6 +663,7 @@ export interface FileRouteTypes {
     | '/it/per-coppie-e-famiglie'
     | '/it/per-freelance-e-partita-iva'
     | '/it/prezzi'
+    | '/it/vs-actual-budget'
     | '/it/vs-fogli-di-calcolo'
     | '/blog/'
     | '/it/'
@@ -692,6 +712,7 @@ export interface FileRouteTypes {
     | '/og'
     | '/open-source'
     | '/pricing'
+    | '/vs-actual-budget'
     | '/vs-spreadsheets'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
@@ -708,6 +729,7 @@ export interface FileRouteTypes {
     | '/it/per-coppie-e-famiglie'
     | '/it/per-freelance-e-partita-iva'
     | '/it/prezzi'
+    | '/it/vs-actual-budget'
     | '/it/vs-fogli-di-calcolo'
     | '/blog'
     | '/it'
@@ -755,6 +777,7 @@ export interface FileRouteTypes {
     | '/og'
     | '/open-source'
     | '/pricing'
+    | '/vs-actual-budget'
     | '/vs-spreadsheets'
     | '/_authenticated/_app'
     | '/blog/self-hosting-tracky-docker'
@@ -772,6 +795,7 @@ export interface FileRouteTypes {
     | '/it/per-coppie-e-famiglie'
     | '/it/per-freelance-e-partita-iva'
     | '/it/prezzi'
+    | '/it/vs-actual-budget'
     | '/it/vs-fogli-di-calcolo'
     | '/blog/'
     | '/it/'
@@ -822,6 +846,7 @@ export interface RootRouteChildren {
   OgRoute: typeof OgRoute
   OpenSourceRoute: typeof OpenSourceRoute
   PricingRoute: typeof PricingRoute
+  VsActualBudgetRoute: typeof VsActualBudgetRoute
   VsSpreadsheetsRoute: typeof VsSpreadsheetsRoute
   BlogSelfHostingTrackyDockerRoute: typeof BlogSelfHostingTrackyDockerRoute
   BlogTrackyV010Route: typeof BlogTrackyV010Route
@@ -838,6 +863,7 @@ export interface RootRouteChildren {
   ItPerCoppieEFamiglieRoute: typeof ItPerCoppieEFamiglieRoute
   ItPerFreelanceEPartitaIvaRoute: typeof ItPerFreelanceEPartitaIvaRoute
   ItPrezziRoute: typeof ItPrezziRoute
+  ItVsActualBudgetRoute: typeof ItVsActualBudgetRoute
   ItVsFogliDiCalcoloRoute: typeof ItVsFogliDiCalcoloRoute
   BlogIndexRoute: typeof BlogIndexRoute
   ItIndexRoute: typeof ItIndexRoute
@@ -917,6 +943,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vs-actual-budget': {
+      id: '/vs-actual-budget'
+      path: '/vs-actual-budget'
+      fullPath: '/vs-actual-budget'
+      preLoaderRoute: typeof VsActualBudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vs-spreadsheets': {
@@ -1050,6 +1083,13 @@ declare module '@tanstack/react-router' {
       path: '/it/prezzi'
       fullPath: '/it/prezzi'
       preLoaderRoute: typeof ItPrezziRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/vs-actual-budget': {
+      id: '/it/vs-actual-budget'
+      path: '/it/vs-actual-budget'
+      fullPath: '/it/vs-actual-budget'
+      preLoaderRoute: typeof ItVsActualBudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/it/vs-fogli-di-calcolo': {
@@ -1421,6 +1461,7 @@ const rootRouteChildren: RootRouteChildren = {
   OgRoute: OgRoute,
   OpenSourceRoute: OpenSourceRoute,
   PricingRoute: PricingRoute,
+  VsActualBudgetRoute: VsActualBudgetRoute,
   VsSpreadsheetsRoute: VsSpreadsheetsRoute,
   BlogSelfHostingTrackyDockerRoute: BlogSelfHostingTrackyDockerRoute,
   BlogTrackyV010Route: BlogTrackyV010Route,
@@ -1437,6 +1478,7 @@ const rootRouteChildren: RootRouteChildren = {
   ItPerCoppieEFamiglieRoute: ItPerCoppieEFamiglieRoute,
   ItPerFreelanceEPartitaIvaRoute: ItPerFreelanceEPartitaIvaRoute,
   ItPrezziRoute: ItPrezziRoute,
+  ItVsActualBudgetRoute: ItVsActualBudgetRoute,
   ItVsFogliDiCalcoloRoute: ItVsFogliDiCalcoloRoute,
   BlogIndexRoute: BlogIndexRoute,
   ItIndexRoute: ItIndexRoute,
