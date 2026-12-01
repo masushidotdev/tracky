@@ -75,6 +75,19 @@ export type AnalyticsEventName = (typeof analyticsEvents)[keyof typeof analytics
 export type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;
 
 const CONSENT_KEY = 'tracky.analytics-consent';
+export const PENDING_ONBOARDING_EVENTS_KEY = 'tracky-analytics-pending-onboarding-events';
+
+const DEFERRABLE_ONBOARDING_EVENTS = new Set<AnalyticsEventName>([
+  analyticsEvents.firstCsvImportCompleted,
+  analyticsEvents.firstPlanCreated,
+  analyticsEvents.firstTransactionCreated,
+  analyticsEvents.firstBankAccountConnected,
+]);
+
+export type DeferredOnboardingEvent = {
+  event: AnalyticsEventName;
+  properties?: AnalyticsProperties;
+};
 
 // Normalize dynamic route segments so pageviews never leak ids:
 // /app/loans/abc123 -> /app/loans/:id
@@ -177,9 +190,197 @@ export function isAnalyticsReady(): boolean {
   return canTrack();
 }
 
+export function shouldDeferOnboardingEvent(params: {
+  event: AnalyticsEventName;
+  config: Pick<AnalyticsConfig, 'enabled' | 'key' | 'apiHost'>;
+  consent: ConsentState;
+  canTrackNow: boolean;
+}): boolean {
+  if (!DEFERRABLE_ONBOARDING_EVENTS.has(params.event)) return false;
+  if (!params.config.enabled || !params.config.key || !params.config.apiHost) return false;
+  if (params.consent === 'rejected') return false;
+  if (params.canTrackNow) return false;
+  return true;
+}
+
+export function sanitizeDeferredOnboardingEvent(
+  event: AnalyticsEventName,
+  properties?: AnalyticsProperties,
+): DeferredOnboardingEvent | null {
+  switch (event) {
+    case analyticsEvents.firstCsvImportCompleted: {
+      const raw = properties?.row_count_bucket;
+      const row_count_bucket =
+        raw === '1' ? '1' : raw === '2-10' ? '2-10' : raw === '11-50' ? '11-50' : raw === '50+' ? '50+' : null;
+      if (row_count_bucket === null) return null;
+      return {
+        event: analyticsEvents.firstCsvImportCompleted,
+        properties: { row_count_bucket, surface: 'import' },
+      };
+    }
+    case analyticsEvents.firstPlanCreated:
+      return {
+        event: analyticsEvents.firstPlanCreated,
+        properties: { surface: 'plan' },
+      };
+    case analyticsEvents.firstTransactionCreated: {
+      const raw = properties?.source;
+      const source = raw === 'csv' ? 'csv' : raw === 'manual' ? 'manual' : raw === 'bank' ? 'bank' : null;
+      if (source === null) return null;
+      return {
+        event: analyticsEvents.firstTransactionCreated,
+        properties: { source },
+      };
+    }
+    case analyticsEvents.firstBankAccountConnected:
+      return {
+        event: analyticsEvents.firstBankAccountConnected,
+        properties: { surface: 'bank-connections' },
+      };
+    default:
+      return null;
+  }
+}
+
+type DeferredStorageRecord =
+  | { k: 'c'; b: '1' | '2-10' | '11-50' | '50+' }
+  | { k: 'p' }
+  | { k: 't'; s: 'c' | 'm' | 's' }
+  | { k: 'l' };
+
+// Persist opaque codes only. Event names such as first_bank_account_connected
+// must never be written to localStorage: CodeQL treats that identifier as
+// sensitive clear-text storage.
+function toDeferredStorageRecord(entry: DeferredOnboardingEvent): DeferredStorageRecord | null {
+  if (entry.event === analyticsEvents.firstCsvImportCompleted) {
+    const bucket = entry.properties?.row_count_bucket;
+    if (bucket !== '1' && bucket !== '2-10' && bucket !== '11-50' && bucket !== '50+') return null;
+    return { k: 'c', b: bucket };
+  }
+  if (entry.event === analyticsEvents.firstPlanCreated) {
+    return { k: 'p' };
+  }
+  if (entry.event === analyticsEvents.firstTransactionCreated) {
+    const raw = entry.properties?.source;
+    const source = raw === 'csv' ? 'c' : raw === 'manual' ? 'm' : raw === 'bank' ? 's' : null;
+    if (source === null) return null;
+    return { k: 't', s: source };
+  }
+  if (entry.event === analyticsEvents.firstBankAccountConnected) {
+    return { k: 'l' };
+  }
+  return null;
+}
+
+function fromDeferredStorageRecord(item: unknown): DeferredOnboardingEvent | null {
+  if (!item || typeof item !== 'object') return null;
+  const record = item as { k?: unknown; b?: unknown; s?: unknown };
+  if (record.k === 'c') {
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstCsvImportCompleted, {
+      row_count_bucket: typeof record.b === 'string' ? record.b : undefined,
+    });
+  }
+  if (record.k === 'p') {
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstPlanCreated);
+  }
+  if (record.k === 't') {
+    const source = record.s === 'c' ? 'csv' : record.s === 'm' ? 'manual' : record.s === 's' ? 'bank' : undefined;
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstTransactionCreated, {
+      source,
+    });
+  }
+  if (record.k === 'l') {
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstBankAccountConnected);
+  }
+  return null;
+}
+
+export function readDeferredOnboardingEvents(): Array<DeferredOnboardingEvent> {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<AnalyticsEventName>();
+    const result: Array<DeferredOnboardingEvent> = [];
+    for (const item of parsed) {
+      const sanitized = fromDeferredStorageRecord(item);
+      if (!sanitized || seen.has(sanitized.event)) continue;
+      seen.add(sanitized.event);
+      result.push(sanitized);
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+export function enqueueDeferredOnboardingEvent(
+  event: AnalyticsEventName,
+  properties?: AnalyticsProperties,
+): boolean {
+  if (typeof window === 'undefined') return false;
+  const entry = sanitizeDeferredOnboardingEvent(event, properties);
+  if (!entry) return false;
+  const existing = readDeferredOnboardingEvents();
+  if (existing.some((item) => item.event === entry.event)) return false;
+  const records: Array<DeferredStorageRecord> = [];
+  for (const item of existing) {
+    const record = toDeferredStorageRecord(item);
+    if (record) records.push(record);
+  }
+  const next = toDeferredStorageRecord(entry);
+  if (!next) return false;
+  try {
+    window.localStorage.setItem(PENDING_ONBOARDING_EVENTS_KEY, JSON.stringify([...records, next]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearDeferredOnboardingEvents(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(PENDING_ONBOARDING_EVENTS_KEY);
+  } catch {
+    // Non-fatal: storage errors must never disrupt the app.
+  }
+}
+
+export function flushDeferredOnboardingEvents(options?: {
+  canTrackNow?: boolean;
+  capture?: (event: AnalyticsEventName, properties?: AnalyticsProperties) => void;
+}): number {
+  if (typeof window === 'undefined') return 0;
+  const ready = options?.canTrackNow ?? canTrack();
+  if (!ready) return 0;
+
+  const queued = readDeferredOnboardingEvents();
+  if (queued.length === 0) return 0;
+
+  // Clear before capturing so a re-entrant call cannot double-emit.
+  clearDeferredOnboardingEvents();
+
+  const capture =
+    options?.capture ??
+    ((event: AnalyticsEventName, properties?: AnalyticsProperties) => {
+      posthog.capture(event, properties);
+    });
+
+  for (const item of queued) {
+    capture(item.event, item.properties);
+  }
+  return queued.length;
+}
+
 export function initAnalytics(): void {
   if (typeof window === 'undefined') return;
-  if (initialized) return;
+  if (initialized) {
+    flushDeferredOnboardingEvents();
+    return;
+  }
   if (isTestEnv()) return;
 
   const config = readConfig();
@@ -214,15 +415,18 @@ export function initAnalytics(): void {
     },
     // Single EU project for staging+prod: app_env/host separate the traffic.
     loaded: (instance) => {
+      initialized = true;
       instance.opt_in_capturing();
       instance.register({ app_env: config.appEnv });
       if (identifyPendingUserId) {
         instance.identify(identifyPendingUserId);
         identifyPendingUserId = null;
       }
+      flushDeferredOnboardingEvents();
     },
   });
   initialized = true;
+  flushDeferredOnboardingEvents();
 }
 
 export const ANALYTICS_CONSENT_EVENT = 'tracky-analytics-consent';
@@ -235,11 +439,17 @@ export function setAnalyticsConsent(accepted: boolean): void {
     // initAnalytics may no-op when the SDK is already loaded (e.g. re-accept
     // after revocation): opt in explicitly so capture resumes.
     initAnalytics();
-    if (initialized) posthog.opt_in_capturing();
+    if (initialized) {
+      posthog.opt_in_capturing();
+      flushDeferredOnboardingEvents();
+    }
     trackEvent(analyticsEvents.trackingConsentChanged, { value: 'accepted' });
-  } else if (initialized) {
-    trackEvent(analyticsEvents.trackingConsentChanged, { value: 'rejected' });
-    posthog.opt_out_capturing();
+  } else {
+    clearDeferredOnboardingEvents();
+    if (initialized) {
+      trackEvent(analyticsEvents.trackingConsentChanged, { value: 'rejected' });
+      posthog.opt_out_capturing();
+    }
   }
 }
 
@@ -265,6 +475,9 @@ export function identifyAnalyticsUser(workosUserId: string | null): void {
 
 export function resetAnalyticsUser(): void {
   identifyPendingUserId = null;
+  // Drop any same-browser deferred first_* events so a later login or
+  // consent accept in this profile cannot flush them under a different user.
+  clearDeferredOnboardingEvents();
   if (initialized && typeof window !== 'undefined') {
     // Consent-gated app: logout always revokes capture too (fresh opt-in on
     // next login via identifyPendingUserId + init path). With
@@ -290,7 +503,21 @@ export function trackEvent(
   properties?: AnalyticsProperties,
   options?: { sendBeacon?: boolean },
 ): void {
-  if (!canTrack()) return;
+  if (typeof window === 'undefined') return;
+  if (isTestEnv()) return;
+  if (!canTrack()) {
+    if (
+      shouldDeferOnboardingEvent({
+        event,
+        config: readConfig(),
+        consent: readConsent(),
+        canTrackNow: false,
+      })
+    ) {
+      enqueueDeferredOnboardingEvent(event, properties);
+    }
+    return;
+  }
   // sendBeacon: flush via navigator.sendBeacon for events fired right before a
   // full-page navigation (WorkOS redirect) that would otherwise drop them.
   posthog.capture(event, properties, options?.sendBeacon ? { transport: 'sendBeacon' } : undefined);

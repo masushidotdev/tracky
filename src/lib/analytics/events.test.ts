@@ -3,18 +3,26 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   ANALYTICS_CONSENT_EVENT,
+  PENDING_ONBOARDING_EVENTS_KEY,
   analyticsEvents,
   buildFirstBankAccountConnectedProps,
   buildFirstCsvImportCompletedProps,
   buildFirstPlanCreatedProps,
   buildFirstTransactionCreatedProps,
   buildSignupCompletedProps,
+  clearDeferredOnboardingEvents,
   countBucket,
+  enqueueDeferredOnboardingEvent,
+  flushDeferredOnboardingEvents,
   lengthBucket,
   normalizeRouteId,
   readConsent,
+  readDeferredOnboardingEvents,
+  resetAnalyticsUser,
+  sanitizeDeferredOnboardingEvent,
   sanitizeEventUrls,
   setAnalyticsConsent,
+  shouldDeferOnboardingEvent,
 } from './events';
 
 vi.mock('posthog-js', () => ({
@@ -204,5 +212,263 @@ describe('onboarding first-time milestone events', () => {
     for (const key of FORBIDDEN_PII_KEYS) {
       expect(props).not.toHaveProperty(key);
     }
+  });
+});
+
+describe('deferred onboarding milestone queue', () => {
+  const configured = {
+    enabled: true,
+    key: 'phc_test',
+    apiHost: 'https://e.trytracky.app',
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  test.each([
+    analyticsEvents.firstCsvImportCompleted,
+    analyticsEvents.firstPlanCreated,
+    analyticsEvents.firstTransactionCreated,
+    analyticsEvents.firstBankAccountConnected,
+  ] as const)(
+    'shouldDeferOnboardingEvent is true for %s when configured, consent is unknown or accepted, and canTrackNow is false',
+    (event) => {
+      expect(
+        shouldDeferOnboardingEvent({
+          event,
+          config: configured,
+          consent: 'unknown',
+          canTrackNow: false,
+        }),
+      ).toBe(true);
+      expect(
+        shouldDeferOnboardingEvent({
+          event,
+          config: configured,
+          consent: 'accepted',
+          canTrackNow: false,
+        }),
+      ).toBe(true);
+    },
+  );
+
+  test('shouldDeferOnboardingEvent is false when consent is rejected', () => {
+    expect(
+      shouldDeferOnboardingEvent({
+        event: analyticsEvents.firstPlanCreated,
+        config: configured,
+        consent: 'rejected',
+        canTrackNow: false,
+      }),
+    ).toBe(false);
+  });
+
+  test('shouldDeferOnboardingEvent is false when analytics is unconfigured', () => {
+    expect(
+      shouldDeferOnboardingEvent({
+        event: analyticsEvents.firstCsvImportCompleted,
+        config: { enabled: false, key: 'phc_test', apiHost: 'https://e.trytracky.app' },
+        consent: 'unknown',
+        canTrackNow: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldDeferOnboardingEvent({
+        event: analyticsEvents.firstCsvImportCompleted,
+        config: { enabled: true, key: undefined, apiHost: 'https://e.trytracky.app' },
+        consent: 'unknown',
+        canTrackNow: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldDeferOnboardingEvent({
+        event: analyticsEvents.firstCsvImportCompleted,
+        config: { enabled: true, key: 'phc_test', apiHost: undefined },
+        consent: 'unknown',
+        canTrackNow: false,
+      }),
+    ).toBe(false);
+  });
+
+  test('shouldDeferOnboardingEvent is false when canTrackNow is true', () => {
+    expect(
+      shouldDeferOnboardingEvent({
+        event: analyticsEvents.firstTransactionCreated,
+        config: configured,
+        consent: 'accepted',
+        canTrackNow: true,
+      }),
+    ).toBe(false);
+  });
+
+  test.each([
+    analyticsEvents.csvImportCompleted,
+    analyticsEvents.loginCompleted,
+    analyticsEvents.signupCompleted,
+    analyticsEvents.dashboardViewed,
+  ] as const)('shouldDeferOnboardingEvent is false for non-first event %s', (event) => {
+    expect(
+      shouldDeferOnboardingEvent({
+        event,
+        config: configured,
+        consent: 'unknown',
+        canTrackNow: false,
+      }),
+    ).toBe(false);
+  });
+
+  test('enqueue deduplicates by event name and reject-consent discards the queue', () => {
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstCsvImportCompleted,
+      buildFirstCsvImportCompletedProps(12),
+    );
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstCsvImportCompleted,
+      buildFirstCsvImportCompletedProps(99),
+    );
+    enqueueDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, buildFirstPlanCreatedProps());
+
+    const queued = readDeferredOnboardingEvents();
+    expect(queued).toEqual([
+      {
+        event: analyticsEvents.firstCsvImportCompleted,
+        properties: { row_count_bucket: '11-50', surface: 'import' },
+      },
+      {
+        event: analyticsEvents.firstPlanCreated,
+        properties: { surface: 'plan' },
+      },
+    ]);
+
+    setAnalyticsConsent(false);
+
+    expect(readDeferredOnboardingEvents()).toEqual([]);
+    expect(window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY)).toBeNull();
+  });
+
+  test('flush leaves queue intact when not ready, then sends each event once with original props and clears storage when ready', () => {
+    const capture = vi.fn();
+
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstTransactionCreated,
+      buildFirstTransactionCreatedProps('manual'),
+    );
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstBankAccountConnected,
+      buildFirstBankAccountConnectedProps(),
+    );
+
+    expect(flushDeferredOnboardingEvents({ canTrackNow: false, capture })).toBe(0);
+    expect(capture).not.toHaveBeenCalled();
+    expect(readDeferredOnboardingEvents()).toHaveLength(2);
+
+    expect(flushDeferredOnboardingEvents({ canTrackNow: true, capture })).toBe(2);
+    expect(capture).toHaveBeenCalledTimes(2);
+    expect(capture).toHaveBeenNthCalledWith(1, analyticsEvents.firstTransactionCreated, {
+      source: 'manual',
+    });
+    expect(capture).toHaveBeenNthCalledWith(2, analyticsEvents.firstBankAccountConnected, {
+      surface: 'bank-connections',
+    });
+    expect(readDeferredOnboardingEvents()).toEqual([]);
+    expect(window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY)).toBeNull();
+
+    // Subsequent flush is a no-op.
+    expect(flushDeferredOnboardingEvents({ canTrackNow: true, capture })).toBe(0);
+    expect(capture).toHaveBeenCalledTimes(2);
+  });
+
+  test('resetAnalyticsUser discards the deferred queue so a later session cannot flush it', () => {
+    enqueueDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, buildFirstPlanCreatedProps());
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstTransactionCreated,
+      buildFirstTransactionCreatedProps('manual'),
+    );
+    expect(readDeferredOnboardingEvents()).toHaveLength(2);
+
+    resetAnalyticsUser();
+
+    expect(readDeferredOnboardingEvents()).toEqual([]);
+    expect(window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY)).toBeNull();
+  });
+
+  test('clearDeferredOnboardingEvents empties storage', () => {
+    enqueueDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, buildFirstPlanCreatedProps());
+    expect(readDeferredOnboardingEvents()).toHaveLength(1);
+    clearDeferredOnboardingEvents();
+    expect(readDeferredOnboardingEvents()).toEqual([]);
+    expect(window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY)).toBeNull();
+  });
+
+  test('sanitizeDeferredOnboardingEvent keeps only allowlisted enums and drops invalid or extra properties', () => {
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, {
+        surface: 'plan',
+        accountName: 'secret',
+      }),
+    ).toEqual({ event: analyticsEvents.firstPlanCreated, properties: { surface: 'plan' } });
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstBankAccountConnected, {
+        iban: 'REDACTED_ACCOUNT_IDENTIFIER',
+      }),
+    ).toEqual({
+      event: analyticsEvents.firstBankAccountConnected,
+      properties: { surface: 'bank-connections' },
+    });
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstCsvImportCompleted, {
+        row_count_bucket: '11-50',
+        amount: 123,
+      }),
+    ).toEqual({
+      event: analyticsEvents.firstCsvImportCompleted,
+      properties: { row_count_bucket: '11-50', surface: 'import' },
+    });
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstCsvImportCompleted, {
+        row_count_bucket: 'not-a-bucket',
+      }),
+    ).toBeNull();
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstTransactionCreated, { source: 'wire' }),
+    ).toBeNull();
+    expect(sanitizeDeferredOnboardingEvent(analyticsEvents.loginCompleted)).toBeNull();
+  });
+
+  test('queued JSON never contains forbidden PII keys', () => {
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstCsvImportCompleted,
+      buildFirstCsvImportCompletedProps(25),
+    );
+    enqueueDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, buildFirstPlanCreatedProps());
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstTransactionCreated,
+      buildFirstTransactionCreatedProps('csv'),
+    );
+    enqueueDeferredOnboardingEvent(
+      analyticsEvents.firstBankAccountConnected,
+      buildFirstBankAccountConnectedProps(),
+    );
+
+    const raw = window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY);
+    expect(raw).not.toBeNull();
+    const parsed = JSON.parse(raw!) as Array<{ event: string; properties?: Record<string, unknown> }>;
+    expect(parsed).toHaveLength(4);
+    for (const entry of parsed) {
+      for (const key of FORBIDDEN_PII_KEYS) {
+        expect(entry).not.toHaveProperty(key);
+        expect(entry.properties ?? {}).not.toHaveProperty(key);
+      }
+    }
+    for (const key of FORBIDDEN_PII_KEYS) {
+      expect(raw).not.toContain(`"${key}"`);
+    }
+    // Opaque storage codes only — never persist event names (CodeQL treats
+    // first_bank_account_connected as sensitive clear-text).
+    expect(raw).not.toContain('first_');
+    expect(raw).not.toContain('bank');
+    expect(raw).not.toContain('account');
+    expect(raw).not.toContain('csv_import');
   });
 });

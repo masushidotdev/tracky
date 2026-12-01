@@ -5,7 +5,12 @@ import { createRoot } from 'react-dom/client';
 import { getFunctionName } from 'convex/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../../../convex/_generated/api';
-import { ANALYTICS_CONSENT_EVENT, analyticsEvents } from './events';
+import {
+  ANALYTICS_CONSENT_EVENT,
+  analyticsEvents,
+  buildFirstPlanCreatedProps,
+  enqueueDeferredOnboardingEvent,
+} from './events';
 import { OnboardingMilestoneFlusher } from './onboarding-milestone-flusher';
 import type { FunctionReference } from 'convex/server';
 import type { Mock } from 'vitest';
@@ -29,6 +34,7 @@ type FlusherTestMocks = {
   claimPending: Mock<() => Promise<{ firstBankAccountConnected: boolean; firstTransactionBank: boolean }>>;
   claimSignup: Mock<() => Promise<{ emit: boolean }>>;
   trackEvent: Mock<(...args: Array<unknown>) => void>;
+  flushDeferredOnboardingEvents: Mock<() => number>;
 };
 
 const mocks: FlusherTestMocks = vi.hoisted(() => ({
@@ -50,6 +56,7 @@ const mocks: FlusherTestMocks = vi.hoisted(() => ({
   claimPending: vi.fn(),
   claimSignup: vi.fn(),
   trackEvent: vi.fn(),
+  flushDeferredOnboardingEvents: vi.fn(() => 0),
 }));
 
 vi.mock('@/hooks/use-authed-query', () => ({
@@ -76,6 +83,7 @@ vi.mock('./events', async () => {
     readConsent: () => mocks.consent,
     isAnalyticsReady: () => mocks.ready,
     trackEvent: (...args: Array<unknown>) => mocks.trackEvent(...args),
+    flushDeferredOnboardingEvents: () => mocks.flushDeferredOnboardingEvents(),
   };
 });
 
@@ -122,6 +130,7 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
+  window.localStorage.clear();
   vi.useRealTimers();
   vi.clearAllMocks();
 });
@@ -240,5 +249,86 @@ describe('OnboardingMilestoneFlusher', () => {
       surface: 'app_bootstrap',
     });
     setIntervalSpy.mockRestore();
+  });
+
+  test('retries claimSignupMilestone after a transient failure and emits signup_completed once on success', async () => {
+    vi.useFakeTimers();
+    mocks.claimSignup
+      .mockRejectedValueOnce(new Error('transient network error'))
+      .mockResolvedValueOnce({ emit: true });
+
+    mountFlusher();
+    await flushMicrotasks();
+
+    expect(mocks.claimSignup).toHaveBeenCalledTimes(1);
+    expect(mocks.trackEvent).not.toHaveBeenCalled();
+
+    // Advance 1s to trigger retry.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    await flushMicrotasks();
+
+    expect(mocks.claimSignup).toHaveBeenCalledTimes(2);
+    expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+    expect(mocks.trackEvent).toHaveBeenCalledWith(analyticsEvents.signupCompleted, {
+      surface: 'app_bootstrap',
+    });
+
+    // Further timer ticks must not re-call claimSignup or re-emit.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    await flushMicrotasks();
+    expect(mocks.claimSignup).toHaveBeenCalledTimes(2);
+    expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+  });
+
+  test('stops retrying claimSignupMilestone if consent is rejected after a failure', async () => {
+    vi.useFakeTimers();
+    mocks.claimSignup.mockRejectedValueOnce(new Error('transient network error'));
+
+    mountFlusher();
+    await flushMicrotasks();
+    expect(mocks.claimSignup).toHaveBeenCalledTimes(1);
+
+    mocks.consent = 'rejected';
+    mocks.ready = false;
+    act(() => {
+      window.dispatchEvent(new Event(ANALYTICS_CONSENT_EVENT));
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    await flushMicrotasks();
+
+    expect(mocks.claimSignup).toHaveBeenCalledTimes(1);
+    expect(mocks.trackEvent).not.toHaveBeenCalled();
+  });
+
+  test('flushes deferred onboarding events once ready without emitting when consent is rejected or unconfigured', async () => {
+    mocks.settings = {
+      userId: 'user_returning',
+      planTier: 'free',
+      onboardingMilestones: { signupAtMs: 1_700_000_000_000 },
+    };
+    mocks.consent = 'unknown';
+    mocks.ready = false;
+    enqueueDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, buildFirstPlanCreatedProps());
+
+    mountFlusher();
+    await flushMicrotasks();
+    expect(mocks.flushDeferredOnboardingEvents).not.toHaveBeenCalled();
+
+    mocks.consent = 'accepted';
+    mocks.ready = true;
+    act(() => {
+      window.dispatchEvent(new Event(ANALYTICS_CONSENT_EVENT));
+    });
+    await flushMicrotasks();
+
+    expect(mocks.flushDeferredOnboardingEvents).toHaveBeenCalledTimes(1);
+    expect(mocks.claimSignup).not.toHaveBeenCalled();
   });
 });
