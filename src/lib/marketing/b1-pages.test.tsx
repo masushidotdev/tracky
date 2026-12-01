@@ -29,6 +29,16 @@ import {
   SelfHostingDockerItView,
   selfHostingDockerItFaq,
 } from '@/routes/it/blog/self-hosting-tracky-docker';
+import {
+  Route as BlogVsActualEnRoute,
+  TrackyVsActualBudgetEnView,
+  trackyVsActualBudgetArticleEnFaq,
+} from '@/routes/blog/tracky-vs-actual-budget';
+import {
+  Route as BlogVsActualItRoute,
+  TrackyVsActualBudgetItView,
+  trackyVsActualBudgetArticleItFaq,
+} from '@/routes/it/blog/tracky-vs-actual-budget';
 
 const loggedOutAuth = {
   user: null,
@@ -234,9 +244,31 @@ const b1Pages = [
     faq: selfHostingDockerItFaq,
     blogDate: '2026-11-26',
   },
+  {
+    name: 'EN Blog Tracky vs Actual Budget',
+    locale: 'en' as const,
+    path: '/blog/tracky-vs-actual-budget',
+    altPath: '/it/blog/tracky-vs-actual-budget',
+    altLang: 'it',
+    Component: TrackyVsActualBudgetEnView,
+    Route: BlogVsActualEnRoute,
+    faq: trackyVsActualBudgetArticleEnFaq,
+    blogDate: '2026-12-01',
+  },
+  {
+    name: 'IT Blog Tracky vs Actual Budget',
+    locale: 'it' as const,
+    path: '/it/blog/tracky-vs-actual-budget',
+    altPath: '/blog/tracky-vs-actual-budget',
+    altLang: 'en',
+    Component: TrackyVsActualBudgetItView,
+    Route: BlogVsActualItRoute,
+    faq: trackyVsActualBudgetArticleItFaq,
+    blogDate: '2026-12-01',
+  },
 ];
 
-describe('Atelier Phase b1 marketing pages (16 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (18 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {

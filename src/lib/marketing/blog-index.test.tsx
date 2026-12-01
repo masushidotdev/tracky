@@ -35,9 +35,10 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexEnView,
       Route: BlogIndexEnRoute,
       posts: blogIndexEnPosts,
+      expectedVsActualHref: '/blog/tracky-vs-actual-budget',
       expectedDockerHref: '/blog/self-hosting-tracky-docker',
       expectedV010Href: '/blog/tracky-v0-1-0',
-      expectedTags: ['Guide', 'Release'],
+      expectedTags: ['Comparison', 'Guide', 'Release'],
       expectedReadCta: 'Read the article →',
     },
     {
@@ -49,9 +50,10 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexItView,
       Route: BlogIndexItRoute,
       posts: blogIndexItPosts,
+      expectedVsActualHref: '/it/blog/tracky-vs-actual-budget',
       expectedDockerHref: '/it/blog/self-hosting-tracky-docker',
       expectedV010Href: '/it/blog/tracky-v0-1-0',
-      expectedTags: ['Guida', 'Rilascio'],
+      expectedTags: ['Confronto', 'Guida', 'Rilascio'],
       expectedReadCta: "Leggi l'articolo →",
     },
   ])(
@@ -64,6 +66,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component,
       Route,
       posts,
+      expectedVsActualHref,
       expectedDockerHref,
       expectedV010Href,
       expectedTags,
@@ -77,14 +80,18 @@ describe('Blog index pages (EN and IT)', () => {
       const h1Matches = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? [];
       expect(h1Matches).toHaveLength(1);
 
-      // Both post cards rendered newest-first
+      // Post cards rendered newest-first: Tracky vs Actual Budget, then Docker, then v0.1.0
+      const vsActualIdx = html.indexOf(`href="${expectedVsActualHref}"`);
       const dockerIdx = html.indexOf(`href="${expectedDockerHref}"`);
       const v010Idx = html.indexOf(`href="${expectedV010Href}"`);
+      expect(vsActualIdx).toBeGreaterThan(-1);
       expect(dockerIdx).toBeGreaterThan(-1);
       expect(v010Idx).toBeGreaterThan(-1);
+      expect(vsActualIdx).toBeLessThan(dockerIdx);
       expect(dockerIdx).toBeLessThan(v010Idx);
 
       // Time tags and tag chips
+      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-01">');
       expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-11-26">');
       expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-11-24">');
       for (const tag of expectedTags) {
@@ -155,12 +162,18 @@ describe('Blog index pages (EN and IT)', () => {
       expect(blogLd?.blogPost[0]).toMatchObject({
         headline: posts[0].title,
         url: `${SITE_ORIGIN}${posts[0].href}`,
-        datePublished: '2026-11-26',
+        datePublished: '2026-12-01',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[1]).toMatchObject({
         headline: posts[1].title,
         url: `${SITE_ORIGIN}${posts[1].href}`,
+        datePublished: '2026-11-26',
+        inLanguage: locale,
+      });
+      expect(blogLd?.blogPost[2]).toMatchObject({
+        headline: posts[2].title,
+        url: `${SITE_ORIGIN}${posts[2].href}`,
         datePublished: '2026-11-24',
         inLanguage: locale,
       });
@@ -184,6 +197,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
 
     const footerMatch = html.match(/<footer class="mka-footer">([\s\S]*?)<\/footer>/);
     expect(footerMatch?.[1]).toContain('<a href="/blog">Blog</a>');
+    expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-actual-budget"');
     expect(footerMatch?.[1]).toContain('href="/blog/self-hosting-tracky-docker"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-v0-1-0"');
   });
@@ -203,6 +217,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
 
     const footerMatch = html.match(/<footer class="mka-footer">([\s\S]*?)<\/footer>/);
     expect(footerMatch?.[1]).toContain('<a href="/it/blog">Blog</a>');
+    expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-actual-budget"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/self-hosting-tracky-docker"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-v0-1-0"');
 
