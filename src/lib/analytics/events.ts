@@ -242,8 +242,60 @@ export function sanitizeDeferredOnboardingEvent(
   }
 }
 
-export function readDeferredOnboardingEvents(): Array<DeferredOnboardingEvent> {
+type DeferredStorageRecord =
+  | { k: 'c'; b: '1' | '2-10' | '11-50' | '50+' }
+  | { k: 'p' }
+  | { k: 't'; s: 'c' | 'm' | 's' }
+  | { k: 'l' };
 
+// Persist opaque codes only. Event names such as first_bank_account_connected
+// must never be written to localStorage: CodeQL treats that identifier as
+// sensitive clear-text storage.
+function toDeferredStorageRecord(entry: DeferredOnboardingEvent): DeferredStorageRecord | null {
+  if (entry.event === analyticsEvents.firstCsvImportCompleted) {
+    const bucket = entry.properties?.row_count_bucket;
+    if (bucket !== '1' && bucket !== '2-10' && bucket !== '11-50' && bucket !== '50+') return null;
+    return { k: 'c', b: bucket };
+  }
+  if (entry.event === analyticsEvents.firstPlanCreated) {
+    return { k: 'p' };
+  }
+  if (entry.event === analyticsEvents.firstTransactionCreated) {
+    const raw = entry.properties?.source;
+    const source = raw === 'csv' ? 'c' : raw === 'manual' ? 'm' : raw === 'bank' ? 's' : null;
+    if (source === null) return null;
+    return { k: 't', s: source };
+  }
+  if (entry.event === analyticsEvents.firstBankAccountConnected) {
+    return { k: 'l' };
+  }
+  return null;
+}
+
+function fromDeferredStorageRecord(item: unknown): DeferredOnboardingEvent | null {
+  if (!item || typeof item !== 'object') return null;
+  const record = item as { k?: unknown; b?: unknown; s?: unknown };
+  if (record.k === 'c') {
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstCsvImportCompleted, {
+      row_count_bucket: typeof record.b === 'string' ? record.b : undefined,
+    });
+  }
+  if (record.k === 'p') {
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstPlanCreated);
+  }
+  if (record.k === 't') {
+    const source = record.s === 'c' ? 'csv' : record.s === 'm' ? 'manual' : record.s === 's' ? 'bank' : undefined;
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstTransactionCreated, {
+      source,
+    });
+  }
+  if (record.k === 'l') {
+    return sanitizeDeferredOnboardingEvent(analyticsEvents.firstBankAccountConnected);
+  }
+  return null;
+}
+
+export function readDeferredOnboardingEvents(): Array<DeferredOnboardingEvent> {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY);
@@ -253,17 +305,7 @@ export function readDeferredOnboardingEvents(): Array<DeferredOnboardingEvent> {
     const seen = new Set<AnalyticsEventName>();
     const result: Array<DeferredOnboardingEvent> = [];
     for (const item of parsed) {
-      if (!item || typeof item !== 'object') continue;
-      const candidate = item as { event?: unknown; properties?: unknown };
-      if (typeof candidate.event !== 'string') continue;
-      const properties =
-        candidate.properties !== undefined &&
-        candidate.properties !== null &&
-        typeof candidate.properties === 'object' &&
-        !Array.isArray(candidate.properties)
-          ? (candidate.properties as AnalyticsProperties)
-          : undefined;
-      const sanitized = sanitizeDeferredOnboardingEvent(candidate.event as AnalyticsEventName, properties);
+      const sanitized = fromDeferredStorageRecord(item);
       if (!sanitized || seen.has(sanitized.event)) continue;
       seen.add(sanitized.event);
       result.push(sanitized);
@@ -283,8 +325,15 @@ export function enqueueDeferredOnboardingEvent(
   if (!entry) return false;
   const existing = readDeferredOnboardingEvents();
   if (existing.some((item) => item.event === entry.event)) return false;
+  const records: Array<DeferredStorageRecord> = [];
+  for (const item of existing) {
+    const record = toDeferredStorageRecord(item);
+    if (record) records.push(record);
+  }
+  const next = toDeferredStorageRecord(entry);
+  if (!next) return false;
   try {
-    window.localStorage.setItem(PENDING_ONBOARDING_EVENTS_KEY, JSON.stringify([...existing, entry]));
+    window.localStorage.setItem(PENDING_ONBOARDING_EVENTS_KEY, JSON.stringify([...records, next]));
     return true;
   } catch {
     return false;

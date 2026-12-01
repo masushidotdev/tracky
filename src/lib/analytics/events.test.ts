@@ -464,5 +464,11 @@ describe('deferred onboarding milestone queue', () => {
     for (const key of FORBIDDEN_PII_KEYS) {
       expect(raw).not.toContain(`"${key}"`);
     }
+    // Opaque storage codes only — never persist event names (CodeQL treats
+    // first_bank_account_connected as sensitive clear-text).
+    expect(raw).not.toContain('first_');
+    expect(raw).not.toContain('bank');
+    expect(raw).not.toContain('account');
+    expect(raw).not.toContain('csv_import');
   });
 });
