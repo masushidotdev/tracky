@@ -19,6 +19,7 @@ import {
   readConsent,
   readDeferredOnboardingEvents,
   resetAnalyticsUser,
+  sanitizeDeferredOnboardingEvent,
   sanitizeEventUrls,
   setAnalyticsConsent,
   shouldDeferOnboardingEvent,
@@ -398,6 +399,41 @@ describe('deferred onboarding milestone queue', () => {
     clearDeferredOnboardingEvents();
     expect(readDeferredOnboardingEvents()).toEqual([]);
     expect(window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY)).toBeNull();
+  });
+
+  test('sanitizeDeferredOnboardingEvent keeps only allowlisted enums and drops invalid or extra properties', () => {
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstPlanCreated, {
+        surface: 'plan',
+        accountName: 'secret',
+      }),
+    ).toEqual({ event: analyticsEvents.firstPlanCreated, properties: { surface: 'plan' } });
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstBankAccountConnected, {
+        iban: 'REDACTED_ACCOUNT_IDENTIFIER',
+      }),
+    ).toEqual({
+      event: analyticsEvents.firstBankAccountConnected,
+      properties: { surface: 'bank-connections' },
+    });
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstCsvImportCompleted, {
+        row_count_bucket: '11-50',
+        amount: 123,
+      }),
+    ).toEqual({
+      event: analyticsEvents.firstCsvImportCompleted,
+      properties: { row_count_bucket: '11-50', surface: 'import' },
+    });
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstCsvImportCompleted, {
+        row_count_bucket: 'not-a-bucket',
+      }),
+    ).toBeNull();
+    expect(
+      sanitizeDeferredOnboardingEvent(analyticsEvents.firstTransactionCreated, { source: 'wire' }),
+    ).toBeNull();
+    expect(sanitizeDeferredOnboardingEvent(analyticsEvents.loginCompleted)).toBeNull();
   });
 
   test('queued JSON never contains forbidden PII keys', () => {

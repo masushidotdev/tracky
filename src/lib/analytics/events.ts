@@ -203,7 +203,47 @@ export function shouldDeferOnboardingEvent(params: {
   return true;
 }
 
+export function sanitizeDeferredOnboardingEvent(
+  event: AnalyticsEventName,
+  properties?: AnalyticsProperties,
+): DeferredOnboardingEvent | null {
+  switch (event) {
+    case analyticsEvents.firstCsvImportCompleted: {
+      const raw = properties?.row_count_bucket;
+      const row_count_bucket =
+        raw === '1' ? '1' : raw === '2-10' ? '2-10' : raw === '11-50' ? '11-50' : raw === '50+' ? '50+' : null;
+      if (row_count_bucket === null) return null;
+      return {
+        event: analyticsEvents.firstCsvImportCompleted,
+        properties: { row_count_bucket, surface: 'import' },
+      };
+    }
+    case analyticsEvents.firstPlanCreated:
+      return {
+        event: analyticsEvents.firstPlanCreated,
+        properties: { surface: 'plan' },
+      };
+    case analyticsEvents.firstTransactionCreated: {
+      const raw = properties?.source;
+      const source = raw === 'csv' ? 'csv' : raw === 'manual' ? 'manual' : raw === 'bank' ? 'bank' : null;
+      if (source === null) return null;
+      return {
+        event: analyticsEvents.firstTransactionCreated,
+        properties: { source },
+      };
+    }
+    case analyticsEvents.firstBankAccountConnected:
+      return {
+        event: analyticsEvents.firstBankAccountConnected,
+        properties: { surface: 'bank-connections' },
+      };
+    default:
+      return null;
+  }
+}
+
 export function readDeferredOnboardingEvents(): Array<DeferredOnboardingEvent> {
+
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(PENDING_ONBOARDING_EVENTS_KEY);
@@ -216,22 +256,17 @@ export function readDeferredOnboardingEvents(): Array<DeferredOnboardingEvent> {
       if (!item || typeof item !== 'object') continue;
       const candidate = item as { event?: unknown; properties?: unknown };
       if (typeof candidate.event !== 'string') continue;
-      const eventName = candidate.event as AnalyticsEventName;
-      if (!DEFERRABLE_ONBOARDING_EVENTS.has(eventName) || seen.has(eventName)) continue;
-      seen.add(eventName);
-      if (
+      const properties =
         candidate.properties !== undefined &&
         candidate.properties !== null &&
         typeof candidate.properties === 'object' &&
         !Array.isArray(candidate.properties)
-      ) {
-        result.push({
-          event: eventName,
-          properties: candidate.properties as AnalyticsProperties,
-        });
-      } else {
-        result.push({ event: eventName });
-      }
+          ? (candidate.properties as AnalyticsProperties)
+          : undefined;
+      const sanitized = sanitizeDeferredOnboardingEvent(candidate.event as AnalyticsEventName, properties);
+      if (!sanitized || seen.has(sanitized.event)) continue;
+      seen.add(sanitized.event);
+      result.push(sanitized);
     }
     return result;
   } catch {
@@ -244,10 +279,10 @@ export function enqueueDeferredOnboardingEvent(
   properties?: AnalyticsProperties,
 ): boolean {
   if (typeof window === 'undefined') return false;
-  if (!DEFERRABLE_ONBOARDING_EVENTS.has(event)) return false;
+  const entry = sanitizeDeferredOnboardingEvent(event, properties);
+  if (!entry) return false;
   const existing = readDeferredOnboardingEvents();
-  if (existing.some((item) => item.event === event)) return false;
-  const entry: DeferredOnboardingEvent = properties !== undefined ? { event, properties } : { event };
+  if (existing.some((item) => item.event === entry.event)) return false;
   try {
     window.localStorage.setItem(PENDING_ONBOARDING_EVENTS_KEY, JSON.stringify([...existing, entry]));
     return true;
