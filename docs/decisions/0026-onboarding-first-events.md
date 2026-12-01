@@ -38,6 +38,15 @@ first-time events are purely additive.
 - For direct client mutations (`importManualTransactionsBatch`,
   `createManualTransaction`, `createPlan`), the mutation returns a
   `milestonesEmitted` object and the calling UI invokes `trackEvent`.
+  When PostHog is configured and consent is not `rejected`, but capture is not yet
+  ready (`canTrack()` is false — e.g. consent is still `unknown` or the SDK is still
+  initializing), `trackEvent` buffers only the four `first_*` events (deduplicated
+  by event name, with their already-built PII-free properties) in `localStorage`
+  under `tracky-analytics-pending-onboarding-events`. The queue flushes once
+  analytics becomes ready (same-browser late consent only), is discarded immediately
+  if consent is `rejected`, and is never written or flushed on self-hosted installs
+  where PostHog is unconfigured. Logout (`resetAnalyticsUser`) also discards the queue
+  so a later session in the same browser cannot flush another user's deferred events.
 - For server-originated bank flows (`completeEnableBankingSession` from the Enable
   Banking HTTP callback and `upsertTransactions` from async bank sync), the
   mutation queues a boolean under `userSettings.onboardingMilestones.pendingClientEvents`.

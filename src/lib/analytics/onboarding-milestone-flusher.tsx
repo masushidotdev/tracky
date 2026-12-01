@@ -8,9 +8,12 @@ import {
   buildFirstBankAccountConnectedProps,
   buildFirstTransactionCreatedProps,
   buildSignupCompletedProps,
+  clearDeferredOnboardingEvents,
+  flushDeferredOnboardingEvents,
   getAnalyticsConfigSnapshot,
   isAnalyticsReady,
   readConsent,
+  readDeferredOnboardingEvents,
   trackEvent,
 } from './events';
 import { useAuthedQuery } from '@/hooks/use-authed-query';
@@ -31,6 +34,8 @@ export function OnboardingMilestoneFlusher() {
   const claimSignup = useMutation(api.userSettings.claimSignupMilestone);
   const claimingPendingRef = React.useRef(false);
   const signupAttemptedRef = React.useRef(false);
+  const signupInFlightRef = React.useRef(false);
+  const signupEmittedRef = React.useRef(false);
 
   const pending = settings?.onboardingMilestones?.pendingClientEvents;
   const hasPending = Boolean(pending?.firstBankAccountConnected || pending?.firstTransactionBank);
@@ -38,11 +43,13 @@ export function OnboardingMilestoneFlusher() {
     settings !== undefined &&
     settings.onboardingMilestones?.signupAtMs === undefined &&
     !signupAttemptedRef.current;
+  const hasDeferred = analyticsConfigured && readDeferredOnboardingEvents().length > 0;
 
   React.useEffect(() => {
     if (!analyticsConfigured) return;
-    if (!hasPending && !needsSignupClaim) return;
+    if (!hasPending && !needsSignupClaim && !hasDeferred) return;
 
+    let disposed = false;
     let intervalId: number | undefined;
 
     function stopTimer() {
@@ -52,24 +59,48 @@ export function OnboardingMilestoneFlusher() {
       }
     }
 
+    function ensureTimerIfAccepted() {
+      if (disposed) return;
+      if (intervalId !== undefined) return;
+      if (readConsent() !== 'accepted') return;
+      intervalId = window.setInterval(() => {
+        if (tryFlush()) stopTimer();
+      }, 1000);
+    }
+
     function tryFlush(): boolean {
       if (readConsent() === 'rejected') {
+        clearDeferredOnboardingEvents();
         stopTimer();
         return true;
       }
       if (!isAnalyticsReady()) return false;
 
+      flushDeferredOnboardingEvents();
+
+      let signupStillPending = false;
       if (needsSignupClaim && !signupAttemptedRef.current) {
-        signupAttemptedRef.current = true;
-        void claimSignup({})
-          .then((result) => {
-            if (result.emit) {
-              trackEvent(analyticsEvents.signupCompleted, buildSignupCompletedProps());
-            }
-          })
-          .catch(() => {
-            // Non-fatal: analytics must never disrupt the app.
-          });
+        if (signupInFlightRef.current) {
+          signupStillPending = true;
+        } else {
+          signupInFlightRef.current = true;
+          void claimSignup({})
+            .then((result) => {
+              signupAttemptedRef.current = true;
+              if (result.emit && !signupEmittedRef.current) {
+                signupEmittedRef.current = true;
+                trackEvent(analyticsEvents.signupCompleted, buildSignupCompletedProps());
+              }
+            })
+            .catch(() => {
+              // Non-fatal: reset and retry on the next 1s tick while consent stays accepted.
+              signupAttemptedRef.current = false;
+              ensureTimerIfAccepted();
+            })
+            .finally(() => {
+              signupInFlightRef.current = false;
+            });
+        }
       }
 
       if (hasPending && !claimingPendingRef.current) {
@@ -91,23 +122,19 @@ export function OnboardingMilestoneFlusher() {
           });
       }
 
+      if (signupStillPending) {
+        return false;
+      }
+
       stopTimer();
       return true;
     }
 
-    function ensureTimerIfAccepted() {
-      if (intervalId !== undefined) return;
-      if (readConsent() !== 'accepted') return;
-      intervalId = window.setInterval(() => {
-        if (tryFlush()) stopTimer();
-      }, 1000);
+    if (readConsent() === 'rejected') {
+      clearDeferredOnboardingEvents();
+    } else if (!tryFlush()) {
+      ensureTimerIfAccepted();
     }
-
-    if (readConsent() !== 'rejected' && tryFlush()) {
-      return;
-    }
-
-    ensureTimerIfAccepted();
 
     const onConsent = () => {
       if (!tryFlush()) {
@@ -117,11 +144,12 @@ export function OnboardingMilestoneFlusher() {
     window.addEventListener(ANALYTICS_CONSENT_EVENT, onConsent);
     window.addEventListener('storage', onConsent);
     return () => {
+      disposed = true;
       stopTimer();
       window.removeEventListener(ANALYTICS_CONSENT_EVENT, onConsent);
       window.removeEventListener('storage', onConsent);
     };
-  }, [analyticsConfigured, claimPending, claimSignup, hasPending, needsSignupClaim]);
+  }, [analyticsConfigured, claimPending, claimSignup, hasDeferred, hasPending, needsSignupClaim]);
 
   return null;
 }
