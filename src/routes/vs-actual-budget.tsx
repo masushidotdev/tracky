@@ -326,6 +326,13 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
         title="Explore Tracky’s workflows"
         items={[
           {
+            kicker: 'Article',
+            title: 'Tracky vs Actual Budget: which should you choose?',
+            description: 'A day-to-day workflow walkthrough and decision guide from the Tracky maintainer.',
+            href: '/blog/tracky-vs-actual-budget',
+            ctaLabel: 'Read the article →',
+          },
+          {
             kicker: 'Comparison',
             title: 'Tracky vs. spreadsheets',
             description: 'Compare browser-side CSV import and Plan with a spreadsheet workflow.',

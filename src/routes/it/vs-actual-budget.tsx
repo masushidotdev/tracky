@@ -341,6 +341,13 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
         title="Approfondisci le funzioni di Tracky"
         items={[
           {
+            kicker: 'Articolo',
+            title: 'Tracky vs Actual Budget: quale scegliere?',
+            description: 'Una guida pratica all’uso quotidiano per capire quale dei due strumenti fa al caso tuo.',
+            href: '/it/blog/tracky-vs-actual-budget',
+            ctaLabel: "Leggi l'articolo →",
+          },
+          {
             kicker: 'Confronto',
             title: 'Tracky vs fogli di calcolo',
             description: 'Confronta il Piano e l’importazione CSV nel browser con il lavoro su un foglio di calcolo.',

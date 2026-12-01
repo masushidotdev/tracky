@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 19 pages (38 URLs)', () => {
-    expect(marketingPages).toHaveLength(19);
+  test('inventory covers 20 pages (40 URLs)', () => {
+    expect(marketingPages).toHaveLength(20);
   });
 });
 
@@ -225,6 +225,64 @@ describe('buildMarketingHead', () => {
     });
   });
 
+  test('Tracky vs Actual Budget blog routes resolve bilingual hreflang pair and OG image', () => {
+    const ogImage = ogImageFor('blog-tracky-vs-actual-budget');
+    expect(ogImage.endsWith('og-blog-tracky-vs-actual-budget.png')).toBe(true);
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-actual-budget.png'))).toBe(true);
+
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/blog/tracky-vs-actual-budget',
+      ogImage,
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/blog/tracky-vs-actual-budget',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-actual-budget',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-actual-budget',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-actual-budget',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/blog/tracky-vs-actual-budget',
+      ogImage,
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-actual-budget',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-actual-budget',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-actual-budget',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-actual-budget',
+    });
+  });
+
   test('OG image per-page mapping', () => {
     expect(ogImageFor('home')).toContain('og-home.png');
     expect(ogImageFor('pricing')).toContain('og-pricing.png');
@@ -233,6 +291,7 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-v0-1-0')).toContain('og-blog-v0-1-0.png');
     expect(ogImageFor('blog-v0-1-0')).not.toContain('og-open-source.png');
     expect(ogImageFor('blog-self-hosting-docker')).toContain('og-blog-self-hosting-docker.png');
+    expect(ogImageFor('blog-tracky-vs-actual-budget')).toContain('og-blog-tracky-vs-actual-budget.png');
     expect(ogImageFor('unknown-key')).toContain('og-default.png');
   });
 });

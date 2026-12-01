@@ -24,6 +24,7 @@ import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_a
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSelfHostingTrackyDockerRouteImport } from './routes/blog/self-hosting-tracky-docker'
 import { Route as BlogTrackyV010RouteImport } from './routes/blog/tracky-v0-1-0'
+import { Route as BlogTrackyVsActualBudgetRouteImport } from './routes/blog/tracky-vs-actual-budget'
 import { Route as FeaturesAiAnalystRouteImport } from './routes/features/ai-analyst'
 import { Route as FeaturesBankConnectionsRouteImport } from './routes/features/bank-connections'
 import { Route as FeaturesCashFlowRouteImport } from './routes/features/cash-flow'
@@ -43,6 +44,7 @@ import { Route as ItVsFogliDiCalcoloRouteImport } from './routes/it/vs-fogli-di-
 import { Route as ItBlogIndexRouteImport } from './routes/it/blog/index'
 import { Route as ItBlogSelfHostingTrackyDockerRouteImport } from './routes/it/blog/self-hosting-tracky-docker'
 import { Route as ItBlogTrackyV010RouteImport } from './routes/it/blog/tracky-v0-1-0'
+import { Route as ItBlogTrackyVsActualBudgetRouteImport } from './routes/it/blog/tracky-vs-actual-budget'
 import { Route as ItFunzioniAnalystAiRouteImport } from './routes/it/funzioni/analyst-ai'
 import { Route as ItFunzioniCollegamentoBancarioRouteImport } from './routes/it/funzioni/collegamento-bancario'
 import { Route as ItFunzioniFlussoDiCassaRouteImport } from './routes/it/funzioni/flusso-di-cassa'
@@ -150,6 +152,12 @@ const BlogTrackyV010Route = BlogTrackyV010RouteImport.update({
   path: '/blog/tracky-v0-1-0',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogTrackyVsActualBudgetRoute =
+  BlogTrackyVsActualBudgetRouteImport.update({
+    id: '/blog/tracky-vs-actual-budget',
+    path: '/blog/tracky-vs-actual-budget',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const FeaturesAiAnalystRoute = FeaturesAiAnalystRouteImport.update({
   id: '/features/ai-analyst',
   path: '/features/ai-analyst',
@@ -249,6 +257,12 @@ const ItBlogTrackyV010Route = ItBlogTrackyV010RouteImport.update({
   path: '/it/blog/tracky-v0-1-0',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ItBlogTrackyVsActualBudgetRoute =
+  ItBlogTrackyVsActualBudgetRouteImport.update({
+    id: '/it/blog/tracky-vs-actual-budget',
+    path: '/it/blog/tracky-vs-actual-budget',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ItFunzioniAnalystAiRoute = ItFunzioniAnalystAiRouteImport.update({
   id: '/it/funzioni/analyst-ai',
   path: '/it/funzioni/analyst-ai',
@@ -449,6 +463,7 @@ export interface FileRoutesByFullPath {
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
+  '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
   '/features/bank-connections': typeof FeaturesBankConnectionsRoute
   '/features/cash-flow': typeof FeaturesCashFlowRoute
@@ -468,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/it/': typeof ItIndexRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
+  '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
   '/it/funzioni/collegamento-bancario': typeof ItFunzioniCollegamentoBancarioRoute
   '/it/funzioni/flusso-di-cassa': typeof ItFunzioniFlussoDiCassaRoute
@@ -515,6 +531,7 @@ export interface FileRoutesByTo {
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
+  '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
   '/features/bank-connections': typeof FeaturesBankConnectionsRoute
   '/features/cash-flow': typeof FeaturesCashFlowRoute
@@ -534,6 +551,7 @@ export interface FileRoutesByTo {
   '/it': typeof ItIndexRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
+  '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
   '/it/funzioni/collegamento-bancario': typeof ItFunzioniCollegamentoBancarioRoute
   '/it/funzioni/flusso-di-cassa': typeof ItFunzioniFlussoDiCassaRoute
@@ -582,6 +600,7 @@ export interface FileRoutesById {
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
+  '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
   '/features/bank-connections': typeof FeaturesBankConnectionsRoute
   '/features/cash-flow': typeof FeaturesCashFlowRoute
@@ -601,6 +620,7 @@ export interface FileRoutesById {
   '/it/': typeof ItIndexRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
+  '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
   '/it/funzioni/collegamento-bancario': typeof ItFunzioniCollegamentoBancarioRoute
   '/it/funzioni/flusso-di-cassa': typeof ItFunzioniFlussoDiCassaRoute
@@ -650,6 +670,7 @@ export interface FileRouteTypes {
     | '/vs-spreadsheets'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
+    | '/blog/tracky-vs-actual-budget'
     | '/features/ai-analyst'
     | '/features/bank-connections'
     | '/features/cash-flow'
@@ -669,6 +690,7 @@ export interface FileRouteTypes {
     | '/it/'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
+    | '/it/blog/tracky-vs-actual-budget'
     | '/it/funzioni/analyst-ai'
     | '/it/funzioni/collegamento-bancario'
     | '/it/funzioni/flusso-di-cassa'
@@ -716,6 +738,7 @@ export interface FileRouteTypes {
     | '/vs-spreadsheets'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
+    | '/blog/tracky-vs-actual-budget'
     | '/features/ai-analyst'
     | '/features/bank-connections'
     | '/features/cash-flow'
@@ -735,6 +758,7 @@ export interface FileRouteTypes {
     | '/it'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
+    | '/it/blog/tracky-vs-actual-budget'
     | '/it/funzioni/analyst-ai'
     | '/it/funzioni/collegamento-bancario'
     | '/it/funzioni/flusso-di-cassa'
@@ -782,6 +806,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
+    | '/blog/tracky-vs-actual-budget'
     | '/features/ai-analyst'
     | '/features/bank-connections'
     | '/features/cash-flow'
@@ -801,6 +826,7 @@ export interface FileRouteTypes {
     | '/it/'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
+    | '/it/blog/tracky-vs-actual-budget'
     | '/it/funzioni/analyst-ai'
     | '/it/funzioni/collegamento-bancario'
     | '/it/funzioni/flusso-di-cassa'
@@ -850,6 +876,7 @@ export interface RootRouteChildren {
   VsSpreadsheetsRoute: typeof VsSpreadsheetsRoute
   BlogSelfHostingTrackyDockerRoute: typeof BlogSelfHostingTrackyDockerRoute
   BlogTrackyV010Route: typeof BlogTrackyV010Route
+  BlogTrackyVsActualBudgetRoute: typeof BlogTrackyVsActualBudgetRoute
   FeaturesAiAnalystRoute: typeof FeaturesAiAnalystRoute
   FeaturesBankConnectionsRoute: typeof FeaturesBankConnectionsRoute
   FeaturesCashFlowRoute: typeof FeaturesCashFlowRoute
@@ -869,6 +896,7 @@ export interface RootRouteChildren {
   ItIndexRoute: typeof ItIndexRoute
   ItBlogSelfHostingTrackyDockerRoute: typeof ItBlogSelfHostingTrackyDockerRoute
   ItBlogTrackyV010Route: typeof ItBlogTrackyV010Route
+  ItBlogTrackyVsActualBudgetRoute: typeof ItBlogTrackyVsActualBudgetRoute
   ItFunzioniAnalystAiRoute: typeof ItFunzioniAnalystAiRoute
   ItFunzioniCollegamentoBancarioRoute: typeof ItFunzioniCollegamentoBancarioRoute
   ItFunzioniFlussoDiCassaRoute: typeof ItFunzioniFlussoDiCassaRoute
@@ -985,6 +1013,13 @@ declare module '@tanstack/react-router' {
       path: '/blog/tracky-v0-1-0'
       fullPath: '/blog/tracky-v0-1-0'
       preLoaderRoute: typeof BlogTrackyV010RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/tracky-vs-actual-budget': {
+      id: '/blog/tracky-vs-actual-budget'
+      path: '/blog/tracky-vs-actual-budget'
+      fullPath: '/blog/tracky-vs-actual-budget'
+      preLoaderRoute: typeof BlogTrackyVsActualBudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/features/ai-analyst': {
@@ -1118,6 +1153,13 @@ declare module '@tanstack/react-router' {
       path: '/it/blog/tracky-v0-1-0'
       fullPath: '/it/blog/tracky-v0-1-0'
       preLoaderRoute: typeof ItBlogTrackyV010RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/blog/tracky-vs-actual-budget': {
+      id: '/it/blog/tracky-vs-actual-budget'
+      path: '/it/blog/tracky-vs-actual-budget'
+      fullPath: '/it/blog/tracky-vs-actual-budget'
+      preLoaderRoute: typeof ItBlogTrackyVsActualBudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/it/funzioni/analyst-ai': {
@@ -1465,6 +1507,7 @@ const rootRouteChildren: RootRouteChildren = {
   VsSpreadsheetsRoute: VsSpreadsheetsRoute,
   BlogSelfHostingTrackyDockerRoute: BlogSelfHostingTrackyDockerRoute,
   BlogTrackyV010Route: BlogTrackyV010Route,
+  BlogTrackyVsActualBudgetRoute: BlogTrackyVsActualBudgetRoute,
   FeaturesAiAnalystRoute: FeaturesAiAnalystRoute,
   FeaturesBankConnectionsRoute: FeaturesBankConnectionsRoute,
   FeaturesCashFlowRoute: FeaturesCashFlowRoute,
@@ -1484,6 +1527,7 @@ const rootRouteChildren: RootRouteChildren = {
   ItIndexRoute: ItIndexRoute,
   ItBlogSelfHostingTrackyDockerRoute: ItBlogSelfHostingTrackyDockerRoute,
   ItBlogTrackyV010Route: ItBlogTrackyV010Route,
+  ItBlogTrackyVsActualBudgetRoute: ItBlogTrackyVsActualBudgetRoute,
   ItFunzioniAnalystAiRoute: ItFunzioniAnalystAiRoute,
   ItFunzioniCollegamentoBancarioRoute: ItFunzioniCollegamentoBancarioRoute,
   ItFunzioniFlussoDiCassaRoute: ItFunzioniFlussoDiCassaRoute,

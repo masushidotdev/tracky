@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexEnPosts: Array<BlogPostSummary> = [
   {
+    slug: 'tracky-vs-actual-budget',
+    href: '/blog/tracky-vs-actual-budget',
+    title: 'Tracky vs Actual Budget: which should you choose?',
+    description:
+      'Both tools are MIT-licensed zero-based envelope budgeters. A day-to-day workflow and decision guide from the Tracky maintainer.',
+    datePublished: '2026-12-01',
+    dateLabel: '1 Dec 2026',
+    tag: 'Comparison',
+    tagTone: 'sage',
+  },
+  {
     slug: 'self-hosting-tracky-docker',
     href: '/blog/self-hosting-tracky-docker',
     title: 'Self-host Tracky with Docker: a step-by-step guide',
