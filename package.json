@@ -102,7 +102,7 @@
     "@convex-dev/eslint-plugin": "^5.0.0",
     "@edge-runtime/vm": "^5.0.0",
     "@mdx-js/rollup": "^3.1.1",
-    "@posthog/rollup-plugin": "^1.6.2",
+    "@posthog/rollup-plugin": "^1.6.4",
     "@shikijs/rehype": "^4.6.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@tanstack/eslint-config": "^0.4.0",
