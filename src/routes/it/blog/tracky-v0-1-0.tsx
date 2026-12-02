@@ -94,7 +94,7 @@ const highlights: Array<HighlightItem> = [
   {
     num: '04',
     title: 'Analyst AI opzionale e livello consultivo calibrato',
-    body: 'L’Analyst AI resta spento per impostazione predefinita dietro VITE_ANALYST_ENABLED=true ed è disabilitato nella demo ospitata. Se lo attivi sulla tua installazione self-hosted, ottieni conversazioni persistenti su Convex, strumenti di lettura reali sui tuoi dati, grafici e tabelle, approvazione esplicita in chat prima di ogni modifica sensibile e un canale Telegram bidirezionale opzionale. Un livello consultivo con limiti stretti (jev) aiuta nel matching dei giroconti, nel triage degli import CSV e nel monitoraggio degli abbonamenti con soglie di confidenza, tetti di spesa giornalieri e fallback deterministici. È uno strumento di esplorazione, mai consulenza finanziaria.',
+    body: 'L’Analyst AI resta spento per impostazione predefinita dietro VITE_ANALYST_ENABLED=true ed è disabilitato sull’app ospitata. Se lo attivi sulla tua installazione self-hosted, ottieni conversazioni persistenti su Convex, strumenti di lettura reali sui tuoi dati, grafici e tabelle, approvazione esplicita in chat prima di ogni modifica sensibile e un canale Telegram bidirezionale opzionale. Un livello consultivo con limiti stretti (jev) aiuta nel matching dei giroconti, nel triage degli import CSV e nel monitoraggio degli abbonamenti con soglie di confidenza, tetti di spesa giornalieri e fallback deterministici. È uno strumento di esplorazione, mai consulenza finanziaria.',
   },
   {
     num: '05',
@@ -105,12 +105,12 @@ const highlights: Array<HighlightItem> = [
 
 export const releaseV010ItFaq: Array<FaqItem> = [
   {
-    q: 'Qual è la differenza tra la demo ospitata e il self-hosting di v0.1.0?',
-    a: 'Entrambi eseguono lo stesso codice con licenza MIT. La demo ospitata su trytracky.app costa €0, senza carta e senza checkout, e include conti manuali, import CSV nel browser, Piano zero-based, Flusso di cassa, Report, Obiettivi e salvadanai virtuali. Sync bancaria e Analyst AI restano disabilitati sulla demo ospitata: li attivi sul tuo deployment con le tue chiavi.',
+    q: 'Qual è la differenza tra l’app ospitata e il self-hosting di v0.1.0?',
+    a: 'Entrambi eseguono lo stesso codice con licenza MIT. L’app ospitata su trytracky.app costa €0, senza carta e senza checkout, e include conti manuali, import CSV nel browser, Piano zero-based, Flusso di cassa, Report, Obiettivi e salvadanai virtuali. Sync bancaria e Analyst AI restano disabilitati sull’app ospitata: li attivi sul tuo deployment con le tue chiavi.',
   },
   {
     q: 'La sincronizzazione bancaria è attiva di default?',
-    a: 'No. La sync PSD2 passa da Enable Banking usando la tua app e le tue chiavi su un’istanza self-hosted. Nella demo ospitata — e ovunque Enable Banking non sia configurato — il pulsante di collegamento resta disabilitato e conti manuali più import CSV coprono l’intero flusso.',
+    a: 'No. La sync PSD2 passa da Enable Banking usando la tua app e le tue chiavi su un’istanza self-hosted. Nell’app ospitata — e ovunque Enable Banking non sia configurato — il pulsante di collegamento resta disabilitato e conti manuali più import CSV coprono l’intero flusso.',
   },
   {
     q: 'Posso acquistare il piano Pro nella v0.1.0?',
@@ -192,8 +192,8 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
 
               <p className="mka-hero-dek">
                 Primo rilascio pubblico taggato di Tracky, pubblicato il <strong>24 novembre 2026</strong> con licenza
-                MIT. Un punto fermo leggibile dal primo commit pubblico fino alla PR #64 — prova la demo gratis o
-                eseguilo sul tuo server.
+                MIT. Un punto fermo leggibile dal primo commit pubblico fino alla PR #64 — inizia gratis sull’app
+                ospitata o eseguilo sul tuo server.
               </p>
 
               <aside aria-label="Collegamenti del rilascio" className="mka-hero-actions">
@@ -221,8 +221,8 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
             </p>
             <p>
               Se incontri Tracky per la prima volta: è un tracker per le finanze personali con licenza MIT costruito su
-              Convex, TanStack Start e WorkOS AuthKit. Puoi provare la{' '}
-              <a href={`${SITE_ORIGIN}/it/prezzi`}>demo ospitata gratuita</a> su <code>trytracky.app/it/</code> con
+              Convex, TanStack Start e WorkOS AuthKit. Puoi usare l’
+              <a href={`${SITE_ORIGIN}/it/prezzi`}>app ospitata gratuita</a> su <code>trytracky.app/it/</code> con
               conti manuali e import CSV nel browser, oppure clonare{' '}
               <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
                 masushidotdev/tracky
@@ -273,11 +273,11 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
           </div>
         </Section>
 
-        {/* 4. HOSTED DEMO VS SELF-HOST + RUNNING YOUR OWN INSTANCE */}
+        {/* 4. HOSTED APP VS SELF-HOST + RUNNING YOUR OWN INSTANCE */}
         <Section id="deployment" tone="parchment">
           <SectionHead
             kicker="Confini di esecuzione"
-            title="Demo ospitata vs. self-host"
+            title="App ospitata vs. self-host"
             subtitle="Entrambi girano sullo stesso codice MIT, con confini chiari su cosa è attivo dove. Nulla nella v0.1.0 è dietro un checkout e le funzioni Pro restano riservate nel codice finché non esisterà una fatturazione."
           />
 
@@ -285,7 +285,7 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
             <div className="mka-deploy-card">
               <div className="mka-deploy-head">
                 <div>
-                  <h3>Demo ospitata (€0)</h3>
+                  <h3>App ospitata (€0)</h3>
                   <p className="mka-deploy-sub">Pronta su trytracky.app</p>
                 </div>
                 <Chip tone="marigold">Senza carta</Chip>
@@ -348,7 +348,7 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
           <SectionHead
             kicker="FAQ sul rilascio"
             title="Domande su Tracky v0.1.0"
-            subtitle="Risposte rapide su demo ospitata vs self-host, sync bancario, piano Pro riservato e avvio."
+            subtitle="Risposte rapide su app ospitata vs self-host, sync bancario, piano Pro riservato e avvio."
           />
           <B1ArticleFaqList items={releaseV010ItFaq} />
         </Section>
@@ -376,7 +376,7 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Prezzi',
-            title: 'Demo ospitata €0 vs self-host MIT',
+            title: 'App ospitata €0 vs self-host MIT',
             description: 'Cosa è incluso gratuitamente oggi e come è delimitato nel codice il piano Pro.',
             href: '/it/prezzi',
             ctaLabel: 'Leggi i prezzi →',
@@ -386,7 +386,7 @@ export function ReleaseV010ItView({ auth }: { auth: MarketingAuth }) {
 
       <FinalCta
         headline="v0.1.0 è pronta da provare."
-        meta="Demo ospitata €0 · Release MIT su GitHub · Changelog completo"
+        meta="App ospitata €0 · Release MIT su GitHub · Changelog completo"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={RELEASE_URL} target="_blank" rel="noopener noreferrer">

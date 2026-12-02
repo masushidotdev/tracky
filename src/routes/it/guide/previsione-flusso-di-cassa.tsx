@@ -140,7 +140,7 @@ export function GuideCashFlowItView({ auth }: { auth: MarketingAuth }) {
                 locale="it"
                 loggedInHref="/app/planning"
                 loggedInLabel="Apri il Flusso di cassa →"
-                loggedOutLabel="Costruisci il calendario nella demo →"
+                loggedOutLabel="Costruisci il calendario, è gratis →"
               />
             </div>
           </div>
@@ -205,7 +205,7 @@ export function GuideCashFlowItView({ auth }: { auth: MarketingAuth }) {
       <Section id="how-tracky-helps" tone="parchment">
         <SectionHead
           kicker="Come ti aiuta Tracky"
-          title="Calendario Flusso di cassa e Disponibile dopo le spese inclusi nella demo gratis."
+          title="Calendario Flusso di cassa e Disponibile dopo le spese inclusi nell’app ospitata gratis."
           subtitle="Applica tutti e cinque i passi a €0 su trytracky.app con conti manuali e import CSV nel browser, oppure sul tuo server Docker self-hosted con licenza MIT."
         />
 
@@ -256,7 +256,7 @@ export function GuideCashFlowItView({ auth }: { auth: MarketingAuth }) {
           <div className="mka-ledger-sheet mka-ledger-sheet--tinted">
             <h3 className="mka-sheet-title">Confini trasparenti</h3>
             <ul className="mka-check-list">
-              <li>Funziona nella demo ospitata senza richiedere credenziali bancarie</li>
+              <li>Funziona nell’app ospitata senza richiedere credenziali bancarie</li>
               <li>I saldi carta non alterano la liquidità; gli estratti gravano sul conto di regolamento</li>
               <li>Le valute diverse restano visibili senza conversioni silenziose</li>
               <li className="is-muted">Creare voci pianificate registra solo l’intenzione: i pagamenti reali restano in banca</li>
@@ -290,7 +290,7 @@ export function GuideCashFlowItView({ auth }: { auth: MarketingAuth }) {
         title="Guide e funzioni collegate."
         items={[
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Flusso di cassa in Tracky',
             description: 'Approfondisci serie per conto, liquidità aggregata, righe non assegnate e controlli di ciclo.',
             href: '/it/funzioni/flusso-di-cassa',
@@ -316,14 +316,14 @@ export function GuideCashFlowItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Individua in anticipo il calo di cassa e intervieni con calma."
-        meta="Demo ospitata a €0 · Calendario Flusso di cassa e promemoria in-app inclusi · Stime, non garanzie"
+        meta="App ospitata a €0 · Calendario Flusso di cassa e promemoria in-app inclusi · Stime, non garanzie"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="it"
             loggedInHref="/app/planning"
             loggedInLabel="Apri il Flusso di cassa →"
-            loggedOutLabel="Prova gratis la demo →"
+            loggedOutLabel="Inizia gratis →"
             variant="marigold"
           />
         }

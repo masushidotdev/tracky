@@ -44,7 +44,7 @@ const OPEN_SOURCE_URL = `${SITE_ORIGIN}/it/open-source`;
 export const trackyVsActualBudgetArticleItFaq: Array<FaqItem> = [
   {
     q: 'Posso provare Tracky senza fare self-hosting?',
-    a: 'Sì. La demo ospitata a 0 € include Piano, importazione CSV nel browser, Flusso di cassa e Report, senza carta di credito né checkout. Il collegamento bancario e Analyst AI sono disattivati nella demo e richiedono un’istanza self-hosted configurata.',
+    a: 'Sì. L’app ospitata a 0 € include Piano, importazione CSV nel browser, Flusso di cassa e Report, senza carta di credito né checkout. Il collegamento bancario e Analyst AI sono disattivati sull’app ospitata e richiedono un’istanza self-hosted configurata.',
   },
   {
     q: 'Posso usare Actual Budget senza un server?',
@@ -289,7 +289,7 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                 esatti e i limiti, leggi la nostra <a href={DOCKER_GUIDE_URL}>guida al self-hosting con Docker</a>.
               </p>
               <p>
-                Se vuoi provare Tracky prima di configurare Docker, la demo ospitata a 0 € include Piano, importazione
+                Se vuoi usare Tracky prima di configurare Docker, l’app ospitata a 0 € include Piano, importazione
                 CSV, Flusso di cassa e Report, senza carta di credito né checkout. Il collegamento bancario e Analyst AI
                 sono solo per il self-hosting — Analyst richiede configurazione dell’ambiente, una tua chiave di gateway
                 AI e approvazione esplicita prima di ogni scrittura.
@@ -393,7 +393,7 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                 </li>
                 <li>
                   Ti va bene eseguire uno stack server con accesso WorkOS AuthKit in self-hosting, oppure vuoi prima
-                  provare il flusso nella demo ospitata a 0 €.
+                  iniziare sull’app ospitata a 0 €.
                 </li>
                 <li>
                   L’importazione CSV (o Enable Banking in self-hosting in Europa) copre già il modo in cui ricevi i tuoi
@@ -417,7 +417,7 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
           <SectionHead
             kicker="FAQ"
             title="Domande frequenti prima di scegliere"
-            subtitle="Risposte dirette su demo ospitata, uso offline, banche europee e limiti del self-hosting."
+            subtitle="Risposte dirette su app ospitata, uso offline, banche europee e limiti del self-hosting."
           />
           <B1ArticleFaqList items={trackyVsActualBudgetArticleItFaq} />
         </Section>
@@ -537,7 +537,7 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
           {
             kicker: 'Progetto',
             title: 'Tracky open source',
-            description: 'Licenza MIT, struttura del repository e differenze tra demo ospitata e self-host.',
+            description: 'Licenza MIT, struttura del repository e differenze tra app ospitata e self-host.',
             href: '/it/open-source',
             ctaLabel: 'Leggi Open Source →',
           },
@@ -545,8 +545,8 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
       />
 
       <FinalCta
-        headline="Prova la demo o leggi la guida a Docker."
-        meta="Demo ospitata €0 (Piano, import CSV, Flusso di cassa, Report) · Self-host Docker con licenza MIT"
+        headline="Inizia gratis o leggi la guida a Docker."
+        meta="App ospitata €0 (Piano, import CSV, Flusso di cassa, Report) · Self-host Docker con licenza MIT"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href="/it/blog/self-hosting-tracky-docker">

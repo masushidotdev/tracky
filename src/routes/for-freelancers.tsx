@@ -105,7 +105,7 @@ export const Route = createFileRoute('/for-freelancers')({
     buildMarketingHead({
       title: 'Budgeting for freelancers — Separate work, life & taxes · Tracky',
       description:
-        'Separate work and personal accounts, map tax deadlines in Cash Flow, reserve taxes in virtual money boxes, and export per-currency CSV reports. €0 demo.',
+        'Separate work and personal accounts, map tax deadlines in Cash Flow, reserve taxes in virtual money boxes, and export per-currency CSV reports. €0 hosted app.',
       locale: 'en',
       path: '/for-freelancers',
       ogImage: ogImageFor('for-freelancers'),
@@ -142,7 +142,7 @@ export function FreelancersEnView({ auth }: { auth: MarketingAuth }) {
               <Chip tone="cobalt">Work &amp; life split</Chip>
               <Chip tone="marigold">Tax dates in Cash Flow</Chip>
               <Chip tone="sage">Per-currency CSV reports</Chip>
-              <Chip>€0 hosted demo</Chip>
+              <Chip>€0 hosted app</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -288,7 +288,7 @@ export function FreelancersEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Invoice, reserve taxes, and see what is truly yours to spend."
-        meta="€0 hosted demo · No credit card · MIT open source"
+        meta="€0 hosted app · No credit card · MIT open source"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href="/pricing">

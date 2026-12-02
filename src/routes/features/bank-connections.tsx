@@ -26,8 +26,8 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 
 export const bankConnectionsEnFaq: Array<FaqItem> = [
   {
-    q: 'Does PSD2 bank sync work on the hosted demo?',
-    a: 'No. Bank sync is self-host only and stays disabled on the hosted demo by design. On trytracky.app you use manual accounts and browser-parsed CSV import instead. Live bank connections work only on your own instance once you configure your own Enable Banking app ID, PEM key, and HTTPS callback URL.',
+    q: 'Does PSD2 bank sync work on the hosted app?',
+    a: 'No. Bank sync is self-host only and stays disabled on the hosted app by design. On trytracky.app you use manual accounts and browser-parsed CSV import instead. Live bank connections work only on your own instance once you configure your own Enable Banking app ID, PEM key, and HTTPS callback URL.',
   },
   {
     q: 'Does Tracky ever store or see my bank login credentials?',
@@ -53,7 +53,7 @@ export const Route = createFileRoute('/features/bank-connections')({
     buildMarketingHead({
       title: 'Bank connections: self-hosted PSD2 sync via Enable Banking · Tracky',
       description:
-        'Connect supported banks via Enable Banking on your own self-hosted instance with your own app keys. Disabled on the hosted demo; CSV works everywhere.',
+        'Connect supported banks via Enable Banking on your own self-hosted instance with your own app keys. Disabled on the hosted app; CSV works everywhere.',
       locale: 'en',
       path: '/features/bank-connections',
       ogImage: ogImageFor('feature-banksync'),
@@ -88,7 +88,7 @@ export function BankConnectionsEnView({ auth }: { auth: MarketingAuth }) {
 
             <div className="mka-b2-hero-badges">
               <ScopePill scope="selfhost" label="Self-host only" />
-              <Chip>Disabled on hosted demo</Chip>
+              <Chip>Disabled on hosted app</Chip>
               <Chip tone="cobalt">Bring your own Enable Banking keys</Chip>
             </div>
 
@@ -99,7 +99,7 @@ export function BankConnectionsEnView({ auth }: { auth: MarketingAuth }) {
             <p className="mka-hero-dek">
               Connect supported banks on your own self-hosted Tracky instance using your own Enable Banking application
               ID and PEM private key. Consent is completed directly at your bank, automatic sync is evaluated every six
-              hours, and manual accounts plus browser-parsed CSV import cover the hosted demo and any unsupported bank.
+              hours, and manual accounts plus browser-parsed CSV import cover the hosted app and any unsupported bank.
             </p>
 
             <div className="mka-hero-actions">
@@ -110,8 +110,8 @@ export function BankConnectionsEnView({ auth }: { auth: MarketingAuth }) {
                 auth={auth}
                 locale="en"
                 loggedInHref="/app"
-                loggedInLabel="Open the demo →"
-                loggedOutLabel="Try the demo with CSV →"
+                loggedInLabel="Open the app →"
+                loggedOutLabel="Start free with CSV →"
                 variant="primary"
               />
             </div>
@@ -135,14 +135,14 @@ export function BankConnectionsEnView({ auth }: { auth: MarketingAuth }) {
       <Section id="availability" tone="parchment">
         <SectionHead
           kicker="Where it runs"
-          title="Disabled on the hosted demo; optional on your own Docker instance."
-          subtitle="We state this up front: Enable Banking credentials belong to the operator of each instance, never to a shared hosted demo."
+          title="Disabled on the hosted app; optional on your own Docker instance."
+          subtitle="We state this up front: Enable Banking credentials belong to the operator of each instance, never to a shared hosted app."
         />
 
         <B2AvailabilityBand
           demoTone="default"
-          demoBadge="Disabled on hosted demo"
-          demoTitle="Hosted demo (trytracky.app)"
+          demoBadge="Disabled on hosted app"
+          demoTitle="Hosted app (trytracky.app)"
           demoBody="The connect button stays disabled on trytracky.app. You can explore every budgeting, Cash Flow, and Reports screen using manual accounts and browser-parsed CSV import—with zero bank credentials shared."
           selfHostTone="cobalt"
           selfHostBadge="Optional · Your keys"
@@ -295,7 +295,7 @@ export function BankConnectionsEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Works everywhere"
           title="The honest fallback: browser-local CSV import."
-          subtitle="Whether you are testing the hosted demo or holding accounts at an institution that does not share data via PSD2, manual accounts and guided CSV import keep your ledger complete."
+          subtitle="Whether you are using the hosted app or holding accounts at an institution that does not share data via PSD2, manual accounts and guided CSV import keep your ledger complete."
         />
 
         <B2ScreenshotFigure
@@ -364,7 +364,7 @@ export function BankConnectionsEnView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Overview',
-            title: 'Pricing & Demo vs. Self-host',
+            title: 'Pricing & Cloud vs. Self-host',
             description: 'Compare every capability side by side between trytracky.app and a self-hosted Docker deployment.',
             href: '/pricing',
             linkLabel: 'View comparison →',

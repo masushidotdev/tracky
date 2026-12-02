@@ -120,7 +120,7 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
             <ChipRow>
               <Chip tone="cobalt">Evergreen guide</Chip>
               <Chip>5 practical steps</Chip>
-              <Chip tone="sage">Works in the free demo</Chip>
+              <Chip tone="sage">Works in the free hosted app</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -142,7 +142,7 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
                 locale="en"
                 loggedInHref="/app/plan"
                 loggedInLabel="Open the Plan →"
-                loggedOutLabel="Practise in the free demo →"
+                loggedOutLabel="Practise for free →"
               />
             </div>
           </div>
@@ -196,7 +196,7 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Step-by-step method"
           title="Build your first zero-based budget in five steps."
-          subtitle="Follow this sequence on paper, in a clean ledger, or inside the free Tracky demo—no bank connection required."
+          subtitle="Follow this sequence on paper, in a clean ledger, or inside the free hosted Tracky app—no bank connection required."
         />
 
         <B2GuideSteps steps={guideSteps} stepPrefix="Step" />
@@ -218,7 +218,7 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="How Tracky helps"
           title="Built specifically around observed-cash, single-currency accounting."
-          subtitle="Every part of this five-step workflow runs at €0 in the hosted demo using manual accounts and browser-parsed CSV import, or on your own MIT self-hosted Docker server."
+          subtitle="Every part of this five-step workflow runs at €0 in the hosted app using manual accounts and browser-parsed CSV import, or on your own MIT self-hosted Docker server."
         />
 
         <div className="mka-trust-grid">
@@ -268,7 +268,7 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
             <h3 className="mka-sheet-title">Transparent boundaries</h3>
             <ul className="mka-check-list">
               <li>One currency per Plan—never silently converts mixed currencies</li>
-              <li>No bank credentials required on the hosted demo (browser-local CSV import)</li>
+              <li>No bank credentials required on the hosted app (browser-local CSV import)</li>
               <li>Full JSON backup and aggregated CSV reports exportable anytime</li>
               <li className="is-muted">PSD2 bank sync (Enable Banking) is optional and self-host only</li>
               <li className="is-muted">Free includes one Plan; multiple Plans are reserved for Pro (not for sale)</li>
@@ -301,7 +301,7 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
         title="Next guides and product pages."
         items={[
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Zero-based Plan in Tracky',
             description: 'Deep dive into Ready to Assign, card payment buckets, Auto-Assign strategies, and linked money boxes.',
             href: '/features/zero-based-plan',
@@ -327,14 +327,14 @@ export function GuideZeroBasedEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Put the five steps into practice today."
-        meta="€0 hosted demo · Zero-based Plan & browser-parsed CSV included · No credit card"
+        meta="€0 hosted app · Zero-based Plan & browser-parsed CSV included · No credit card"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="en"
             loggedInHref="/app/plan"
             loggedInLabel="Open the Plan →"
-            loggedOutLabel="Try the demo free →"
+            loggedOutLabel="Start free →"
             variant="marigold"
           />
         }

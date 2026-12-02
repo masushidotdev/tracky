@@ -85,7 +85,7 @@ export function ReportsItView({ auth }: { auth: MarketingAuth }) {
             />
 
             <div className="mka-b2-hero-badges">
-              <ScopePill scope="both" label="Demo + Self-host" />
+              <ScopePill scope="both" label="Cloud + Self-host" />
               <Chip tone="marigold">€0 oggi</Chip>
               <Chip>Sezioni per valuta</Chip>
               <Chip>Export CSV aggregato</Chip>
@@ -107,7 +107,7 @@ export function ReportsItView({ auth }: { auth: MarketingAuth }) {
                 locale="it"
                 loggedInHref="/app/reports"
                 loggedInLabel="Apri i Report →"
-                loggedOutLabel="Prova i Report nella demo →"
+                loggedOutLabel="Prova i Report, è gratis →"
               />
               <a className="mka-btn-secondary" href="/it/vs-fogli-di-calcolo">
                 Confronto con i fogli di calcolo →
@@ -115,7 +115,7 @@ export function ReportsItView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <p className="mka-hero-meta">
-              <span>Funziona nella demo ospitata</span>
+              <span>Funziona nell’app ospitata</span>
               <span className="mka-hero-meta-dot" aria-hidden="true">
                 ·
               </span>
@@ -134,13 +134,13 @@ export function ReportsItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Disponibilità e schede"
           title="Tre schede pensate per domande diverse."
-          subtitle="Tutte le schede, i filtri, le viste salvate e l’export CSV sono inclusi a €0 sia nella demo ospitata sia in self-host Docker."
+          subtitle="Tutte le schede, i filtri, le viste salvate e l’export CSV sono inclusi a €0 sia nell’app ospitata sia in self-host Docker."
         />
 
         <B2AvailabilityBand
           demoTone="sage"
           demoBadge="Incluso a €0"
-          demoTitle="Demo ospitata (trytracky.app)"
+          demoTitle="App ospitata (trytracky.app)"
           demoBody="Flusso di cassa Sankey, Spese, Entrate, modalità Composizione e Andamento, dettaglio dei movimenti, fino a 20 viste salvate ed export CSV aggregato funzionano subito con conti manuali e import CSV."
           selfHostTone="sage"
           selfHostBadge="Incluso · MIT"
@@ -334,14 +334,14 @@ export function ReportsItView({ auth }: { auth: MarketingAuth }) {
         title="Altre parti collegate di Tracky."
         items={[
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Piano zero-based e target',
             description: 'Report e Piano condividono le stesse categorie globali: categorizzi una volta e restano allineati entrambi.',
             href: '/it/funzioni/piano-zero-based',
             linkLabel: 'Scopri il Piano →',
           },
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Calendario Flusso di cassa',
             description: 'I Report guardano indietro a ciò che è accaduto; il Flusso di cassa proietta le scadenze future sui saldi osservati.',
             href: '/it/funzioni/flusso-di-cassa',
@@ -360,20 +360,20 @@ export function ReportsItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Totali puliti per valuta, pronti da leggere o esportare."
-        meta="Demo ospitata a €0 · Tutte e 3 le schede Report ed export CSV inclusi · Senza carta"
+        meta="App ospitata a €0 · Tutte e 3 le schede Report ed export CSV inclusi · Senza carta"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="it"
             loggedInHref="/app/reports"
             loggedInLabel="Apri i Report →"
-            loggedOutLabel="Prova gratis la demo →"
+            loggedOutLabel="Inizia gratis →"
             variant="marigold"
           />
         }
         secondaryCta={
           <a className="mka-btn-outline-light" href="/it/prezzi">
-            Confronta Demo vs Self-host →
+            Confronta Cloud o self-host →
           </a>
         }
       />

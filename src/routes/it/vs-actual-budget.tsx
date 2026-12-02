@@ -36,8 +36,8 @@ export const vsActualBudgetItFaq: Array<FaqItem> = [
     a: 'Actual Budget offre la crittografia end-to-end facoltativa per i dati del budget. Le credenziali per la sincronizzazione bancaria restano sul server e sono escluse da questa protezione.',
   },
   {
-    q: 'Cosa posso provare nella demo online di Tracky?',
-    a: 'La demo a 0 € include Piano, importazione CSV, Flusso di cassa e Report. Il collegamento bancario e Analyst AI sono disponibili solo sulle istanze self-hosted configurate per usarli.',
+    q: 'Cosa include l’app ospitata di Tracky?',
+    a: 'L’app ospitata a 0 € include Piano, importazione CSV, Flusso di cassa e Report. Il collegamento bancario e Analyst AI sono disponibili solo sulle istanze self-hosted configurate per usarli.',
   },
 ];
 
@@ -209,7 +209,7 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
               Nell’app web in italiano e inglese, il Flusso di cassa mette in ordine cronologico stipendi, bollette,
               abbonamenti confermati, rate ed estratti conto delle carte e li confronta con la liquidità osservata. Il
               Disponibile dopo le spese e la prima data negativa sono stime basate sulle voci registrate. Puoi provarli
-              nella demo online a 0 €, insieme al Piano, all’importazione CSV nel browser e ai Report.
+              nell’app ospitata a 0 €, insieme al Piano, all’importazione CSV nel browser e ai Report.
             </p>
           </article>
           <article className="mka-editorial-card">
@@ -240,7 +240,7 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
             <h3>Tracky può fare al caso tuo</h3>
             <p>
               Prendilo in considerazione se cerchi un’app web bilingue e vuoi sapere quanto margine hai per spendere e
-              quando potresti restare a corto di liquidità. Puoi provare questo flusso nella demo online o usare Docker
+              quando potresti restare a corto di liquidità. Puoi iniziare nell’app ospitata o usare Docker
               per attivare Enable Banking e Analyst AI sulla tua istanza.
             </p>
           </article>
@@ -371,7 +371,7 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
           {
             kicker: 'Progetto',
             title: 'Tracky open source',
-            description: 'Consulta il codice pubblico e scopri le differenze tra demo online e self-hosting.',
+            description: 'Consulta il codice pubblico e scopri le differenze tra app ospitata e self-hosting.',
             href: '/it/open-source',
             ctaLabel: 'Approfondisci →',
           },
@@ -380,7 +380,7 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
 
       <FinalCta
         headline="Prova il Piano e il Flusso di cassa"
-        meta="Demo online a 0 € · Piano, importazione CSV, Flusso di cassa e Report"
+        meta="App ospitata a 0 € · Piano, importazione CSV, Flusso di cassa e Report"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href="/it/blog/self-hosting-tracky-docker">

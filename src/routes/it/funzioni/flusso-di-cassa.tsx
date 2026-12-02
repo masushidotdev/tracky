@@ -85,7 +85,7 @@ export function CashFlowItView({ auth }: { auth: MarketingAuth }) {
             />
 
             <div className="mka-b2-hero-badges">
-              <ScopePill scope="both" label="Demo + Self-host" />
+              <ScopePill scope="both" label="Cloud + Self-host" />
               <Chip tone="marigold">€0 oggi</Chip>
               <Chip>Stima di pianificazione, non garanzia</Chip>
             </div>
@@ -106,7 +106,7 @@ export function CashFlowItView({ auth }: { auth: MarketingAuth }) {
                 locale="it"
                 loggedInHref="/app/planning"
                 loggedInLabel="Apri il Flusso di cassa →"
-                loggedOutLabel="Prova il Flusso di cassa nella demo →"
+                loggedOutLabel="Prova il Flusso di cassa, è gratis →"
               />
               <a className="mka-btn-secondary" href="/it/guide/previsione-flusso-di-cassa">
                 Leggi la guida in 5 passi →
@@ -114,7 +114,7 @@ export function CashFlowItView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <p className="mka-hero-meta">
-              <span>Funziona nella demo ospitata</span>
+              <span>Funziona nell’app ospitata</span>
               <span className="mka-hero-meta-dot" aria-hidden="true">
                 ·
               </span>
@@ -133,13 +133,13 @@ export function CashFlowItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Disponibilità e fonti"
           title="Un calendario aritmetico datato — non una sfera di cristallo."
-          subtitle="Flusso di cassa per ciclo, Disponibile dopo le spese e promemoria in-app funzionano a €0 sia nella demo ospitata sia in self-host Docker."
+          subtitle="Flusso di cassa per ciclo, Disponibile dopo le spese e promemoria in-app funzionano a €0 sia nell’app ospitata sia in self-host Docker."
         />
 
         <B2AvailabilityBand
           demoTone="sage"
           demoBadge="Incluso a €0"
-          demoTitle="Demo ospitata (trytracky.app)"
+          demoTitle="App ospitata (trytracky.app)"
           demoBody="Flusso di cassa per ciclo, Disponibile dopo le spese in Dashboard, avvisi sulla prima data negativa e promemoria bollette in-app funzionano subito su conti manuali e import CSV. Gli scenari Forecast pluriennali sono riservati a Pro (non in vendita)."
           selfHostTone="sage"
           selfHostBadge="Incluso · MIT"
@@ -344,7 +344,7 @@ export function CashFlowItView({ auth }: { auth: MarketingAuth }) {
             linkLabel: 'Leggi la guida →',
           },
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Piano zero-based e target',
             description: 'Assegna la liquidità osservata ai bucket prima di spendere per dare al Flusso di cassa una base solida.',
             href: '/it/funzioni/piano-zero-based',
@@ -363,20 +363,20 @@ export function CashFlowItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Individua lo scoperto prima che lo faccia la banca."
-        meta="Demo ospitata a €0 · Flusso di cassa e promemoria in-app inclusi · Stime, non garanzie"
+        meta="App ospitata a €0 · Flusso di cassa e promemoria in-app inclusi · Stime, non garanzie"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="it"
             loggedInHref="/app/planning"
             loggedInLabel="Apri il Flusso di cassa →"
-            loggedOutLabel="Prova gratis la demo →"
+            loggedOutLabel="Inizia gratis →"
             variant="marigold"
           />
         }
         secondaryCta={
           <a className="mka-btn-outline-light" href="/it/prezzi">
-            Confronta Demo vs Self-host →
+            Confronta Cloud o self-host →
           </a>
         }
       />

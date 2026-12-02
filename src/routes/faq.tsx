@@ -21,15 +21,15 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const faqEnItems: Array<FaqItem> = [
   {
     q: 'Is Tracky really €0, and is there a hidden trial?',
-    a: 'Yes. Both the hosted demo and the MIT-licensed codebase cost €0 today, with no credit card and no trial timer. A Pro tier is reserved in code for higher daily AI Analyst limits (100 vs. 20 messages), multiple Plans, and multi-year Forecast scenarios, but billing does not exist yet and there is no checkout anywhere in Tracky.',
+    a: 'Yes. Both the hosted app and the MIT-licensed codebase cost €0 today, with no credit card and no trial timer. A Pro tier is reserved in code for higher daily AI Analyst limits (100 vs. 20 messages), multiple Plans, and multi-year Forecast scenarios, but billing does not exist yet and there is no checkout anywhere in Tracky.',
   },
   {
     q: 'Do I have to connect my bank account?',
-    a: 'No. Manual checking, savings, card, loan, investment, and asset accounts plus browser-side CSV import into manual cash and card accounts cover the full budgeting workflow. Optional PSD2 bank sync via Enable Banking is only available on self-hosted instances where you configure your own Enable Banking app and keys (automatic sync is evaluated every six hours); it stays disabled on the hosted demo.',
+    a: 'No. Manual checking, savings, card, loan, investment, and asset accounts plus browser-side CSV import into manual cash and card accounts cover the full budgeting workflow. Optional PSD2 bank sync via Enable Banking is only available on self-hosted instances where you configure your own Enable Banking app and keys (automatic sync is evaluated every six hours); it stays disabled on the hosted app.',
   },
   {
-    q: 'Is the AI Analyst available in the hosted demo?',
-    a: 'No. The AI Analyst is environment-gated and disabled on the hosted demo, so its navigation stays hidden. On a self-hosted instance where you enable it with your own AI gateway key, it reads your authorized ledger, explains patterns, and previews every sensitive write for your explicit approval. Treat it as an exploration aid, never financial advice.',
+    q: 'Is the AI Analyst available in the hosted app?',
+    a: 'No. The AI Analyst is environment-gated and disabled on the hosted app, so its navigation stays hidden. On a self-hosted instance where you enable it with your own AI gateway key, it reads your authorized ledger, explains patterns, and previews every sensitive write for your explicit approval. Treat it as an exploration aid, never financial advice.',
   },
   {
     q: 'Can couples or freelancers use Tracky?',
@@ -41,7 +41,7 @@ export const faqEnItems: Array<FaqItem> = [
   },
   {
     q: 'How do I start with Tracky?',
-    a: 'Open the hosted demo, create a manual account in its currency, and import a bank CSV with column mapping and duplicate detection—parsed locally in your browser. Review categories and any subscription suggestions, build your first zero-based Plan until Ready to Assign reaches zero, and add known bills to Cash Flow.',
+    a: 'Open the hosted app, create a manual account in its currency, and import a bank CSV with column mapping and duplicate detection—parsed locally in your browser. Review categories and any subscription suggestions, build your first zero-based Plan until Ready to Assign reaches zero, and add known bills to Cash Flow.',
   },
   {
     q: 'What changes if I self-host Tracky with Docker?',
@@ -59,7 +59,7 @@ export const Route = createFileRoute('/faq')({
     buildMarketingHead({
       title: 'FAQ — Straight answers about Tracky',
       description:
-        'Straight answers on Tracky: €0 pricing, manual accounts and CSV import, hosted demo vs. self-host limits, single-user workspace, data ownership, and forecasts.',
+        'Straight answers on Tracky: €0 pricing, manual accounts and CSV import, hosted app vs. self-host limits, single-user workspace, data ownership, and forecasts.',
       locale: 'en',
       path: '/faq',
       ogImage: ogImageFor('faq'),
@@ -102,14 +102,14 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
 
             <p className="mka-hero-dek">
               No marketing fog: what costs money (nothing today), what requires a bank connection (nothing), what stays
-              switched off on the hosted demo (PSD2 bank sync and AI Analyst), and how your data stays portable and
+              switched off on the hosted app (PSD2 bank sync and AI Analyst), and how your data stays portable and
               erasable. Every answer below matches the shipped v0.2.0 codebase and documentation.
             </p>
 
             <div className="mka-hero-actions">
               <AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="primary-lg" />
               <a className="mka-btn-secondary" href="/pricing">
-                Compare Demo vs. Self-host →
+                Compare Cloud vs. Self-host →
               </a>
             </div>
           </div>
@@ -121,12 +121,12 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Quick orientation"
           title="What works everywhere—and what depends on your deployment."
-          subtitle="Start with the boundary that matters most to you. Core budgeting is identical in the hosted demo and self-hosted Docker; third-party integrations depend on instance credentials."
+          subtitle="Start with the boundary that matters most to you. Core budgeting is identical in the hosted app and self-hosted Docker; third-party integrations depend on instance credentials."
         />
 
         <div className="mka-trust-grid">
           <div className="mka-ledger-sheet">
-            <h3 className="mka-sheet-title">Included everywhere (Demo + Self-host)</h3>
+            <h3 className="mka-sheet-title">Included everywhere (Cloud + Self-host)</h3>
             <ul className="mka-rule-list">
               <li>
                 <span className="mka-rule-dot mka-rule-dot--sage" aria-hidden="true">
@@ -177,7 +177,7 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
                 <div>
                   <strong>Enable Banking bank sync</strong>
                   <span>
-                    Disabled on the hosted demo. On your own deployment, bring your own Enable Banking app ID and PEM
+                    Disabled on the hosted app. On your own deployment, bring your own Enable Banking app ID and PEM
                     key; automatic sync is evaluated every six hours.
                   </span>
                 </div>
@@ -189,7 +189,7 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
                 <div>
                   <strong>Approval-gated AI Analyst, Resend &amp; Telegram</strong>
                   <span>
-                    Disabled on the hosted demo. Enable in self-host with your own AI gateway key, Resend key, and
+                    Disabled on the hosted app. Enable in self-host with your own AI gateway key, Resend key, and
                     verified Telegram bot link. Every sensitive write waits for your approval.
                   </span>
                 </div>
@@ -210,7 +210,7 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
         id="questions"
         kicker="All eight questions"
         title="Cost, connections, privacy, and honest expectations."
-        subtitle="Read the first six questions for daily use on the hosted demo, and the final two for Docker self-hosting and projection limits."
+        subtitle="Read the first six questions for daily use on the hosted app, and the final two for Docker self-hosting and projection limits."
         items={faqEnItems}
         defaultOpenFirst
       />
@@ -220,14 +220,14 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Verify it yourself"
           title="How to use this FAQ alongside the app and repository."
-          subtitle="You do not have to take documentation at face value—every claim maps to a screen in the demo or a file on GitHub."
+          subtitle="You do not have to take documentation at face value—every claim maps to a screen in the hosted app or a file on GitHub."
         />
 
         <div className="mka-editorial-grid">
           <article className="mka-editorial-card">
             <h3>Start with the question that blocks you</h3>
             <p>
-              If cost, bank linking, or demo boundaries are your main concern, open the hosted demo with zero setup and
+              If cost, bank linking, or hosted boundaries are your main concern, open the hosted app with zero setup and
               test manual accounts, browser-side CSV preview, zero-based Plan buckets, and dated Cash Flow directly.
               Nothing asks for a card or links a live bank.
             </p>
@@ -259,7 +259,7 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
         items={[
           {
             kicker: 'Pricing',
-            title: '€0 hosted demo vs. MIT self-host',
+            title: '€0 hosted app vs. MIT self-host',
             description: 'Full side-by-side matrix of capabilities, Free vs. reserved Pro tier, and prerequisites.',
             href: '/pricing',
             ctaLabel: 'Read Pricing →',
@@ -284,7 +284,7 @@ export function FaqEnView({ auth }: { auth: MarketingAuth }) {
       {/* 6. FINAL CTA */}
       <FinalCta
         headline="Still curious? Open the ledger and verify it yourself."
-        meta="€0 hosted demo · No credit card · MIT open source"
+        meta="€0 hosted app · No credit card · MIT open source"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">

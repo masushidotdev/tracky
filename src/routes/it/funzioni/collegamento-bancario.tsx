@@ -26,8 +26,8 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 
 export const bankConnectionsItFaq: Array<FaqItem> = [
   {
-    q: 'La sincronizzazione bancaria PSD2 funziona sulla demo ospitata?',
-    a: 'No. Il collegamento bancario è solo self-host e resta disattivato sulla demo ospitata per scelta. Su trytracky.app lavori con conti manuali e import CSV nel browser. Le connessioni live funzionano solo sulla tua istanza dopo aver configurato app ID, chiave PEM e URL di callback HTTPS di Enable Banking.',
+    q: 'La sincronizzazione bancaria PSD2 funziona sull’app ospitata?',
+    a: 'No. Il collegamento bancario è solo self-host e resta disattivato sull’app ospitata per scelta. Su trytracky.app lavori con conti manuali e import CSV nel browser. Le connessioni live funzionano solo sulla tua istanza dopo aver configurato app ID, chiave PEM e URL di callback HTTPS di Enable Banking.',
   },
   {
     q: 'Tracky conserva o vede mai le mie credenziali bancarie?',
@@ -53,7 +53,7 @@ export const Route = createFileRoute('/it/funzioni/collegamento-bancario')({
     buildMarketingHead({
       title: 'Collegamento bancario PSD2 self-hosted via Enable Banking · Tracky',
       description:
-        'Collega le banche via Enable Banking sulla tua istanza self-hosted con le tue chiavi app. Disattivato sulla demo ospitata; CSV disponibile ovunque.',
+        'Collega le banche via Enable Banking sulla tua istanza self-hosted con le tue chiavi app. Disattivato sull’app ospitata; CSV disponibile ovunque.',
       locale: 'it',
       path: '/it/funzioni/collegamento-bancario',
       ogImage: ogImageFor('feature-banksync'),
@@ -91,7 +91,7 @@ export function BankConnectionsItView({ auth }: { auth: MarketingAuth }) {
 
             <div className="mka-b2-hero-badges">
               <ScopePill scope="selfhost" label="Solo self-host" />
-              <Chip>Disattivato sulla demo ospitata</Chip>
+              <Chip>Disattivato sull’app ospitata</Chip>
               <Chip tone="cobalt">Con le tue chiavi Enable Banking</Chip>
             </div>
 
@@ -103,7 +103,7 @@ export function BankConnectionsItView({ auth }: { auth: MarketingAuth }) {
             <p className="mka-hero-dek">
               Collega le banche supportate sulla tua istanza Tracky self-hosted usando il tuo app ID e la tua chiave
               privata PEM di Enable Banking. Il consenso avviene direttamente presso la tua banca, la sincronizzazione
-              automatica viene valutata ogni sei ore, mentre conti manuali e import CSV nel browser coprono la demo
+              automatica viene valutata ogni sei ore, mentre conti manuali e import CSV nel browser coprono l’app
               ospitata e qualsiasi banca non supportata.
             </p>
 
@@ -115,8 +115,8 @@ export function BankConnectionsItView({ auth }: { auth: MarketingAuth }) {
                 auth={auth}
                 locale="it"
                 loggedInHref="/app"
-                loggedInLabel="Apri la demo →"
-                loggedOutLabel="Prova la demo con CSV →"
+                loggedInLabel="Apri l'app →"
+                loggedOutLabel="Inizia gratis con CSV →"
                 variant="primary"
               />
             </div>
@@ -140,14 +140,14 @@ export function BankConnectionsItView({ auth }: { auth: MarketingAuth }) {
       <Section id="availability" tone="parchment">
         <SectionHead
           kicker="Dove gira"
-          title="Disattivato sulla demo ospitata; opzionale sulla tua istanza Docker."
-          subtitle="Lo dichiariamo subito: le credenziali Enable Banking appartengono a chi gestisce la singola istanza, mai a una demo pubblica condivisa."
+          title="Disattivato sull’app ospitata; opzionale sulla tua istanza Docker."
+          subtitle="Lo dichiariamo subito: le credenziali Enable Banking appartengono a chi gestisce la singola istanza, mai a un’app ospitata condivisa."
         />
 
         <B2AvailabilityBand
           demoTone="default"
-          demoBadge="Disattivato sulla demo"
-          demoTitle="Demo ospitata (trytracky.app)"
+          demoBadge="Disattivato sull’app ospitata"
+          demoTitle="App ospitata (trytracky.app)"
           demoBody="Il pulsante di collegamento resta disabilitato su trytracky.app. Puoi provare ogni funzione di Piano zero-based, Flusso di cassa e Report usando conti manuali e import CSV nel browser, senza condividere credenziali bancarie."
           selfHostTone="cobalt"
           selfHostBadge="Opzionale · Le tue chiavi"
@@ -300,7 +300,7 @@ export function BankConnectionsItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Funziona ovunque"
           title="Il fallback onesto: import CSV elaborato nel browser."
-          subtitle="Sia sulla demo ospitata sia per istituti che non espongono dati via PSD2, conti manuali e mappatura guidata CSV mantengono completo il registro."
+          subtitle="Sia sull’app ospitata sia per istituti che non espongono dati via PSD2, conti manuali e mappatura guidata CSV mantengono completo il registro."
         />
 
         <B2ScreenshotFigure
@@ -369,7 +369,7 @@ export function BankConnectionsItView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Panoramica',
-            title: 'Prezzi e confronto Demo vs Self-host',
+            title: 'Prezzi e confronto Cloud o self-host',
             description: 'Confronta ogni funzione fianco a fianco tra trytracky.app e un’installazione Docker self-hosted.',
             href: '/it/prezzi',
             linkLabel: 'Vedi il confronto →',

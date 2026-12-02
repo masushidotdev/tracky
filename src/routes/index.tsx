@@ -27,11 +27,11 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const homeEnFaq: Array<FaqItem> = [
   {
     q: 'Is Tracky really €0, and is there a hidden trial?',
-    a: 'Yes. Today Tracky costs €0 for both the hosted demo and MIT-licensed self-hosting, with no credit card and no trial timer. A Pro tier is reserved in code (for higher Analyst message limits, multiple Plans, and multi-year Forecast scenarios), but billing does not exist yet and no checkout exists anywhere in the app.',
+    a: 'Yes. Today Tracky costs €0 for both the hosted app and MIT-licensed self-hosting, with no credit card and no trial timer. A Pro tier is reserved in code (for higher Analyst message limits, multiple Plans, and multi-year Forecast scenarios), but billing does not exist yet and no checkout exists anywhere in the app.',
   },
   {
     q: 'Do I have to connect my bank account?',
-    a: 'No. Manual checking, savings, card, loan, investment, and asset accounts plus CSV import cover the full budgeting workflow. Automated PSD2 bank sync via Enable Banking is optional, requires your own Enable Banking app and keys, and is only available on self-hosted instances—never required and disabled on the hosted demo.',
+    a: 'No. Manual checking, savings, card, loan, investment, and asset accounts plus CSV import cover the full budgeting workflow. Automated PSD2 bank sync via Enable Banking is optional, requires your own Enable Banking app and keys, and is only available on self-hosted instances—never required and disabled on the hosted app.',
   },
   {
     q: 'What happens to my bank CSV file when I import it?',
@@ -153,7 +153,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'plan',
     spotTone: 'marigold',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Zero-based Plan & targets',
     description: (
       <>
@@ -172,7 +172,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'cashflow',
     spotTone: 'cobalt',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Cash-flow calendar & Safe to spend',
     description: (
       <>
@@ -190,7 +190,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'csv',
     spotTone: 'sage',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Browser-side CSV import & full ledger',
     description:
       'Import bank exports into manual checking or card accounts with column mapping, category rules, up to 10 colored tags per transaction, private notes, scheduled rows, and bulk actions.',
@@ -204,7 +204,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'reports',
     spotTone: 'vermilion',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Reports, virtual money boxes & debt payoff',
     description:
       'Explore Cash Flow Sankey, Spending, and Income breakdowns or monthly, quarterly, and yearly trends, save up to 20 views, track virtual savings goals, and simulate avalanche vs. snowball debt payoff.',
@@ -223,7 +223,7 @@ const features: Array<FeatureCardItem> = [
     description:
       "Connect supported banks with consent completed directly on your bank's page. Automatic sync is evaluated every six hours, with per-account aliases, hide/pause toggles, and import logs showing seen vs. skipped duplicates.",
     factLabel: 'Key rule:',
-    fact: 'Disabled on the hosted demo. On your own instance, you bring your own Enable Banking app ID and PEM key—revocable anytime.',
+    fact: 'Disabled on the hosted app. On your own instance, you bring your own Enable Banking app ID and PEM key—revocable anytime.',
     linkHref: '/features/bank-connections',
     linkLabel: 'Read Bank Sync details →',
   },
@@ -237,7 +237,7 @@ const features: Array<FeatureCardItem> = [
     description:
       'Query your authorized ledger in plain language, run what-if comparisons, and receive duplicate or spending-spike flags—with optional Resend email or two-way Telegram delivery.',
     factLabel: 'Key rule:',
-    fact: 'Disabled on the hosted demo. Exploration aid, never financial advice; every ledger write shows a preview and waits for your approval.',
+    fact: 'Disabled on the hosted app. Exploration aid, never financial advice; every ledger write shows a preview and waits for your approval.',
     linkHref: '/features/ai-analyst',
     linkLabel: 'Read AI Analyst details →',
   },
@@ -297,7 +297,7 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
             <p className="mka-hero-dek">
               Give every euro already in your accounts a job before you spend it, project dated bills and card
               statements across your cycle, and verify every formula in public MIT-licensed code. Start in the hosted
-              demo with manual accounts and CSV import, or self-host on Docker.
+              app with manual accounts and CSV import, or self-host on Docker.
             </p>
 
             <div className="mka-hero-actions">
@@ -338,11 +338,11 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Inside the workspace"
           title="Bring a bank CSV into a clean ledger—validated in your browser first."
-          subtitle="Real screenshots from the hosted demo. Tracky parses your bank export locally in the browser, flags duplicates and malformed rows before anything is stored, and keeps every account and tool in one calm sidebar."
+          subtitle="Real screenshots from the hosted app. Tracky parses your bank export locally in the browser, flags duplicates and malformed rows before anything is stored, and keeps every account and tool in one calm sidebar."
         />
         <ProofTabs
           ariaLabel="Product walkthrough screenshots"
-          metaNote="Hosted demo · Browser-parsed CSV"
+          metaNote="Hosted app · Browser-parsed CSV"
           tabs={proofTabs}
         />
       </Section>
@@ -362,7 +362,7 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Core capabilities"
           title="What Tracky does—and where each capability runs."
-          subtitle="Every core planning, import, and reporting workflow works in the free hosted demo. Features requiring third-party credentials are clearly labeled as self-host only."
+          subtitle="Every core planning, import, and reporting workflow works in the free hosted app. Features requiring third-party credentials are clearly labeled as self-host only."
         />
         <FeatureGrid items={features} />
       </Section>
@@ -462,10 +462,10 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
                   0
                 </span>
                 <div>
-                  <strong>Zero telemetry in self-host; opt-in on demo</strong>
+                  <strong>Zero telemetry in self-host; opt-in on hosted app</strong>
                   <span>
                     Docker self-host builds hard-disable PostHog, Convex beacons, and Wrangler telemetry. On the hosted
-                    demo, EU-hosted PostHog stays off unless you explicitly click Accept, and masks balances and inputs.
+                    app, EU-hosted PostHog stays off unless you explicitly click Accept, and masks balances and inputs.
                   </span>
                 </div>
               </li>
@@ -489,19 +489,19 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
         </div>
       </Section>
 
-      {/* 6. HOSTED DEMO VS SELF-HOST */}
+      {/* 6. HOSTED APP VS SELF-HOST */}
       <Section id="deployment" tone="parchment">
         <SectionHead
           kicker="Two ways to run Tracky"
-          title="Explore the hosted demo, or self-host the full stack with Docker."
-          subtitle="Both run the same MIT-licensed codebase. The hosted demo keeps external integrations switched off so you can test budgeting and cash flow immediately without configuring keys."
+          title="Explore the hosted app, or self-host the full stack with Docker."
+          subtitle="Both run the same MIT-licensed codebase. The hosted app keeps external integrations switched off so you can start budgeting and tracking cash flow immediately without configuring keys."
         />
 
         <div className="mka-deploy-grid">
           <article className="mka-deploy-card">
             <div className="mka-deploy-head">
               <div>
-                <h3>Hosted demo</h3>
+                <h3>Hosted app</h3>
                 <p className="mka-deploy-sub">Ready at trytracky.app — no server setup</p>
               </div>
               <Chip tone="marigold">€0 · No card</Chip>
@@ -513,8 +513,8 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
               <li>Zero-based Plan, targets, Auto-Assign, and card payment buckets</li>
               <li>Dashboard Safe to spend, cycle Cash Flow, and in-app bill reminders</li>
               <li>Reports (Sankey, breakdowns, trends, CSV export), Goals &amp; JSON export</li>
-              <li className="is-muted">PSD2 bank sync is disabled on the hosted demo</li>
-              <li className="is-muted">AI Analyst is disabled on the hosted demo</li>
+              <li className="is-muted">PSD2 bank sync is disabled on the hosted app</li>
+              <li className="is-muted">AI Analyst is disabled on the hosted app</li>
             </ul>
 
             <div className="mka-deploy-cta">
@@ -532,7 +532,7 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <ul className="mka-check-list">
-              <li>Everything in the hosted demo on a self-hosted Convex SQLite volume</li>
+              <li>Everything in the hosted app on a self-hosted Convex SQLite volume</li>
               <li>Optional PSD2 bank sync with your own Enable Banking app &amp; keys</li>
               <li>Optional AI Analyst, Resend email reports, and Telegram bot</li>
               <li>Product analytics and backend beacons hard-disabled at build time</li>
@@ -601,14 +601,14 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Pricing"
           title="€0 today—no card, no trial clock, no checkout."
-          subtitle="Tracky is free to use in the hosted demo and MIT-licensed to self-host. A Pro tier exists in the codebase as a reserved slot, but billing is not implemented and nothing is for sale."
+          subtitle="Tracky is free to use in the hosted app and MIT-licensed to self-host. A Pro tier exists in the codebase as a reserved slot, but billing is not implemented and nothing is for sale."
         />
 
         <PricingCards
           free={{
             tag: 'Free — Available today',
             figure: '€0',
-            description: 'Full core budgeting loop on the hosted demo or your own MIT self-hosted server.',
+            description: 'Full core budgeting loop on the hosted app or your own MIT self-hosted server.',
             bullets: [
               'Zero-based Plan, targets, Auto-Assign & card payment buckets',
               'Dashboard Safe to spend, cycle Cash Flow & in-app bill reminders',
@@ -644,7 +644,7 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
         id="faq"
         kicker="Frequently asked questions"
         title="Straight answers before you open an account."
-        subtitle="Every answer below reflects the shipped codebase and documentation in v0.1.0—including what stays switched off on the hosted demo."
+        subtitle="Every answer below reflects the shipped codebase and documentation in v0.1.0—including what stays switched off on the hosted app."
         moreLink={{ href: '/faq', label: 'Read the full FAQ page →' }}
         items={homeEnFaq}
       />

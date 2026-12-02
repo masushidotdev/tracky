@@ -22,11 +22,11 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const openSourceItFaq: Array<FaqItem> = [
   {
     q: 'Tracky è davvero un’app di budget open source da eseguire in self-hosting con licenza MIT?',
-    a: 'Sì. Il repository su masushidotdev/tracky ha licenza MIT: puoi leggerlo, modificarlo, eseguirlo sul tuo server e ridistribuirlo mantenendo l’avviso di copyright. La demo ospitata e le installazioni self-hosted girano sullo stesso codice pubblico.',
+    a: 'Sì. Il repository su masushidotdev/tracky ha licenza MIT: puoi leggerlo, modificarlo, eseguirlo sul tuo server e ridistribuirlo mantenendo l’avviso di copyright. L’app ospitata e le installazioni self-hosted girano sullo stesso codice pubblico.',
   },
   {
-    q: 'La demo ospitata include sincronizzazione bancaria e Analyst AI?',
-    a: 'No. La demo ospitata tiene spente le integrazioni di terze parti così puoi valutare Piano zero-based, Flusso di cassa, Report e import CSV nel browser senza configurare chiavi. La sincronizzazione bancaria PSD2 (Enable Banking, con sync automatico valutato ogni sei ore) e l’Analyst AI con scritture approvate si attivano sulla tua installazione con le tue credenziali. Considera l’Analyst uno strumento di esplorazione, mai consulenza finanziaria.',
+    q: 'L’app ospitata include sincronizzazione bancaria e Analyst AI?',
+    a: 'No. L’app ospitata tiene spente le integrazioni di terze parti così puoi usare Piano zero-based, Flusso di cassa, Report e import CSV nel browser senza configurare chiavi. La sincronizzazione bancaria PSD2 (Enable Banking, con sync automatico valutato ogni sei ore) e l’Analyst AI con scritture approvate si attivano sulla tua installazione con le tue credenziali. Considera l’Analyst uno strumento di esplorazione, mai consulenza finanziaria.',
   },
   {
     q: 'Cosa serve per avviare una mia istanza?',
@@ -92,7 +92,7 @@ export function OpenSourceItView({ auth }: { auth: MarketingAuth }) {
             <p className="mka-hero-dek">
               Tracky è un tracker per le finanze personali con licenza MIT costruito su Convex, TanStack Start e WorkOS
               AuthKit. Ogni regola contabile, decisione architetturale e guida utente bilingue è pubblica su GitHub.
-              Prova prima la demo ospitata, poi passa al self-hosting con Docker Compose e le tue chiavi.
+              Prova prima l’app ospitata, poi passa al self-hosting con Docker Compose e le tue chiavi.
             </p>
 
             <div className="mka-hero-actions">
@@ -173,7 +173,7 @@ export function OpenSourceItView({ auth }: { auth: MarketingAuth }) {
                   <strong>Zero telemetria di prodotto in self-host</strong>
                   <span>
                     Le build Docker disattivano PostHog (<code>VITE_POSTHOG_ENABLED=false</code>), beacon Convex (
-                    <code>DISABLE_BEACON=true</code>) e telemetria Wrangler a tempo di build. Nella demo ospitata
+                    <code>DISABLE_BEACON=true</code>) e telemetria Wrangler a tempo di build. Nell’app ospitata
                     PostHog EU resta spento finché non clicchi Accetta.
                   </span>
                 </div>
@@ -311,7 +311,7 @@ export function OpenSourceItView({ auth }: { auth: MarketingAuth }) {
           <article className="mka-editorial-card">
             <h3>Come contribuire al progetto</h3>
             <p>
-              Esplora prima la demo ospitata, poi apri una pull request focalizzata su <code>masushidotdev/tracky</code>:
+              Esplora prima l’app ospitata, poi apri una pull request focalizzata su <code>masushidotdev/tracky</code>:
               un solo tema per modifica, suite di test verde (<code>npm test</code>) e zero warning TypeScript o ESLint
               (<code>npm run lint</code>).
             </p>
@@ -387,7 +387,7 @@ export function OpenSourceItView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Prezzi',
-            title: 'Confronto Demo ospitata vs Self-host',
+            title: 'Confronto Cloud o self-host',
             description: 'Tutte le funzioni incluse a €0 oggi e come è delimitato nel codice il piano Pro riservato.',
             href: '/it/prezzi',
             ctaLabel: 'Leggi i prezzi →',

@@ -36,8 +36,8 @@ export const vsActualBudgetEnFaq: Array<FaqItem> = [
     a: 'Actual Budget offers optional end-to-end encryption for budget data. Bank-sync credentials are stored on the server outside that protection.',
   },
   {
-    q: 'What can I try in Tracky’s hosted demo?',
-    a: 'The €0 hosted demo includes Plan, CSV import, Cash Flow, and Reports. Bank sync and AI Analyst are available only on self-hosted instances with the required configuration.',
+    q: 'What is included in Tracky’s hosted app?',
+    a: 'The €0 hosted app includes Plan, CSV import, Cash Flow, and Reports. Bank sync and AI Analyst are available only on self-hosted instances with the required configuration.',
   },
 ];
 
@@ -195,7 +195,7 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
               The English and Italian web app includes a Cash Flow calendar that places paydays, bills, confirmed
               subscriptions, instalments, and card statements against observed cash. Safe to spend and the first
               negative date are estimates based on recorded items. Try Cash Flow alongside Plan, browser-side CSV
-              import, and Reports in the €0 hosted demo.
+              import, and Reports in the €0 hosted app.
             </p>
           </article>
           <article className="mka-editorial-card">
@@ -225,7 +225,7 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
             <h3>Tracky may suit you</h3>
             <p>
               Consider it if you want a bilingual web app and a dated view of what you can spend and when cash might run
-              short. You can try that workflow in the hosted demo or use Docker for optional Enable Banking and AI
+              short. You can start in the hosted app or use Docker for optional Enable Banking and AI
               Analyst.
             </p>
           </article>
@@ -356,7 +356,7 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
           {
             kicker: 'Project',
             title: 'Open-source Tracky',
-            description: 'Read about the public codebase and how the hosted demo and self-hosted setups differ.',
+            description: 'Read about the public codebase and how the hosted app and self-hosted setups differ.',
             href: '/open-source',
             ctaLabel: 'Read more →',
           },
@@ -365,7 +365,7 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
 
       <FinalCta
         headline="Try Plan and Cash Flow in Tracky"
-        meta="€0 hosted demo · Plan, CSV import, Cash Flow, and Reports"
+        meta="€0 hosted app · Plan, CSV import, Cash Flow, and Reports"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href="/blog/self-hosting-tracky-docker">

@@ -59,8 +59,8 @@ export const guideSubscriptionsEnFaq: Array<FaqItem> = [
     a: 'Only Active subscriptions enter upcoming renewals and Cash Flow projections on their next due dates. Paused and Ended subscriptions stay out of future cash-flow calculations so cancelled services never distort your projected balance. All projections remain planning estimates, not guarantees.',
   },
   {
-    q: 'Does the subscription audit workflow work in the hosted demo?',
-    a: 'Yes. You can import your bank CSVs into manual accounts in the free hosted demo, review recurring suggestions, confirm real subscriptions, and see Active renewals appear inside Cash Flow—all without connecting a bank.',
+    q: 'Does the subscription audit workflow work in the hosted app?',
+    a: 'Yes. You can import your bank CSVs into manual accounts in the free hosted app, review recurring suggestions, confirm real subscriptions, and see Active renewals appear inside Cash Flow—all without connecting a bank.',
   },
 ];
 
@@ -118,7 +118,7 @@ export function GuideSubscriptionsEnView({ auth }: { auth: MarketingAuth }) {
             <ChipRow>
               <Chip tone="cobalt">Evergreen guide</Chip>
               <Chip>5 practical steps</Chip>
-              <Chip tone="sage">Works in the free demo</Chip>
+              <Chip tone="sage">Works in the free hosted app</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -139,8 +139,8 @@ export function GuideSubscriptionsEnView({ auth }: { auth: MarketingAuth }) {
                 auth={auth}
                 locale="en"
                 loggedInHref="/app"
-                loggedInLabel="Open the demo →"
-                loggedOutLabel="Audit with CSV in the demo →"
+                loggedInLabel="Open the app →"
+                loggedOutLabel="Audit with CSV for free →"
               />
             </div>
           </div>
@@ -204,7 +204,7 @@ export function GuideSubscriptionsEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="How Tracky helps"
           title="Pattern suggestions you confirm—connected directly to Cash Flow."
-          subtitle="Run the full audit at €0 in the hosted demo using browser-parsed CSV imports, or on your own MIT self-hosted Docker server."
+          subtitle="Run the full audit at €0 in the hosted app using browser-parsed CSV imports, or on your own MIT self-hosted Docker server."
         />
 
         <div className="mka-trust-grid">
@@ -255,7 +255,7 @@ export function GuideSubscriptionsEnView({ auth }: { auth: MarketingAuth }) {
           <div className="mka-ledger-sheet mka-ledger-sheet--tinted">
             <h3 className="mka-sheet-title">Honest limits</h3>
             <ul className="mka-check-list">
-              <li>Works in the hosted demo with browser-local CSV import (no bank login shared)</li>
+              <li>Works in the hosted app with browser-local CSV import (no bank login shared)</li>
               <li>Every detection stays a suggestion until you confirm merchant, amount, and cadence</li>
               <li>Reports let you group Spending by counterparty to spot duplicate charges fast</li>
               <li className="is-muted">Tracky never cancels subscriptions or contacts merchants on your behalf</li>
@@ -303,7 +303,7 @@ export function GuideSubscriptionsEnView({ auth }: { auth: MarketingAuth }) {
             linkLabel: 'Read Zero-based guide →',
           },
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Reports by counterparty & category',
             description: 'Filter spending by counterparty across the last 12 months to uncover annual renewals quickly.',
             href: '/features/reports',
@@ -315,14 +315,14 @@ export function GuideSubscriptionsEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Keep the services you use. See every renewal before it lands."
-        meta="€0 hosted demo · Browser-parsed CSV & subscription suggestions included · No credit card"
+        meta="€0 hosted app · Browser-parsed CSV & subscription suggestions included · No credit card"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="en"
             loggedInHref="/app"
-            loggedInLabel="Open the demo →"
-            loggedOutLabel="Try the demo free →"
+            loggedInLabel="Open the app →"
+            loggedOutLabel="Start free →"
             variant="marigold"
           />
         }

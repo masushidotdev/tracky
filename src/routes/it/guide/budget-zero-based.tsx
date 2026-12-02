@@ -120,7 +120,7 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
             <ChipRow>
               <Chip tone="cobalt">Guida pratica</Chip>
               <Chip>5 passi concreti</Chip>
-              <Chip tone="sage">Funziona nella demo gratis</Chip>
+              <Chip tone="sage">Funziona nell’app ospitata gratis</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -142,7 +142,7 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
                 locale="it"
                 loggedInHref="/app/plan"
                 loggedInLabel="Apri il Piano →"
-                loggedOutLabel="Metti in pratica nella demo gratis →"
+                loggedOutLabel="Metti in pratica, è gratis →"
               />
             </div>
           </div>
@@ -196,7 +196,7 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Procedura passo passo"
           title="Costruisci il tuo primo budget zero-based in cinque passi."
-          subtitle="Puoi seguire questa sequenza su carta, in un registro pulito oppure nella demo gratuita di Tracky senza collegare alcuna banca."
+          subtitle="Puoi seguire questa sequenza su carta, in un registro pulito oppure nell’app ospitata gratuita di Tracky senza collegare alcuna banca."
         />
 
         <B2GuideSteps steps={guideSteps} stepPrefix="Passo" />
@@ -218,7 +218,7 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Come ti aiuta Tracky"
           title="Progettato intorno a liquidità osservata e rigore su una sola valuta."
-          subtitle="L’intero flusso in cinque passi gira a €0 nella demo ospitata con conti manuali e import CSV nel browser, oppure sul tuo server Docker self-hosted con licenza MIT."
+          subtitle="L’intero flusso in cinque passi gira a €0 nell’app ospitata con conti manuali e import CSV nel browser, oppure sul tuo server Docker self-hosted con licenza MIT."
         />
 
         <div className="mka-trust-grid">
@@ -269,7 +269,7 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
             <h3 className="mka-sheet-title">Confini trasparenti</h3>
             <ul className="mka-check-list">
               <li>Una sola valuta per Piano — nessuna conversione silenziosa tra valute</li>
-              <li>Nessuna credenziale bancaria richiesta sulla demo ospitata (CSV analizzato nel browser)</li>
+              <li>Nessuna credenziale bancaria richiesta sull’app ospitata (CSV analizzato nel browser)</li>
               <li>Backup JSON completo e Report CSV aggregati esportabili quando vuoi</li>
               <li className="is-muted">La sincronizzazione bancaria PSD2 (Enable Banking) è opzionale e solo self-host</li>
               <li className="is-muted">Gratis include un Piano; i Piani multipli sono riservati a Pro (non in vendita)</li>
@@ -302,7 +302,7 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
         title="Prossime guide e pagine prodotto."
         items={[
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Piano zero-based in Tracky',
             description: 'Approfondisci Da assegnare, bucket di pagamento carta, Assegnazione automatica e money box collegate.',
             href: '/it/funzioni/piano-zero-based',
@@ -328,14 +328,14 @@ export function GuideZeroBasedItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Metti subito in pratica i cinque passi."
-        meta="Demo ospitata a €0 · Piano zero-based e import CSV nel browser inclusi · Senza carta"
+        meta="App ospitata a €0 · Piano zero-based e import CSV nel browser inclusi · Senza carta"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="it"
             loggedInHref="/app/plan"
             loggedInLabel="Apri il Piano →"
-            loggedOutLabel="Prova gratis la demo →"
+            loggedOutLabel="Inizia gratis →"
             variant="marigold"
           />
         }

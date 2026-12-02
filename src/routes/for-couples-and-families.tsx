@@ -33,7 +33,7 @@ export const couplesEnFaq: Array<FaqItem> = [
   },
   {
     q: 'How should a couple or family get started with Tracky?',
-    a: 'Open the free hosted demo with no card required, add the household manual accounts in their currency, and create one Plan with buckets for housing, groceries, school, insurance, and holidays. Link existing savings as virtual money boxes where helpful, then assign observed cash until Ready to Assign reaches zero.',
+    a: 'Open the free hosted app with no card required, add the household manual accounts in their currency, and create one Plan with buckets for housing, groceries, school, insurance, and holidays. Link existing savings as virtual money boxes where helpful, then assign observed cash until Ready to Assign reaches zero.',
   },
 ];
 
@@ -74,7 +74,7 @@ export const Route = createFileRoute('/for-couples-and-families')({
     buildMarketingHead({
       title: 'Budgeting for couples & families — One household Plan · Tracky',
       description:
-        'Run one household Plan on observed balances, shared buckets, and virtual money boxes for school, bills, and holidays. Single-user workspace, €0 demo.',
+        'Run one household Plan on observed balances, shared buckets, and virtual money boxes for school, bills, and holidays. Single-user workspace, €0 hosted app.',
       locale: 'en',
       path: '/for-couples-and-families',
       ogImage: ogImageFor('for-couples'),
@@ -111,7 +111,7 @@ export function CouplesEnView({ auth }: { auth: MarketingAuth }) {
               <Chip tone="cobalt">One household Plan</Chip>
               <Chip tone="sage">Virtual money boxes</Chip>
               <Chip>Single-user workspace</Chip>
-              <Chip tone="marigold">€0 hosted demo</Chip>
+              <Chip tone="marigold">€0 hosted app</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -249,7 +249,7 @@ export function CouplesEnView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Pricing',
-            title: '€0 hosted demo vs. MIT self-host',
+            title: '€0 hosted app vs. MIT self-host',
             description: 'See everything included free today with no card and no checkout.',
             href: '/pricing',
             ctaLabel: 'Read Pricing →',
@@ -260,7 +260,7 @@ export function CouplesEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="One table. One Plan. The same observed numbers."
-        meta="€0 hosted demo · No credit card · MIT open source"
+        meta="€0 hosted app · No credit card · MIT open source"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href="/faq">

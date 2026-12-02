@@ -31,8 +31,8 @@ export function B2AppCta({
   const isIt = locale === 'it';
   const href = auth.user ? loggedInHref : auth.signUpUrl;
   const label = auth.user
-    ? (loggedInLabel ?? (isIt ? 'Apri la demo →' : 'Open the demo →'))
-    : (loggedOutLabel ?? (isIt ? 'Prova gratis la demo →' : 'Try the demo free →'));
+    ? (loggedInLabel ?? (isIt ? "Apri l'app →" : 'Open the app →'))
+    : (loggedOutLabel ?? (isIt ? 'Inizia gratis →' : 'Start free →'));
 
   const className =
     variant === 'primary-lg'
@@ -57,7 +57,7 @@ export function B2AppCta({
 }
 
 /**
- * Explicit availability banner for feature pages (Hosted demo vs Self-host Docker),
+ * Explicit availability banner for feature pages (Hosted app vs Self-host Docker),
  * matching the transparency of the homepage capability cards.
  */
 export function B2AvailabilityBand({

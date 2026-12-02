@@ -8,6 +8,7 @@ Status: implemented and verified locally
 - All demo figures are deterministic, pure in-memory euro (`EUR`) values stored as integer `bigint` minor units (`Money`) calculated relative to a passed-in `today: Date`, so the demo never looks stale.
 - Fictional accounts (`Demo Checking`, `Demo Savings`) and non-personal payees are used throughout. Cash-flow projections include a salary jump on the 27th followed by bills and spending while staying strictly positive.
 - No files under `src/routes/_authenticated/**`, `src/components/banking/**`, `src/components/app/**`, or `convex/**` are modified.
+- Terminology boundary: "Demo" refers exclusively to `/demo` and `/it/demo`; signup CTAs and copy for the hosted product at `trytracky.app` use "Start free" / "Inizia gratis", "Cloud vs self-host" / "Cloud o self-host", and "hosted app" / "app ospitata".
 
 ## Implementation
 

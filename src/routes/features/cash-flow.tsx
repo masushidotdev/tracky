@@ -82,7 +82,7 @@ export function CashFlowEnView({ auth }: { auth: MarketingAuth }) {
             <Breadcrumb ariaLabel="Breadcrumb" items={[{ label: 'Home', href: '/' }, { label: 'Cash Flow' }]} />
 
             <div className="mka-b2-hero-badges">
-              <ScopePill scope="both" label="Demo + Self-host" />
+              <ScopePill scope="both" label="Cloud + Self-host" />
               <Chip tone="marigold">€0 today</Chip>
               <Chip>Planning estimate, not a guarantee</Chip>
             </div>
@@ -103,7 +103,7 @@ export function CashFlowEnView({ auth }: { auth: MarketingAuth }) {
                 locale="en"
                 loggedInHref="/app/planning"
                 loggedInLabel="Open Cash Flow →"
-                loggedOutLabel="Try Cash Flow in the demo →"
+                loggedOutLabel="Try Cash Flow free →"
               />
               <a className="mka-btn-secondary" href="/guides/cash-flow-forecast">
                 Read the 5-step guide →
@@ -111,7 +111,7 @@ export function CashFlowEnView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <p className="mka-hero-meta">
-              <span>Works in the hosted demo</span>
+              <span>Works in the hosted app</span>
               <span className="mka-hero-meta-dot" aria-hidden="true">
                 ·
               </span>
@@ -130,13 +130,13 @@ export function CashFlowEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Availability & inputs"
           title="A dated arithmetic calendar—not a black-box prediction."
-          subtitle="Cycle Cash Flow, Safe to spend, and in-app bill reminders work at €0 in both the hosted demo and self-hosted Docker."
+          subtitle="Cycle Cash Flow, Safe to spend, and in-app bill reminders work at €0 in both the hosted app and self-hosted Docker."
         />
 
         <B2AvailabilityBand
           demoTone="sage"
           demoBadge="Included at €0"
-          demoTitle="Hosted demo (trytracky.app)"
+          demoTitle="Hosted app (trytracky.app)"
           demoBody="Full cycle Cash Flow, Dashboard Safe to spend, first negative date alerts, and in-app bill reminders work right away on manual accounts and CSV imports. Multi-year Forecast scenarios are reserved for Pro (not for sale)."
           selfHostTone="sage"
           selfHostBadge="Included · MIT"
@@ -342,7 +342,7 @@ export function CashFlowEnView({ auth }: { auth: MarketingAuth }) {
             linkLabel: 'Read the guide →',
           },
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Zero-based Plan & targets',
             description: 'Assign observed cash into buckets before spending so your Cash Flow starts from an honest base.',
             href: '/features/zero-based-plan',
@@ -361,20 +361,20 @@ export function CashFlowEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Spot a cash-flow dip before your bank does."
-        meta="€0 hosted demo · Cash Flow & in-app bill reminders included · Estimates, not guarantees"
+        meta="€0 hosted app · Cash Flow & in-app bill reminders included · Estimates, not guarantees"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="en"
             loggedInHref="/app/planning"
             loggedInLabel="Open Cash Flow →"
-            loggedOutLabel="Try the demo free →"
+            loggedOutLabel="Start free →"
             variant="marigold"
           />
         }
         secondaryCta={
           <a className="mka-btn-outline-light" href="/pricing">
-            Compare Demo vs. Self-host →
+            Compare Cloud vs. Self-host →
           </a>
         }
       />

@@ -23,7 +23,7 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const pricingEnFaq: Array<FaqItem> = [
   {
     q: 'How does Tracky pricing work today?',
-    a: 'Tracky costs €0 today for both the hosted demo and MIT-licensed self-hosting. You never enter credit card details because there is no checkout anywhere on the site or inside the app. Manual accounts, browser-side CSV import, zero-based Plan, Cash Flow, Reports, and virtual money boxes are all included on Free.',
+    a: 'Tracky costs €0 today for both the hosted app and MIT-licensed self-hosting. You never enter credit card details because there is no checkout anywhere on the site or inside the app. Manual accounts, browser-side CSV import, zero-based Plan, Cash Flow, Reports, and virtual money boxes are all included on Free.',
   },
   {
     q: 'Can I buy Pro today, or is there a paid trial?',
@@ -31,7 +31,7 @@ export const pricingEnFaq: Array<FaqItem> = [
   },
   {
     q: 'Does Free include PSD2 bank sync, AI Analyst, and notifications?',
-    a: 'Bank sync (Enable Banking) and AI Analyst depend on instance-level credentials, so both stay disabled on the hosted demo, which runs on manual accounts and CSV import. In-app bill reminders and subscription suggestions work on the hosted demo immediately. On a self-hosted instance you can bring your own Enable Banking app and keys (automatic sync is evaluated every six hours), AI gateway key, Resend key for email, and verified Telegram link.',
+    a: 'Bank sync (Enable Banking) and AI Analyst depend on instance-level credentials, so both stay disabled on the hosted app, which runs on manual accounts and CSV import. In-app bill reminders and subscription suggestions work on the hosted app immediately. On a self-hosted instance you can bring your own Enable Banking app and keys (automatic sync is evaluated every six hours), AI gateway key, Resend key for email, and verified Telegram link.',
   },
   {
     q: 'What does self-hosting cost and what external accounts are required?',
@@ -76,17 +76,17 @@ const comparisonRows: Array<ComparisonRow> = [
   },
   {
     capability: 'PSD2 bank sync via Enable Banking (automatic sync evaluated every six hours)',
-    demo: { text: 'Disabled on hosted demo', tone: 'no' },
+    demo: { text: 'Disabled on hosted app', tone: 'no' },
     selfHost: { text: 'Optional — bring your own app ID & PEM key', tone: 'opt' },
   },
   {
     capability: 'Approval-gated AI Analyst (Free tier: 20 messages/day)',
-    demo: { text: 'Disabled on hosted demo', tone: 'no' },
+    demo: { text: 'Disabled on hosted app', tone: 'no' },
     selfHost: { text: 'Optional — bring your own AI gateway key', tone: 'opt' },
   },
   {
     capability: 'Email reports (Resend) & two-way Telegram delivery',
-    demo: { text: 'Disabled on hosted demo', tone: 'no' },
+    demo: { text: 'Disabled on hosted app', tone: 'no' },
     selfHost: { text: 'Optional — bring your own keys / verified link', tone: 'opt' },
   },
   {
@@ -107,7 +107,7 @@ export const Route = createFileRoute('/pricing')({
     buildMarketingHead({
       title: 'Pricing — €0 today, MIT open source · Tracky',
       description:
-        'Tracky costs €0 today: hosted demo and MIT-licensed Docker self-host, with no card and no checkout. Pro is reserved in code and not for sale.',
+        'Tracky costs €0 today: hosted app and MIT-licensed Docker self-host, with no card and no checkout. Pro is reserved in code and not for sale.',
       locale: 'en',
       path: '/pricing',
       ogImage: ogImageFor('pricing'),
@@ -145,11 +145,11 @@ export function PricingEnView({ auth }: { auth: MarketingAuth }) {
             </ChipRow>
 
             <h1 className="mka-hero-headline">
-              €0 today—hosted demo and MIT self-host, <span className="mka-accent-ink">with no checkout.</span>
+              €0 today—hosted app and MIT self-host, <span className="mka-accent-ink">with no checkout.</span>
             </h1>
 
             <p className="mka-hero-dek">
-              Use the hosted demo at trytracky.app or run the same MIT-licensed codebase on your own Docker host. A Pro
+              Use the hosted app at trytracky.app or run the same MIT-licensed codebase on your own Docker host. A Pro
               tier is reserved in the code for higher AI Analyst limits, multiple Plans, and long-term Forecast
               scenarios, but billing does not exist and nothing is for sale today.
             </p>
@@ -208,17 +208,17 @@ export function PricingEnView({ auth }: { auth: MarketingAuth }) {
         />
       </Section>
 
-      {/* 3. HOSTED DEMO VS SELF-HOST TABLE */}
+      {/* 3. HOSTED APP VS SELF-HOST TABLE */}
       <Section id="comparison">
         <SectionHead
-          kicker="Hosted demo vs. self-host"
+          kicker="Cloud vs. self-host"
           title="What is included in each environment."
           subtitle="Both run the same MIT codebase. The difference is strictly whether external third-party credentials are configured."
         />
 
         <ComparisonTable
-          caption="Comparison of capabilities between the Tracky hosted demo and self-hosted Docker deployment"
-          headers={['Capability', 'Hosted demo (€0)', 'Self-hosted Docker (MIT)']}
+          caption="Comparison of capabilities between the Tracky hosted app and self-hosted Docker deployment"
+          headers={['Capability', 'Hosted app (€0)', 'Self-hosted Docker (MIT)']}
           rows={comparisonRows}
         />
       </Section>
@@ -364,7 +364,7 @@ export function PricingEnView({ auth }: { auth: MarketingAuth }) {
               certainty.
             </p>
             <p>
-              Everything runs on data you enter manually or import via browser-parsed CSV on the hosted demo, or with
+              Everything runs on data you enter manually or import via browser-parsed CSV on the hosted app, or with
               your own provider keys on a self-hosted instance. Projections always read as planning estimates built from
               recorded items, never financial advice.
             </p>
@@ -401,7 +401,7 @@ export function PricingEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="€0 today. No card, no trial clock, no checkout."
-        meta="Free hosted demo · MIT self-host with Docker · Public release v0.2.0"
+        meta="Free hosted app · MIT self-host with Docker · Public release v0.2.0"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">

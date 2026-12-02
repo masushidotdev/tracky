@@ -1163,7 +1163,7 @@
   padding-top: 0.25rem;
 }
 
-/* Hosted Demo vs Self-Host */
+/* Hosted app vs Self-Host */
 .mka-deploy-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

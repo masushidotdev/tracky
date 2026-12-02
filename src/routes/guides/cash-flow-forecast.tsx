@@ -137,7 +137,7 @@ export function GuideCashFlowEnView({ auth }: { auth: MarketingAuth }) {
                 locale="en"
                 loggedInHref="/app/planning"
                 loggedInLabel="Open Cash Flow →"
-                loggedOutLabel="Build your calendar in the demo →"
+                loggedOutLabel="Build your calendar for free →"
               />
             </div>
           </div>
@@ -202,7 +202,7 @@ export function GuideCashFlowEnView({ auth }: { auth: MarketingAuth }) {
       <Section id="how-tracky-helps" tone="parchment">
         <SectionHead
           kicker="How Tracky helps"
-          title="A dated Cash Flow calendar and Safe to spend built into the free demo."
+          title="A dated Cash Flow calendar and Safe to spend built into the free hosted app."
           subtitle="Apply all five steps at €0 on trytracky.app using manual accounts and browser-parsed CSV import, or on your own MIT self-hosted Docker server."
         />
 
@@ -253,7 +253,7 @@ export function GuideCashFlowEnView({ auth }: { auth: MarketingAuth }) {
           <div className="mka-ledger-sheet mka-ledger-sheet--tinted">
             <h3 className="mka-sheet-title">Honest guardrails</h3>
             <ul className="mka-check-list">
-              <li>Works in the hosted demo with zero bank credentials required</li>
+              <li>Works in the hosted app with zero bank credentials required</li>
               <li>Card balances never distort cash liquidity; statements hit settlement accounts</li>
               <li>Mixed currencies stay visible without silent FX conversion</li>
               <li className="is-muted">Creating planned items records intent only—you execute real bank payments yourself</li>
@@ -287,7 +287,7 @@ export function GuideCashFlowEnView({ auth }: { auth: MarketingAuth }) {
         title="Related guides and features."
         items={[
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Cash Flow projection in Tracky',
             description: 'Explore account series, aggregate liquidity, unassigned rows, and cycle controls in detail.',
             href: '/features/cash-flow',
@@ -313,14 +313,14 @@ export function GuideCashFlowEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Spot the cash dip early and adjust on your terms."
-        meta="€0 hosted demo · Cash Flow calendar & in-app reminders included · Estimates, not guarantees"
+        meta="€0 hosted app · Cash Flow calendar & in-app reminders included · Estimates, not guarantees"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="en"
             loggedInHref="/app/planning"
             loggedInLabel="Open Cash Flow →"
-            loggedOutLabel="Try the demo free →"
+            loggedOutLabel="Start free →"
             variant="marigold"
           />
         }

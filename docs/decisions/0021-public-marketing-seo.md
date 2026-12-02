@@ -31,6 +31,12 @@ Copy is OOS-honest: badges Demo / Self-host / Roadmap per page; bank-sync and
 analyst labeled disabled on the hosted demo; Pro labeled coming-soon with no
 checkout; zero invented users, ratings or savings figures.
 
+> Present-tense note: once the dedicated no-signup `/demo` and `/it/demo`
+> routes shipped, public copy reserved "demo" exclusively for those routes;
+> hosted-product copy now uses "hosted app" / "app ospitata",
+> "Cloud vs self-host" / "Cloud o self-host", and "Start free" / "Inizia gratis"
+> signup CTAs.
+
 Marketing loaders degrade to logged-out (`signInUrl/signUpUrl → /app`) when
 WorkOS secrets are absent, so pages SSR on secret-less workers; `/app/*`
 stays gated by `_authenticated` loaders. `<html lang>` derives from the SSR

@@ -85,7 +85,7 @@ export function ZeroBasedPlanEnView({ auth }: { auth: MarketingAuth }) {
             />
 
             <div className="mka-b2-hero-badges">
-              <ScopePill scope="both" label="Demo + Self-host" />
+              <ScopePill scope="both" label="Cloud + Self-host" />
               <Chip tone="marigold">€0 today</Chip>
               <Chip>Single currency per Plan</Chip>
               <Chip>No double counting</Chip>
@@ -108,7 +108,7 @@ export function ZeroBasedPlanEnView({ auth }: { auth: MarketingAuth }) {
                 locale="en"
                 loggedInHref="/app/plan"
                 loggedInLabel="Open the Plan →"
-                loggedOutLabel="Try the Plan in the demo →"
+                loggedOutLabel="Try the Plan free →"
               />
               <a className="mka-btn-secondary" href="/guides/zero-based-budgeting">
                 Read the 5-step guide →
@@ -116,7 +116,7 @@ export function ZeroBasedPlanEnView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <p className="mka-hero-meta">
-              <span>Works in the hosted demo</span>
+              <span>Works in the hosted app</span>
               <span className="mka-hero-meta-dot" aria-hidden="true">
                 ·
               </span>
@@ -134,14 +134,14 @@ export function ZeroBasedPlanEnView({ auth }: { auth: MarketingAuth }) {
       <Section id="overview" tone="parchment">
         <SectionHead
           kicker="Availability & structure"
-          title="Three columns per bucket—available in both the hosted demo and self-host."
+          title="Three columns per bucket—available in both the hosted app and self-host."
           subtitle="Every Plan uses one currency and organizes global transaction categories into ordered groups and buckets."
         />
 
         <B2AvailabilityBand
           demoTone="sage"
           demoBadge="Included at €0"
-          demoTitle="Hosted demo (trytracky.app)"
+          demoTitle="Hosted app (trytracky.app)"
           demoBody="The full zero-based Plan—buckets, targets, Auto-Assign previews, card payment buckets, and linked money boxes—works out of the box with manual accounts and CSV import. Free includes one Plan; additional Plans are reserved for Pro (not for sale)."
           selfHostTone="sage"
           selfHostBadge="Included · MIT"
@@ -404,14 +404,14 @@ export function ZeroBasedPlanEnView({ auth }: { auth: MarketingAuth }) {
             linkLabel: 'Read the guide →',
           },
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Cash Flow projection calendar',
             description: 'Pair your funded Plan with dated bills, paydays, subscriptions, and card statements to spot the first negative date.',
             href: '/features/cash-flow',
             linkLabel: 'Explore Cash Flow →',
           },
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Reports & per-currency CSV export',
             description: 'Review Cash Flow Sankey, Spending, and Income breakdowns across months, quarters, and years.',
             href: '/features/reports',
@@ -423,20 +423,20 @@ export function ZeroBasedPlanEnView({ auth }: { auth: MarketingAuth }) {
       {/* 8. FINAL CTA */}
       <FinalCta
         headline="Give every euro a job before the month starts."
-        meta="€0 hosted demo · Zero-based Plan included · No credit card required"
+        meta="€0 hosted app · Zero-based Plan included · No credit card required"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="en"
             loggedInHref="/app/plan"
             loggedInLabel="Open the Plan →"
-            loggedOutLabel="Try the demo free →"
+            loggedOutLabel="Start free →"
             variant="marigold"
           />
         }
         secondaryCta={
           <a className="mka-btn-outline-light" href="/pricing">
-            Compare Demo vs. Self-host →
+            Compare Cloud vs. Self-host →
           </a>
         }
       />
