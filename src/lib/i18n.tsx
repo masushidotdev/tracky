@@ -5162,6 +5162,29 @@ export function I18nProvider({ children }: Readonly<{ children: React.ReactNode 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+export function FixedLocaleProvider({
+  children,
+  locale,
+}: Readonly<{ children: React.ReactNode; locale: AppLocale }>) {
+  const value = React.useMemo<I18nContextValue>(() => {
+    const t = (key: TranslationKey, values?: TranslationValues) => translate(locale, key, values);
+
+    return {
+      intlLocale: intlLocales[locale],
+      locale,
+      localeLabel: localeLabels[locale],
+      localeOptions: supportedLocales.map((optionLocale) => ({
+        label: localeLabels[optionLocale],
+        value: optionLocale,
+      })),
+      setLocale: () => {},
+      t,
+    };
+  }, [locale]);
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
 export function useI18n() {
   const context = React.useContext(I18nContext);
   if (!context) {

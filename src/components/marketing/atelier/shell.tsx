@@ -25,6 +25,7 @@ function buildNavItems(locale: AppLocale, currentPath: string) {
 
   if (locale === 'it') {
     return [
+      { key: 'demo', label: 'Demo', href: '/it/demo' },
       { key: 'how', label: 'Come funziona', href: isHome ? '#how-it-works' : `${homePrefix}#how-it-works` },
       { key: 'features', label: 'Funzioni', href: '/it/funzioni/piano-zero-based' },
       { key: 'deploy', label: 'Demo vs self-host', href: isHome ? '#deployment' : '/it/open-source' },
@@ -35,6 +36,7 @@ function buildNavItems(locale: AppLocale, currentPath: string) {
   }
 
   return [
+    { key: 'demo', label: 'Demo', href: '/demo' },
     { key: 'how', label: 'How it works', href: isHome ? '#how-it-works' : `${homePrefix}#how-it-works` },
     { key: 'features', label: 'Features', href: '/features/zero-based-plan' },
     { key: 'deploy', label: 'Demo vs self-host', href: isHome ? '#deployment' : '/open-source' },
@@ -58,6 +60,7 @@ function buildFooterColumns(locale: AppLocale): Array<{ title: string; links: Ar
       {
         title: 'Prodotto',
         links: [
+          { label: 'Prova la demo', href: '/it/demo' },
           { label: 'Piano zero-based', href: '/it/funzioni/piano-zero-based' },
           { label: 'Proiezione flusso di cassa', href: '/it/funzioni/flusso-di-cassa' },
           { label: 'Report ed export CSV', href: '/it/funzioni/report' },
@@ -97,6 +100,7 @@ function buildFooterColumns(locale: AppLocale): Array<{ title: string; links: Ar
     {
       title: 'Product',
       links: [
+        { label: 'Try the demo', href: '/demo' },
         { label: 'Zero-based Plan', href: '/features/zero-based-plan' },
         { label: 'Cash-flow projection', href: '/features/cash-flow' },
         { label: 'Reports & CSV export', href: '/features/reports' },

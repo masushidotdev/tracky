@@ -85,6 +85,7 @@ resume from source-controlled context instead of chat history.
 - `execution-plans/jev-decision-layer.md` - jev decision layer implementation: phases, verification evidence, and follow-ups.
 - `execution-plans/account-erasure-immediate-wipe.md` - immediate irreversible account wipe implementation and rollout evidence.
 - `execution-plans/account-deletion-survey-and-return.md` - deletion reason survey, 12-month retention, consent-gated analytics, and homepage return after erasure.
+- `execution-plans/public-demo.md` - public, no-signup, read-only dashboard demo at `/demo` and `/it/demo` with deterministic in-memory euro fixtures.
 
 ## Harness Notes
 

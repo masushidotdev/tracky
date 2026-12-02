@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as CallbackRouteImport } from './routes/callback'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as ForCouplesAndFamiliesRouteImport } from './routes/for-couples-and-families'
 import { Route as ForFreelancersRouteImport } from './routes/for-freelancers'
@@ -34,6 +35,7 @@ import { Route as GuidesCancelUnusedSubscriptionsRouteImport } from './routes/gu
 import { Route as GuidesCashFlowForecastRouteImport } from './routes/guides/cash-flow-forecast'
 import { Route as GuidesZeroBasedBudgetingRouteImport } from './routes/guides/zero-based-budgeting'
 import { Route as ItIndexRouteImport } from './routes/it/index'
+import { Route as ItDemoRouteImport } from './routes/it/demo'
 import { Route as ItDomandeFrequentiRouteImport } from './routes/it/domande-frequenti'
 import { Route as ItOpenSourceRouteImport } from './routes/it/open-source'
 import { Route as ItPerCoppieEFamiglieRouteImport } from './routes/it/per-coppie-e-famiglie'
@@ -90,6 +92,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const CallbackRoute = CallbackRouteImport.update({
   id: '/callback',
   path: '/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FaqRoute = FaqRouteImport.update({
@@ -203,6 +210,11 @@ const GuidesZeroBasedBudgetingRoute =
 const ItIndexRoute = ItIndexRouteImport.update({
   id: '/it/',
   path: '/it/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItDemoRoute = ItDemoRouteImport.update({
+  id: '/it/demo',
+  path: '/it/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItDomandeFrequentiRoute = ItDomandeFrequentiRouteImport.update({
@@ -453,6 +465,7 @@ const AuthenticatedAppAppSubscriptionsCreateRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
+  '/demo': typeof DemoRoute
   '/faq': typeof FaqRoute
   '/for-couples-and-families': typeof ForCouplesAndFamiliesRoute
   '/for-freelancers': typeof ForFreelancersRoute
@@ -472,6 +485,7 @@ export interface FileRoutesByFullPath {
   '/guides/cancel-unused-subscriptions': typeof GuidesCancelUnusedSubscriptionsRoute
   '/guides/cash-flow-forecast': typeof GuidesCashFlowForecastRoute
   '/guides/zero-based-budgeting': typeof GuidesZeroBasedBudgetingRoute
+  '/it/demo': typeof ItDemoRoute
   '/it/domande-frequenti': typeof ItDomandeFrequentiRoute
   '/it/open-source': typeof ItOpenSourceRoute
   '/it/per-coppie-e-famiglie': typeof ItPerCoppieEFamiglieRoute
@@ -521,6 +535,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
+  '/demo': typeof DemoRoute
   '/faq': typeof FaqRoute
   '/for-couples-and-families': typeof ForCouplesAndFamiliesRoute
   '/for-freelancers': typeof ForFreelancersRoute
@@ -540,6 +555,7 @@ export interface FileRoutesByTo {
   '/guides/cancel-unused-subscriptions': typeof GuidesCancelUnusedSubscriptionsRoute
   '/guides/cash-flow-forecast': typeof GuidesCashFlowForecastRoute
   '/guides/zero-based-budgeting': typeof GuidesZeroBasedBudgetingRoute
+  '/it/demo': typeof ItDemoRoute
   '/it/domande-frequenti': typeof ItDomandeFrequentiRoute
   '/it/open-source': typeof ItOpenSourceRoute
   '/it/per-coppie-e-famiglie': typeof ItPerCoppieEFamiglieRoute
@@ -589,6 +605,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/callback': typeof CallbackRoute
+  '/demo': typeof DemoRoute
   '/faq': typeof FaqRoute
   '/for-couples-and-families': typeof ForCouplesAndFamiliesRoute
   '/for-freelancers': typeof ForFreelancersRoute
@@ -609,6 +626,7 @@ export interface FileRoutesById {
   '/guides/cancel-unused-subscriptions': typeof GuidesCancelUnusedSubscriptionsRoute
   '/guides/cash-flow-forecast': typeof GuidesCashFlowForecastRoute
   '/guides/zero-based-budgeting': typeof GuidesZeroBasedBudgetingRoute
+  '/it/demo': typeof ItDemoRoute
   '/it/domande-frequenti': typeof ItDomandeFrequentiRoute
   '/it/open-source': typeof ItOpenSourceRoute
   '/it/per-coppie-e-famiglie': typeof ItPerCoppieEFamiglieRoute
@@ -660,6 +678,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/callback'
+    | '/demo'
     | '/faq'
     | '/for-couples-and-families'
     | '/for-freelancers'
@@ -679,6 +698,7 @@ export interface FileRouteTypes {
     | '/guides/cancel-unused-subscriptions'
     | '/guides/cash-flow-forecast'
     | '/guides/zero-based-budgeting'
+    | '/it/demo'
     | '/it/domande-frequenti'
     | '/it/open-source'
     | '/it/per-coppie-e-famiglie'
@@ -728,6 +748,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/callback'
+    | '/demo'
     | '/faq'
     | '/for-couples-and-families'
     | '/for-freelancers'
@@ -747,6 +768,7 @@ export interface FileRouteTypes {
     | '/guides/cancel-unused-subscriptions'
     | '/guides/cash-flow-forecast'
     | '/guides/zero-based-budgeting'
+    | '/it/demo'
     | '/it/domande-frequenti'
     | '/it/open-source'
     | '/it/per-coppie-e-famiglie'
@@ -795,6 +817,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/callback'
+    | '/demo'
     | '/faq'
     | '/for-couples-and-families'
     | '/for-freelancers'
@@ -815,6 +838,7 @@ export interface FileRouteTypes {
     | '/guides/cancel-unused-subscriptions'
     | '/guides/cash-flow-forecast'
     | '/guides/zero-based-budgeting'
+    | '/it/demo'
     | '/it/domande-frequenti'
     | '/it/open-source'
     | '/it/per-coppie-e-famiglie'
@@ -866,6 +890,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   CallbackRoute: typeof CallbackRoute
+  DemoRoute: typeof DemoRoute
   FaqRoute: typeof FaqRoute
   ForCouplesAndFamiliesRoute: typeof ForCouplesAndFamiliesRoute
   ForFreelancersRoute: typeof ForFreelancersRoute
@@ -885,6 +910,7 @@ export interface RootRouteChildren {
   GuidesCancelUnusedSubscriptionsRoute: typeof GuidesCancelUnusedSubscriptionsRoute
   GuidesCashFlowForecastRoute: typeof GuidesCashFlowForecastRoute
   GuidesZeroBasedBudgetingRoute: typeof GuidesZeroBasedBudgetingRoute
+  ItDemoRoute: typeof ItDemoRoute
   ItDomandeFrequentiRoute: typeof ItDomandeFrequentiRoute
   ItOpenSourceRoute: typeof ItOpenSourceRoute
   ItPerCoppieEFamiglieRoute: typeof ItPerCoppieEFamiglieRoute
@@ -929,6 +955,13 @@ declare module '@tanstack/react-router' {
       path: '/callback'
       fullPath: '/callback'
       preLoaderRoute: typeof CallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/faq': {
@@ -1083,6 +1116,13 @@ declare module '@tanstack/react-router' {
       path: '/it'
       fullPath: '/it/'
       preLoaderRoute: typeof ItIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/demo': {
+      id: '/it/demo'
+      path: '/it/demo'
+      fullPath: '/it/demo'
+      preLoaderRoute: typeof ItDemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/it/domande-frequenti': {
@@ -1497,6 +1537,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   CallbackRoute: CallbackRoute,
+  DemoRoute: DemoRoute,
   FaqRoute: FaqRoute,
   ForCouplesAndFamiliesRoute: ForCouplesAndFamiliesRoute,
   ForFreelancersRoute: ForFreelancersRoute,
@@ -1516,6 +1557,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesCancelUnusedSubscriptionsRoute: GuidesCancelUnusedSubscriptionsRoute,
   GuidesCashFlowForecastRoute: GuidesCashFlowForecastRoute,
   GuidesZeroBasedBudgetingRoute: GuidesZeroBasedBudgetingRoute,
+  ItDemoRoute: ItDemoRoute,
   ItDomandeFrequentiRoute: ItDomandeFrequentiRoute,
   ItOpenSourceRoute: ItOpenSourceRoute,
   ItPerCoppieEFamiglieRoute: ItPerCoppieEFamiglieRoute,

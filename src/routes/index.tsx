@@ -302,6 +302,9 @@ export function HomeEnView({ auth }: { auth: MarketingAuth }) {
 
             <div className="mka-hero-actions">
               <AuthCta auth={auth} locale="en" ctaLocation="landing" variant="primary-lg" />
+              <a className="mka-btn-secondary" href="/demo">
+                Try the demo →
+              </a>
               <a className="mka-btn-secondary" href="/blog/self-hosting-tracky-docker">
                 Self-host with Docker →
               </a>
