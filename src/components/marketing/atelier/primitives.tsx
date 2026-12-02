@@ -119,8 +119,8 @@ export function AuthCta({
   const isIt = locale === 'it';
   const href = auth.user ? '/app' : auth.signUpUrl;
   const label = auth.user
-    ? (loggedInLabel ?? (isIt ? 'Apri la demo →' : 'Open the demo →'))
-    : (loggedOutLabel ?? (isIt ? 'Prova gratis la demo →' : 'Try the demo free →'));
+    ? (loggedInLabel ?? (isIt ? "Apri l'app →" : 'Open the app →'))
+    : (loggedOutLabel ?? (isIt ? 'Inizia gratis →' : 'Start free →'));
 
   const className =
     variant === 'primary-lg'

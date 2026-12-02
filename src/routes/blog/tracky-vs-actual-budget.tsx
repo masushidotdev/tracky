@@ -44,7 +44,7 @@ const OPEN_SOURCE_URL = `${SITE_ORIGIN}/open-source`;
 export const trackyVsActualBudgetArticleEnFaq: Array<FaqItem> = [
   {
     q: 'Can I try Tracky without self-hosting?',
-    a: 'Yes. The €0 hosted demo includes Plan, browser-side CSV import, Cash Flow, and Reports, with no credit card or checkout. Bank sync and AI Analyst are disabled in the demo and require a configured self-hosted instance.',
+    a: 'Yes. The €0 hosted app includes Plan, browser-side CSV import, Cash Flow, and Reports, with no credit card or checkout. Bank sync and AI Analyst are disabled on the hosted app and require a configured self-hosted instance.',
   },
   {
     q: 'Can I use Actual Budget without a server?',
@@ -286,7 +286,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                 <a href={DOCKER_GUIDE_URL}>step-by-step Docker self-hosting guide</a>.
               </p>
               <p>
-                If you want to test Tracky before touching Docker, the €0 hosted demo includes Plan, CSV import, Cash
+                If you want to try Tracky before touching Docker, the €0 hosted app includes Plan, CSV import, Cash
                 Flow, and Reports with no credit card or checkout. Bank sync and AI Analyst are self-host only — Analyst
                 requires environment setup, your own AI gateway key, and explicit approval before writes.
               </p>
@@ -384,7 +384,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                 </li>
                 <li>
                   You are comfortable running a web server stack with WorkOS AuthKit sign-in when self-hosting, or you
-                  want to try the workflow first in the €0 hosted demo.
+                  want to start in the €0 hosted app first.
                 </li>
                 <li>CSV import (or self-hosted Enable Banking in Europe) already covers how your bank data arrives.</li>
               </ul>
@@ -405,7 +405,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
           <SectionHead
             kicker="FAQ"
             title="Common questions before choosing"
-            subtitle="Direct answers on the hosted demo, offline use, European banks, and self-hosting limits."
+            subtitle="Direct answers on the hosted app, offline use, European banks, and self-hosting limits."
           />
           <B1ArticleFaqList items={trackyVsActualBudgetArticleEnFaq} />
         </Section>
@@ -525,7 +525,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
           {
             kicker: 'Project',
             title: 'Open-source Tracky',
-            description: 'MIT license, repository structure, and hosted demo versus self-hosted boundaries.',
+            description: 'MIT license, repository structure, and hosted app versus self-hosted boundaries.',
             href: '/open-source',
             ctaLabel: 'Read Open Source →',
           },
@@ -533,8 +533,8 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
       />
 
       <FinalCta
-        headline="Try the demo or inspect the Docker guide."
-        meta="€0 hosted demo (Plan, CSV import, Cash Flow, Reports) · MIT-licensed Docker self-host"
+        headline="Start free or inspect the Docker guide."
+        meta="€0 hosted app (Plan, CSV import, Cash Flow, Reports) · MIT-licensed Docker self-host"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href="/blog/self-hosting-tracky-docker">

@@ -23,7 +23,7 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const pricingItFaq: Array<FaqItem> = [
   {
     q: 'Come funzionano oggi i prezzi di Tracky?',
-    a: 'Oggi Tracky costa €0 sia per la demo ospitata sia per il self-hosting con licenza MIT. Non inserisci mai i dati di una carta perché non esiste alcun checkout sul sito né nell’app. Conti manuali, import CSV nel browser, Piano zero-based, Flusso di cassa, Report e money box virtuali sono tutti inclusi nel piano Gratis.',
+    a: 'Oggi Tracky costa €0 sia per l’app ospitata sia per il self-hosting con licenza MIT. Non inserisci mai i dati di una carta perché non esiste alcun checkout sul sito né nell’app. Conti manuali, import CSV nel browser, Piano zero-based, Flusso di cassa, Report e money box virtuali sono tutti inclusi nel piano Gratis.',
   },
   {
     q: 'Posso acquistare Pro oggi oppure esiste una prova a pagamento?',
@@ -31,7 +31,7 @@ export const pricingItFaq: Array<FaqItem> = [
   },
   {
     q: 'Il piano Gratis include sync bancario PSD2, Analyst AI e notifiche?',
-    a: 'Il collegamento bancario (Enable Banking) e l’Analyst AI dipendono da credenziali configurate sull’istanza, quindi restano disattivati sulla demo ospitata, che funziona con conti manuali e import CSV. I promemoria in-app delle bollette e i suggerimenti sulle sottoscrizioni funzionano subito anche nella demo. Su un’istanza self-hosted puoi collegare la tua app e chiavi Enable Banking (la sincronizzazione automatica viene valutata ogni sei ore), chiave AI gateway, chiave Resend per email e collegamento Telegram verificato.',
+    a: 'Il collegamento bancario (Enable Banking) e l’Analyst AI dipendono da credenziali configurate sull’istanza, quindi restano disattivati sull’app ospitata, che funziona con conti manuali e import CSV. I promemoria in-app delle bollette e i suggerimenti sulle sottoscrizioni funzionano subito anche nell’app ospitata. Su un’istanza self-hosted puoi collegare la tua app e chiavi Enable Banking (la sincronizzazione automatica viene valutata ogni sei ore), chiave AI gateway, chiave Resend per email e collegamento Telegram verificato.',
   },
   {
     q: 'Quanto costa fare self-hosting e quali account esterni servono?',
@@ -76,17 +76,17 @@ const comparisonRows: Array<ComparisonRow> = [
   },
   {
     capability: 'Sync bancario PSD2 via Enable Banking (valutato ogni sei ore)',
-    demo: { text: 'Disattivato sulla demo', tone: 'no' },
+    demo: { text: 'Disattivato sull’app ospitata', tone: 'no' },
     selfHost: { text: 'Opzionale — tua app ID e chiave PEM', tone: 'opt' },
   },
   {
     capability: 'Analyst AI con scritture approvate (piano Gratis: 20 messaggi/giorno)',
-    demo: { text: 'Disattivato sulla demo', tone: 'no' },
+    demo: { text: 'Disattivato sull’app ospitata', tone: 'no' },
     selfHost: { text: 'Opzionale — tua chiave AI gateway', tone: 'opt' },
   },
   {
     capability: 'Report email (Resend) e bot Telegram bidirezionale',
-    demo: { text: 'Disattivato sulla demo', tone: 'no' },
+    demo: { text: 'Disattivato sull’app ospitata', tone: 'no' },
     selfHost: { text: 'Opzionale — tue chiavi / collegamento verificato', tone: 'opt' },
   },
   {
@@ -107,7 +107,7 @@ export const Route = createFileRoute('/it/prezzi')({
     buildMarketingHead({
       title: 'Prezzi — €0 oggi, open source MIT · Tracky',
       description:
-        'Tracky costa €0 oggi: demo ospitata e self-host Docker con licenza MIT, senza carta e senza checkout. Il piano Pro è riservato e non è in vendita.',
+        'Tracky costa €0 oggi: app ospitata e self-host Docker con licenza MIT, senza carta e senza checkout. Il piano Pro è riservato e non è in vendita.',
       locale: 'it',
       path: '/it/prezzi',
       ogImage: ogImageFor('pricing'),
@@ -145,11 +145,11 @@ export function PricingItView({ auth }: { auth: MarketingAuth }) {
             </ChipRow>
 
             <h1 className="mka-hero-headline">
-              €0 oggi — demo ospitata e self-host MIT, <span className="mka-accent-ink">senza checkout.</span>
+              €0 oggi — app ospitata e self-host MIT, <span className="mka-accent-ink">senza checkout.</span>
             </h1>
 
             <p className="mka-hero-dek">
-              Usa la demo ospitata su trytracky.app oppure esegui lo stesso codice con licenza MIT sul tuo host Docker.
+              Usa l’app ospitata su trytracky.app oppure esegui lo stesso codice con licenza MIT sul tuo host Docker.
               Nel codice è riservato un livello Pro per limiti più alti dell’Analyst AI, più Piani e scenari Forecast di
               lungo periodo, ma la fatturazione non esiste e oggi nulla è in vendita.
             </p>
@@ -208,17 +208,17 @@ export function PricingItView({ auth }: { auth: MarketingAuth }) {
         />
       </Section>
 
-      {/* 3. HOSTED DEMO VS SELF-HOST TABLE */}
+      {/* 3. HOSTED APP VS SELF-HOST TABLE */}
       <Section id="comparison">
         <SectionHead
-          kicker="Demo ospitata vs self-host"
+          kicker="Cloud o self-host"
           title="Cosa è incluso in ciascun ambiente."
           subtitle="Entrambi eseguono lo stesso codice MIT. La differenza riguarda solo la presenza o meno delle credenziali per integrazioni esterne."
         />
 
         <ComparisonTable
-          caption="Confronto delle funzionalità tra la demo ospitata di Tracky e l’installazione self-hosted con Docker"
-          headers={['Funzionalità', 'Demo ospitata (€0)', 'Self-hosted Docker (MIT)']}
+          caption="Confronto delle funzionalità tra l’app ospitata di Tracky e l’installazione self-hosted con Docker"
+          headers={['Funzionalità', 'App ospitata (€0)', 'Self-hosted Docker (MIT)']}
           rows={comparisonRows}
         />
       </Section>
@@ -365,7 +365,7 @@ export function PricingItView({ auth }: { auth: MarketingAuth }) {
               certezze.
             </p>
             <p>
-              Nella demo ospitata lavori sui dati inseriti a mano o importati via CSV nel browser; in self-hosting puoi
+              Nell’app ospitata lavori sui dati inseriti a mano o importati via CSV nel browser; in self-hosting puoi
               aggiungere le tue chiavi provider. Le proiezioni restano sempre stime costruite sui dati registrati, mai
               consulenza finanziaria.
             </p>
@@ -402,7 +402,7 @@ export function PricingItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="€0 oggi. Senza carta, senza timer di prova, senza checkout."
-        meta="Demo ospitata gratuita · Self-host MIT con Docker · Rilascio pubblico v0.2.0"
+        meta="App ospitata gratuita · Self-host MIT con Docker · Rilascio pubblico v0.2.0"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">

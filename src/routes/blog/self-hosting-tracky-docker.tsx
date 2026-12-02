@@ -448,8 +448,8 @@ docker compose up -d`}</B1CodeBlock>
           },
           {
             kicker: 'Pricing',
-            title: '€0 hosted demo vs. MIT self-host',
-            description: 'Side-by-side matrix of capabilities across hosted demo and self-hosted Docker.',
+            title: '€0 hosted app vs. MIT self-host',
+            description: 'Side-by-side matrix of capabilities across hosted app and self-hosted Docker.',
             href: '/pricing',
             ctaLabel: 'Read Pricing →',
           },

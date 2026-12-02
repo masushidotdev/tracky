@@ -85,7 +85,7 @@ export function ZeroBasedPlanItView({ auth }: { auth: MarketingAuth }) {
             />
 
             <div className="mka-b2-hero-badges">
-              <ScopePill scope="both" label="Demo + Self-host" />
+              <ScopePill scope="both" label="Cloud + Self-host" />
               <Chip tone="marigold">€0 oggi</Chip>
               <Chip>Una valuta per Piano</Chip>
               <Chip>Nessun doppio conteggio</Chip>
@@ -108,7 +108,7 @@ export function ZeroBasedPlanItView({ auth }: { auth: MarketingAuth }) {
                 locale="it"
                 loggedInHref="/app/plan"
                 loggedInLabel="Apri il Piano →"
-                loggedOutLabel="Prova il Piano nella demo →"
+                loggedOutLabel="Prova il Piano, è gratis →"
               />
               <a className="mka-btn-secondary" href="/it/guide/budget-zero-based">
                 Leggi la guida in 5 passi →
@@ -116,7 +116,7 @@ export function ZeroBasedPlanItView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <p className="mka-hero-meta">
-              <span>Funziona nella demo ospitata</span>
+              <span>Funziona nell’app ospitata</span>
               <span className="mka-hero-meta-dot" aria-hidden="true">
                 ·
               </span>
@@ -134,14 +134,14 @@ export function ZeroBasedPlanItView({ auth }: { auth: MarketingAuth }) {
       <Section id="overview" tone="parchment">
         <SectionHead
           kicker="Disponibilità e struttura"
-          title="Tre colonne per ogni bucket — disponibili sia nella demo ospitata sia in self-host."
+          title="Tre colonne per ogni bucket — disponibili sia nell’app ospitata sia in self-host."
           subtitle="Ogni Piano usa una sola valuta e organizza le categorie globali delle transazioni in gruppi e bucket ordinati."
         />
 
         <B2AvailabilityBand
           demoTone="sage"
           demoBadge="Incluso a €0"
-          demoTitle="Demo ospitata (trytracky.app)"
+          demoTitle="App ospitata (trytracky.app)"
           demoBody="L’intero Piano zero-based — bucket, target, anteprime di Assegnazione automatica, bucket di pagamento carta e money box collegate — funziona subito con conti manuali e import CSV. Il piano Gratis include un Piano; i Piani multipli sono riservati al livello Pro (non in vendita)."
           selfHostTone="sage"
           selfHostBadge="Incluso · MIT"
@@ -406,14 +406,14 @@ export function ZeroBasedPlanItView({ auth }: { auth: MarketingAuth }) {
             linkLabel: 'Leggi la guida →',
           },
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Calendario Flusso di cassa',
             description: 'Affianca al Piano finanziato bollette datate, stipendi, sottoscrizioni ed estratti carta per leggere la prima data negativa.',
             href: '/it/funzioni/flusso-di-cassa',
             linkLabel: 'Scopri il Flusso di cassa →',
           },
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Report ed export CSV per valuta',
             description: 'Analizza diagramma Sankey, Spese ed Entrate per mese, trimestre o anno con viste salvate.',
             href: '/it/funzioni/report',
@@ -425,20 +425,20 @@ export function ZeroBasedPlanItView({ auth }: { auth: MarketingAuth }) {
       {/* 8. FINAL CTA */}
       <FinalCta
         headline="Dai un lavoro a ogni euro prima che inizi il mese."
-        meta="Demo ospitata a €0 · Piano zero-based incluso · Senza carta di credito"
+        meta="App ospitata a €0 · Piano zero-based incluso · Senza carta di credito"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="it"
             loggedInHref="/app/plan"
             loggedInLabel="Apri il Piano →"
-            loggedOutLabel="Prova gratis la demo →"
+            loggedOutLabel="Inizia gratis →"
             variant="marigold"
           />
         }
         secondaryCta={
           <a className="mka-btn-outline-light" href="/it/prezzi">
-            Confronta Demo vs Self-host →
+            Confronta Cloud o self-host →
           </a>
         }
       />

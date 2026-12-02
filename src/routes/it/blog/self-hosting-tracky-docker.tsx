@@ -446,8 +446,8 @@ docker compose up -d`}</B1CodeBlock>
           },
           {
             kicker: 'Prezzi',
-            title: 'Demo ospitata €0 vs self-host MIT',
-            description: 'Confronto completo delle funzionalità tra demo ospitata e self-host Docker.',
+            title: 'App ospitata €0 vs self-host MIT',
+            description: 'Confronto completo delle funzionalità tra app ospitata e self-host Docker.',
             href: '/it/prezzi',
             ctaLabel: 'Leggi i prezzi →',
           },

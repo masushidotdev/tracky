@@ -22,11 +22,11 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const openSourceEnFaq: Array<FaqItem> = [
   {
     q: 'Is Tracky really an open-source budget tracker I can self-host under the MIT license?',
-    a: 'Yes. The repository at masushidotdev/tracky is MIT-licensed, so you can read, modify, self-host, and redistribute it with the copyright notice intact. The hosted demo and self-hosted builds run the same public codebase.',
+    a: 'Yes. The repository at masushidotdev/tracky is MIT-licensed, so you can read, modify, self-host, and redistribute it with the copyright notice intact. The hosted app and self-hosted builds run the same public codebase.',
   },
   {
-    q: 'Does the hosted demo include bank sync and the AI Analyst?',
-    a: 'No. The hosted demo keeps third-party integrations switched off so you can evaluate zero-based planning, Cash Flow, Reports, and browser-side CSV import with no key setup. PSD2 bank sync (Enable Banking, with automatic sync evaluated every six hours) and the approval-gated AI Analyst turn on in your own deployment with your own credentials. Treat the Analyst as an exploration aid, never financial advice.',
+    q: 'Does the hosted app include bank sync and the AI Analyst?',
+    a: 'No. The hosted app keeps third-party integrations switched off so you can use zero-based planning, Cash Flow, Reports, and browser-side CSV import with no key setup. PSD2 bank sync (Enable Banking, with automatic sync evaluated every six hours) and the approval-gated AI Analyst turn on in your own deployment with your own credentials. Treat the Analyst as an exploration aid, never financial advice.',
   },
   {
     q: 'What do I need to run my own instance?',
@@ -88,7 +88,7 @@ export function OpenSourceEnView({ auth }: { auth: MarketingAuth }) {
             <p className="mka-hero-dek">
               Tracky is an MIT-licensed personal finance tracker built on Convex, TanStack Start, and WorkOS AuthKit.
               Every accounting rule, architecture decision record, and bilingual user doc lives in public on GitHub.
-              Explore the hosted demo first, then self-host with Docker Compose and your own keys.
+              Explore the hosted app first, then self-host with Docker Compose and your own keys.
             </p>
 
             <div className="mka-hero-actions">
@@ -169,7 +169,7 @@ export function OpenSourceEnView({ auth }: { auth: MarketingAuth }) {
                   <strong>Zero product telemetry in self-host</strong>
                   <span>
                     Docker self-host builds hard-disable PostHog (<code>VITE_POSTHOG_ENABLED=false</code>), Convex
-                    beacons (<code>DISABLE_BEACON=true</code>), and Wrangler telemetry. On the hosted demo, EU PostHog
+                    beacons (<code>DISABLE_BEACON=true</code>), and Wrangler telemetry. On the hosted app, EU PostHog
                     stays off unless you click Accept.
                   </span>
                 </div>
@@ -306,7 +306,7 @@ export function OpenSourceEnView({ auth }: { auth: MarketingAuth }) {
           <article className="mka-editorial-card">
             <h3>How to contribute upstream</h3>
             <p>
-              Try the hosted demo first, then open a focused pull request on <code>masushidotdev/tracky</code>—one
+              Try the hosted app first, then open a focused pull request on <code>masushidotdev/tracky</code>—one
               concern per change, full test suite green (<code>npm test</code>), and zero TypeScript or ESLint warnings
               (<code>npm run lint</code>).
             </p>
@@ -382,7 +382,7 @@ export function OpenSourceEnView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Pricing',
-            title: 'Hosted demo vs. Self-host comparison',
+            title: 'Cloud vs. Self-host comparison',
             description: 'See every feature included at €0 today and how the reserved Pro tier is scoped in code.',
             href: '/pricing',
             ctaLabel: 'Read Pricing →',

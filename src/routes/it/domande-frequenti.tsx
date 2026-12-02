@@ -21,15 +21,15 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const faqItItems: Array<FaqItem> = [
   {
     q: 'Tracky costa davvero €0 e non nasconde una prova a scadenza?',
-    a: 'Sì. Oggi sia la demo ospitata sia il codice con licenza MIT costano €0, senza carta di credito e senza timer di prova. Nel codice è riservato un piano Pro per limiti giornalieri più alti dell’Analyst AI (100 messaggi invece di 20), più Piani e scenari Forecast pluriennali, ma la fatturazione non esiste ancora e in Tracky non c’è alcun checkout.',
+    a: 'Sì. Oggi sia l’app ospitata sia il codice con licenza MIT costano €0, senza carta di credito e senza timer di prova. Nel codice è riservato un piano Pro per limiti giornalieri più alti dell’Analyst AI (100 messaggi invece di 20), più Piani e scenari Forecast pluriennali, ma la fatturazione non esiste ancora e in Tracky non c’è alcun checkout.',
   },
   {
     q: 'Devo collegare il mio conto bancario?',
-    a: 'No. Conti manuali correnti, di risparmio, carte, prestiti, investimenti e asset insieme all’import CSV nel browser sui conti manuali liquidi e carte coprono l’intero flusso di budget. La sincronizzazione bancaria PSD2 tramite Enable Banking è opzionale e funziona solo sulle istanze self-hosted in cui configuri la tua app e le tue chiavi Enable Banking (la sincronizzazione automatica viene valutata ogni sei ore); sulla demo ospitata resta disattivata.',
+    a: 'No. Conti manuali correnti, di risparmio, carte, prestiti, investimenti e asset insieme all’import CSV nel browser sui conti manuali liquidi e carte coprono l’intero flusso di budget. La sincronizzazione bancaria PSD2 tramite Enable Banking è opzionale e funziona solo sulle istanze self-hosted in cui configuri la tua app e le tue chiavi Enable Banking (la sincronizzazione automatica viene valutata ogni sei ore); sull’app ospitata resta disattivata.',
   },
   {
-    q: 'L’Analyst AI è attivo nella demo ospitata?',
-    a: 'No. L’Analyst AI è controllato da flag di ambiente e resta disattivato nella demo ospitata, dove le relative voci di menu restano nascoste. Su un’istanza self-hosted in cui lo abiliti con la tua chiave AI gateway, legge il tuo registro autorizzato, spiega gli andamenti e mostra un’anteprima da approvare prima di ogni scrittura sensibile. Usalo come strumento esplorativo, mai come consulenza finanziaria.',
+    q: 'L’Analyst AI è attivo nell’app ospitata?',
+    a: 'No. L’Analyst AI è controllato da flag di ambiente e resta disattivato sull’app ospitata, dove le relative voci di menu restano nascoste. Su un’istanza self-hosted in cui lo abiliti con la tua chiave AI gateway, legge il tuo registro autorizzato, spiega gli andamenti e mostra un’anteprima da approvare prima di ogni scrittura sensibile. Usalo come strumento esplorativo, mai come consulenza finanziaria.',
   },
   {
     q: 'Tracky va bene per coppie o freelance?',
@@ -41,7 +41,7 @@ export const faqItItems: Array<FaqItem> = [
   },
   {
     q: 'Come inizio a usare Tracky?',
-    a: 'Apri la demo ospitata, crea un conto manuale nella sua valuta e importa un CSV bancario con mappatura delle colonne e rilevamento duplicati, elaborato localmente nel browser. Controlla le categorie e gli eventuali suggerimenti sulle sottoscrizioni, imposta il primo Piano zero-based finché Da assegnare arriva a zero e aggiungi le scadenze note nel Flusso di cassa.',
+    a: 'Apri l’app ospitata, crea un conto manuale nella sua valuta e importa un CSV bancario con mappatura delle colonne e rilevamento duplicati, elaborato localmente nel browser. Controlla le categorie e gli eventuali suggerimenti sulle sottoscrizioni, imposta il primo Piano zero-based finché Da assegnare arriva a zero e aggiungi le scadenze note nel Flusso di cassa.',
   },
   {
     q: 'Cosa cambia se uso Tracky in self-hosting con Docker?',
@@ -59,7 +59,7 @@ export const Route = createFileRoute('/it/domande-frequenti')({
     buildMarketingHead({
       title: 'Domande frequenti — Risposte chiare su Tracky',
       description:
-        'Risposte chiare su Tracky: €0 oggi, conti manuali e import CSV, limiti tra demo e self-host, spazio singolo, proprietà dei dati e proiezioni.',
+        'Risposte chiare su Tracky: €0 oggi, conti manuali e import CSV, limiti tra cloud e self-host, spazio singolo, proprietà dei dati e proiezioni.',
       locale: 'it',
       path: '/it/domande-frequenti',
       ogImage: ogImageFor('faq'),
@@ -102,14 +102,14 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
 
             <p className="mka-hero-dek">
               Nessuna nebbia di marketing: cosa costa (nulla oggi), cosa richiede un collegamento bancario (nulla), cosa
-              resta spento sulla demo ospitata (sync PSD2 e Analyst AI) e come i tuoi dati restano esportabili e
+              resta spento sull’app ospitata (sync PSD2 e Analyst AI) e come i tuoi dati restano esportabili e
               cancellabili. Ogni risposta rispecchia il codice e la documentazione rilasciati in v0.1.0.
             </p>
 
             <div className="mka-hero-actions">
               <AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="primary-lg" />
               <a className="mka-btn-secondary" href="/it/prezzi">
-                Confronta Demo vs Self-host →
+                Confronta Cloud o self-host →
               </a>
             </div>
           </div>
@@ -121,12 +121,12 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Orientamento rapido"
           title="Cosa funziona ovunque — e cosa dipende dalla tua installazione."
-          subtitle="Parti dal confine che ti interessa di più. Il ciclo di budget è identico tra demo ospitata e self-host Docker; le integrazioni di terze parti dipendono dalle credenziali dell’istanza."
+          subtitle="Parti dal confine che ti interessa di più. Il ciclo di budget è identico tra app ospitata e self-host Docker; le integrazioni di terze parti dipendono dalle credenziali dell’istanza."
         />
 
         <div className="mka-trust-grid">
           <div className="mka-ledger-sheet">
-            <h3 className="mka-sheet-title">Incluso ovunque (Demo + Self-host)</h3>
+            <h3 className="mka-sheet-title">Incluso ovunque (Cloud + Self-host)</h3>
             <ul className="mka-rule-list">
               <li>
                 <span className="mka-rule-dot mka-rule-dot--sage" aria-hidden="true">
@@ -177,7 +177,7 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
                 <div>
                   <strong>Sincronizzazione bancaria Enable Banking</strong>
                   <span>
-                    Disattivata sulla demo ospitata. Sulla tua istanza colleghi la tua app ID e chiave PEM Enable
+                    Disattivata sull’app ospitata. Sulla tua istanza colleghi la tua app ID e chiave PEM Enable
                     Banking; la sincronizzazione automatica viene valutata ogni sei ore.
                   </span>
                 </div>
@@ -189,7 +189,7 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
                 <div>
                   <strong>Analyst AI con approvazione, Resend e Telegram</strong>
                   <span>
-                    Disattivati sulla demo ospitata. In self-host si attivano con le tue chiavi AI gateway, Resend e il
+                    Disattivati sull’app ospitata. In self-host si attivano con le tue chiavi AI gateway, Resend e il
                     bot Telegram verificato. Ogni scrittura sensibile attende la tua approvazione.
                   </span>
                 </div>
@@ -210,7 +210,7 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
         id="questions"
         kicker="Tutte le otto domande"
         title="Costi, collegamenti, privacy e aspettative realistiche."
-        subtitle="Leggi le prime sei domande per l’uso quotidiano nella demo ospitata e le ultime due per il self-hosting Docker e i limiti delle proiezioni."
+        subtitle="Leggi le prime sei domande per l’uso quotidiano nell’app ospitata e le ultime due per il self-hosting Docker e i limiti delle proiezioni."
         items={faqItItems}
         defaultOpenFirst
       />
@@ -220,14 +220,14 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Verifica di persona"
           title="Come usare queste FAQ insieme all’app e al repository."
-          subtitle="Non serve fidarsi sulla parola: ogni affermazione corrisponde a una schermata della demo o a un file pubblico su GitHub."
+          subtitle="Non serve fidarsi sulla parola: ogni affermazione corrisponde a una schermata dell’app ospitata o a un file pubblico su GitHub."
         />
 
         <div className="mka-editorial-grid">
           <article className="mka-editorial-card">
             <h3>Parti dalla domanda che ti frena</h3>
             <p>
-              Se il tuo dubbio riguarda costi, collegamento bancario o confini della demo, apri la demo ospitata senza
+              Se il tuo dubbio riguarda costi, collegamento bancario o limiti dell’app ospitata, aprila senza
               configurare nulla e prova subito conti manuali, anteprima CSV nel browser, bucket del Piano zero-based e
               Flusso di cassa datato. Nulla richiede una carta o l’accesso alla banca.
             </p>
@@ -259,7 +259,7 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
         items={[
           {
             kicker: 'Prezzi',
-            title: 'Demo ospitata €0 vs self-host MIT',
+            title: 'App ospitata €0 vs self-host MIT',
             description: 'Tabella completa di funzionalità, confronto Gratis vs Pro riservato e requisiti di avvio.',
             href: '/it/prezzi',
             ctaLabel: 'Leggi i prezzi →',
@@ -284,7 +284,7 @@ export function FaqItView({ auth }: { auth: MarketingAuth }) {
       {/* 6. FINAL CTA */}
       <FinalCta
         headline="Ancora un dubbio? Apri il registro e controlla di persona."
-        meta="Demo ospitata €0 · Senza carta · Open source MIT"
+        meta="App ospitata €0 · Senza carta · Open source MIT"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">

@@ -25,8 +25,8 @@ export const aiAnalystEnFaq: Array<FaqItem> = [
     a: 'No. Every sensitive write—Plan assignments or targets, virtual money-box moves, planned items, memory updates, or bulk recategorizations—arrives as a preview showing amount, currency, account, category, date, and recurrence, and waits for your explicit approval. Advisory risk badges (safe, confirm, block) never skip approval, and denying leaves your data untouched.',
   },
   {
-    q: 'Why is the AI Analyst disabled on the hosted demo?',
-    a: 'AI Analyst is environment-gated and requires your own AI gateway credentials on a self-hosted instance. On the hosted demo its sidebar and command-palette entries are hidden and opening /app/analyst displays Feature disabled. Core budgeting, Cash Flow, Reports, and in-app bill reminders still work on the demo.',
+    q: 'Why is the AI Analyst disabled on the hosted app?',
+    a: 'AI Analyst is environment-gated and requires your own AI gateway credentials on a self-hosted instance. On the hosted app its sidebar and command-palette entries are hidden and opening /app/analyst displays Feature disabled. Core budgeting, Cash Flow, Reports, and in-app bill reminders still work on the hosted app.',
   },
   {
     q: 'Are Analyst projections financial advice or guaranteed outcomes?',
@@ -48,7 +48,7 @@ export const Route = createFileRoute('/features/ai-analyst')({
     buildMarketingHead({
       title: 'AI Analyst: self-hosted, approval-gated exploration aid · Tracky',
       description:
-        'Query your ledger in plain language with approval-gated writes and optional email or Telegram alerts. Self-host only with your own keys; disabled on demo.',
+        'Query your ledger in plain language with approval-gated writes and optional email or Telegram alerts. Self-host only with your own keys; off on hosted app.',
       locale: 'en',
       path: '/features/ai-analyst',
       ogImage: ogImageFor('feature-analyst'),
@@ -80,7 +80,7 @@ export function AiAnalystEnView({ auth }: { auth: MarketingAuth }) {
 
             <div className="mka-b2-hero-badges">
               <ScopePill scope="selfhost" label="Self-host only" />
-              <Chip>Disabled on hosted demo</Chip>
+              <Chip>Disabled on hosted app</Chip>
               <Chip tone="cobalt">Approval-gated writes</Chip>
               <Chip>Not financial advice</Chip>
             </div>
@@ -103,8 +103,8 @@ export function AiAnalystEnView({ auth }: { auth: MarketingAuth }) {
                 auth={auth}
                 locale="en"
                 loggedInHref="/app"
-                loggedInLabel="Open the demo →"
-                loggedOutLabel="Try core budgeting in the demo →"
+                loggedInLabel="Open the app →"
+                loggedOutLabel="Try core budgeting free →"
                 variant="primary"
               />
             </div>
@@ -128,19 +128,19 @@ export function AiAnalystEnView({ auth }: { auth: MarketingAuth }) {
       <Section id="availability" tone="parchment">
         <SectionHead
           kicker="Where it runs"
-          title="Environment-gated: off on the hosted demo, opt-in on self-host."
+          title="Environment-gated: off on the hosted app, opt-in on self-host."
           subtitle="Running AI models and external messaging channels requires instance-level API keys that stay strictly under your control."
         />
 
         <B2AvailabilityBand
           demoTone="default"
-          demoBadge="Disabled on hosted demo"
-          demoTitle="Hosted demo (trytracky.app)"
+          demoBadge="Disabled on hosted app"
+          demoTitle="Hosted app (trytracky.app)"
           demoBody={
             <>
-              AI Analyst is disabled on the hosted demo: its sidebar and command-palette entries are hidden and{' '}
+              AI Analyst is disabled on the hosted app: its sidebar and command-palette entries are hidden and{' '}
               <code>/app/analyst</code> shows Feature disabled. In-app bill reminders and subscription suggestions still
-              work on the demo.
+              work on the hosted app.
             </>
           }
           selfHostTone="cobalt"
@@ -291,7 +291,7 @@ export function AiAnalystEnView({ auth }: { auth: MarketingAuth }) {
         id="faq"
         tone="cotton"
         kicker="AI Analyst FAQ"
-        title="Questions about approvals, demo availability, and notifications."
+        title="Questions about approvals, hosted availability, and notifications."
         subtitle="Verified against docs/self-hosting.md and Tracky’s Analyst documentation."
         moreLink={{ href: '/faq', label: 'Read the full FAQ →' }}
         items={aiAnalystEnFaq}
@@ -320,7 +320,7 @@ export function AiAnalystEnView({ auth }: { auth: MarketingAuth }) {
           {
             kicker: 'Overview',
             title: 'Pricing & tier transparency',
-            description: 'See Free (20 messages/day) vs. reserved Pro (not for sale) and full Demo vs. Self-host comparison.',
+            description: 'See Free (20 messages/day) vs. reserved Pro (not for sale) and full Cloud vs. Self-host comparison.',
             href: '/pricing',
             linkLabel: 'View pricing →',
           },

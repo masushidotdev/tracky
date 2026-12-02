@@ -82,7 +82,7 @@ export function ReportsEnView({ auth }: { auth: MarketingAuth }) {
             <Breadcrumb ariaLabel="Breadcrumb" items={[{ label: 'Home', href: '/' }, { label: 'Reports' }]} />
 
             <div className="mka-b2-hero-badges">
-              <ScopePill scope="both" label="Demo + Self-host" />
+              <ScopePill scope="both" label="Cloud + Self-host" />
               <Chip tone="marigold">€0 today</Chip>
               <Chip>Per-currency sections</Chip>
               <Chip>Aggregated CSV export</Chip>
@@ -104,7 +104,7 @@ export function ReportsEnView({ auth }: { auth: MarketingAuth }) {
                 locale="en"
                 loggedInHref="/app/reports"
                 loggedInLabel="Open Reports →"
-                loggedOutLabel="Try Reports in the demo →"
+                loggedOutLabel="Try Reports free →"
               />
               <a className="mka-btn-secondary" href="/vs-spreadsheets">
                 Compare with spreadsheets →
@@ -112,7 +112,7 @@ export function ReportsEnView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <p className="mka-hero-meta">
-              <span>Works in the hosted demo</span>
+              <span>Works in the hosted app</span>
               <span className="mka-hero-meta-dot" aria-hidden="true">
                 ·
               </span>
@@ -131,13 +131,13 @@ export function ReportsEnView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Availability & tabs"
           title="Three tabs built for distinct financial questions."
-          subtitle="Every tab, filter, saved view, and CSV export is included at €0 on both the hosted demo and self-hosted Docker."
+          subtitle="Every tab, filter, saved view, and CSV export is included at €0 on both the hosted app and self-hosted Docker."
         />
 
         <B2AvailabilityBand
           demoTone="sage"
           demoBadge="Included at €0"
-          demoTitle="Hosted demo (trytracky.app)"
+          demoTitle="Hosted app (trytracky.app)"
           demoBody="Cash Flow Sankey, Spending, Income, Breakdown and Trends modes, transaction drill-down, up to 20 saved views, and aggregated CSV export work immediately on manual accounts and CSV imports."
           selfHostTone="sage"
           selfHostBadge="Included · MIT"
@@ -331,14 +331,14 @@ export function ReportsEnView({ auth }: { auth: MarketingAuth }) {
         title="Connected parts of Tracky."
         items={[
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Zero-based Plan & targets',
             description: 'Reports and Plan share the exact same global categories—tag or categorize once and both stay in sync.',
             href: '/features/zero-based-plan',
             linkLabel: 'Explore the Plan →',
           },
           {
-            kicker: 'Feature · Demo + Self-host',
+            kicker: 'Feature · Cloud + Self-host',
             title: 'Cash Flow projection calendar',
             description: 'Reports look back at what happened; Cash Flow projects known future bills onto observed balances.',
             href: '/features/cash-flow',
@@ -357,20 +357,20 @@ export function ReportsEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Clean totals per currency, ready to inspect or export."
-        meta="€0 hosted demo · All 3 report tabs & CSV export included · No credit card"
+        meta="€0 hosted app · All 3 report tabs & CSV export included · No credit card"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="en"
             loggedInHref="/app/reports"
             loggedInLabel="Open Reports →"
-            loggedOutLabel="Try the demo free →"
+            loggedOutLabel="Start free →"
             variant="marigold"
           />
         }
         secondaryCta={
           <a className="mka-btn-outline-light" href="/pricing">
-            Compare Demo vs. Self-host →
+            Compare Cloud vs. Self-host →
           </a>
         }
       />

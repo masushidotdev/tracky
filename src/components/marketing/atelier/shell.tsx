@@ -28,7 +28,7 @@ function buildNavItems(locale: AppLocale, currentPath: string) {
       { key: 'demo', label: 'Demo', href: '/it/demo' },
       { key: 'how', label: 'Come funziona', href: isHome ? '#how-it-works' : `${homePrefix}#how-it-works` },
       { key: 'features', label: 'Funzioni', href: '/it/funzioni/piano-zero-based' },
-      { key: 'deploy', label: 'Demo vs self-host', href: isHome ? '#deployment' : '/it/open-source' },
+      { key: 'deploy', label: 'Cloud o self-host', href: isHome ? '#deployment' : '/it/open-source' },
       { key: 'pricing', label: 'Prezzi', href: '/it/prezzi' },
       { key: 'blog', label: 'Blog', href: '/it/blog' },
       { key: 'faq', label: 'FAQ', href: '/it/domande-frequenti' },
@@ -39,7 +39,7 @@ function buildNavItems(locale: AppLocale, currentPath: string) {
     { key: 'demo', label: 'Demo', href: '/demo' },
     { key: 'how', label: 'How it works', href: isHome ? '#how-it-works' : `${homePrefix}#how-it-works` },
     { key: 'features', label: 'Features', href: '/features/zero-based-plan' },
-    { key: 'deploy', label: 'Demo vs self-host', href: isHome ? '#deployment' : '/open-source' },
+    { key: 'deploy', label: 'Cloud vs self-host', href: isHome ? '#deployment' : '/open-source' },
     { key: 'pricing', label: 'Pricing', href: '/pricing' },
     { key: 'blog', label: 'Blog', href: '/blog' },
     { key: 'faq', label: 'FAQ', href: '/faq' },
@@ -171,12 +171,18 @@ export function AtelierSite({ locale, auth, currentPath, children }: AtelierSite
   const primaryHref = auth.user ? '/app' : auth.signUpUrl;
   const primaryLabel = auth.user
     ? isIt
-      ? 'Apri la demo →'
-      : 'Open the demo →'
+      ? "Apri l'app →"
+      : 'Open the app →'
     : isIt
-      ? 'Prova gratis la demo →'
-      : 'Try the demo free →';
-  const primaryShortLabel = auth.user ? (isIt ? 'Apri demo →' : 'Open demo →') : isIt ? 'Prova demo →' : 'Try demo →';
+      ? 'Inizia gratis →'
+      : 'Start free →';
+  const primaryShortLabel = auth.user
+    ? isIt
+      ? "Apri l'app →"
+      : 'Open app →'
+    : isIt
+      ? 'Inizia gratis →'
+      : 'Start free →';
 
   const onSignInClick = () => {
     // sendBeacon: the full-page WorkOS redirect unloads us before XHR flushes.

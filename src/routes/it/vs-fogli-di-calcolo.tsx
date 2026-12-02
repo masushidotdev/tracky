@@ -161,7 +161,7 @@ export const Route = createFileRoute('/it/vs-fogli-di-calcolo')({
     buildMarketingHead({
       title: 'Tracky vs fogli di calcolo — Tieni il CSV, molla la manutenzione',
       description:
-        'Confronto tra fogli di calcolo e Tracky: saldi osservati e datati, import CSV nel browser con deduplica, Piano zero-based e Flusso di cassa. Demo €0.',
+        'Confronto tra fogli di calcolo e Tracky: saldi osservati e datati, import CSV nel browser con deduplica, Piano zero-based e Flusso di cassa. App ospitata €0.',
       locale: 'it',
       path: '/it/vs-fogli-di-calcolo',
       ogImage: ogImageFor('vs-spreadsheets'),
@@ -198,7 +198,7 @@ export function VsSpreadsheetsItView({ auth }: { auth: MarketingAuth }) {
               <Chip tone="sage">CSV analizzato nel browser</Chip>
               <Chip tone="cobalt">Saldi osservati e datati</Chip>
               <Chip>Valute separate</Chip>
-              <Chip tone="marigold">Demo ospitata €0</Chip>
+              <Chip tone="marigold">App ospitata €0</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -248,7 +248,7 @@ export function VsSpreadsheetsItView({ auth }: { auth: MarketingAuth }) {
 
         <ProofTabs
           ariaLabel="Screenshot del flusso di importazione CSV in Tracky"
-          metaNote="Demo ospitata · Parser locale nel browser"
+          metaNote="App ospitata · Parser locale nel browser"
           tabs={proofTabs}
         />
       </Section>
@@ -335,7 +335,7 @@ export function VsSpreadsheetsItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Tieni il CSV. Lascia andare la manutenzione delle formule."
-        meta="Import CSV nel browser · Export CSV aggregati e JSON · Demo ospitata €0"
+        meta="Import CSV nel browser · Export CSV aggregati e JSON · App ospitata €0"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">

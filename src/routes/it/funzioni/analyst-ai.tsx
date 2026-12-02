@@ -25,8 +25,8 @@ export const aiAnalystItFaq: Array<FaqItem> = [
     a: 'No. Ogni scrittura sensibile — assegnazioni o target del Piano, spostamenti nelle money box virtuali, voci pianificate, aggiornamenti di memoria o ricategorizzazioni multiple — arriva come anteprima con importo, valuta, conto, categoria, data e ricorrenza e attende la tua approvazione esplicita. I badge di rischio (sicuro, conferma, blocca) sono solo indicativi e non saltano mai l’approvazione; rifiutare lascia i dati invariati.',
   },
   {
-    q: 'Perché l’Analyst AI è disattivato sulla demo ospitata?',
-    a: 'L’Analyst AI è abilitato per ambiente e richiede le tue credenziali AI gateway su un’istanza self-hosted. Sulla demo ospitata le voci nella barra laterale e nella palette comandi sono nascoste e aprire /app/analyst mostra Funzionalità disabilitata. Budget, Flusso di cassa, Report e promemoria in-app restano invece pienamente attivi nella demo.',
+    q: 'Perché l’Analyst AI è disattivato sull’app ospitata?',
+    a: 'L’Analyst AI è abilitato per ambiente e richiede le tue credenziali AI gateway su un’istanza self-hosted. Sull’app ospitata le voci nella barra laterale e nella palette comandi sono nascoste e aprire /app/analyst mostra Funzionalità disabilitata. Budget, Flusso di cassa, Report e promemoria in-app restano invece pienamente attivi sull’app ospitata.',
   },
   {
     q: 'Le proiezioni dell’Analyst sono consulenza finanziaria o garanzie?',
@@ -48,7 +48,7 @@ export const Route = createFileRoute('/it/funzioni/analyst-ai')({
     buildMarketingHead({
       title: 'Analyst AI: strumento esplorativo self-hosted con approvazione · Tracky',
       description:
-        'Interroga il tuo registro in linguaggio naturale con scritture approvate e avvisi opzionali via email o Telegram. Solo self-host; disattivato sulla demo.',
+        'Interroga il tuo registro in linguaggio naturale con scritture approvate e avvisi opzionali via email o Telegram. Solo self-host; spento sull’app ospitata.',
       locale: 'it',
       path: '/it/funzioni/analyst-ai',
       ogImage: ogImageFor('feature-analyst'),
@@ -83,7 +83,7 @@ export function AiAnalystItView({ auth }: { auth: MarketingAuth }) {
 
             <div className="mka-b2-hero-badges">
               <ScopePill scope="selfhost" label="Solo self-host" />
-              <Chip>Disattivato sulla demo ospitata</Chip>
+              <Chip>Disattivato sull’app ospitata</Chip>
               <Chip tone="cobalt">Scritture approvate</Chip>
               <Chip>Non è consulenza finanziaria</Chip>
             </div>
@@ -107,8 +107,8 @@ export function AiAnalystItView({ auth }: { auth: MarketingAuth }) {
                 auth={auth}
                 locale="it"
                 loggedInHref="/app"
-                loggedInLabel="Apri la demo →"
-                loggedOutLabel="Prova il budget nella demo →"
+                loggedInLabel="Apri l'app →"
+                loggedOutLabel="Prova il budget, è gratis →"
                 variant="primary"
               />
             </div>
@@ -132,19 +132,19 @@ export function AiAnalystItView({ auth }: { auth: MarketingAuth }) {
       <Section id="availability" tone="parchment">
         <SectionHead
           kicker="Dove gira"
-          title="Abilitato per ambiente: spento sulla demo ospitata, opt-in in self-host."
+          title="Abilitato per ambiente: spento sull’app ospitata, opt-in in self-host."
           subtitle="Eseguire modelli AI e canali esterni di notifica richiede chiavi API di istanza che restano sotto il tuo controllo."
         />
 
         <B2AvailabilityBand
           demoTone="default"
-          demoBadge="Disattivato sulla demo"
-          demoTitle="Demo ospitata (trytracky.app)"
+          demoBadge="Disattivato sull’app ospitata"
+          demoTitle="App ospitata (trytracky.app)"
           demoBody={
             <>
-              L’Analyst AI è disattivato sulla demo ospitata: le voci in barra laterale e palette comandi restano
+              L’Analyst AI è disattivato sull’app ospitata: le voci in barra laterale e palette comandi restano
               nascoste e <code>/app/analyst</code> mostra Funzionalità disabilitata. Promemoria bollette in-app e
-              suggerimenti sulle sottoscrizioni restano invece disponibili nella demo.
+              suggerimenti sulle sottoscrizioni restano invece disponibili sull’app ospitata.
             </>
           }
           selfHostTone="cobalt"
@@ -297,7 +297,7 @@ export function AiAnalystItView({ auth }: { auth: MarketingAuth }) {
         id="faq"
         tone="cotton"
         kicker="FAQ su Analyst AI"
-        title="Domande su approvazioni, disponibilità nella demo e notifiche."
+        title="Domande su approvazioni, disponibilità sull’app ospitata e notifiche."
         subtitle="Verificato rispetto a docs/self-hosting.it.md e alla guida Analyst di Tracky."
         moreLink={{ href: '/it/domande-frequenti', label: 'Leggi tutte le FAQ →' }}
         items={aiAnalystItFaq}
@@ -326,7 +326,7 @@ export function AiAnalystItView({ auth }: { auth: MarketingAuth }) {
           {
             kicker: 'Panoramica',
             title: 'Prezzi e trasparenza sui piani',
-            description: 'Vedi Gratis (20 messaggi/giorno) vs Pro riservato (non in vendita) e il confronto Demo vs Self-host.',
+            description: 'Vedi Gratis (20 messaggi/giorno) vs Pro riservato (non in vendita) e il confronto Cloud o self-host.',
             href: '/it/prezzi',
             linkLabel: 'Vedi i prezzi →',
           },

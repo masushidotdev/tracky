@@ -59,8 +59,8 @@ export const guideSubscriptionsItFaq: Array<FaqItem> = [
     a: 'Solo le sottoscrizioni in stato Attiva entrano nei rinnovi imminenti e nelle proiezioni del Flusso di cassa alle rispettive scadenze. Le voci In pausa e Terminate restano fuori dai calcoli futuri, così i servizi disdetti non falsano il saldo proiettato. Tutte le proiezioni restano stime di pianificazione, non garanzie.',
   },
   {
-    q: 'Questo controllo degli abbonamenti funziona nella demo ospitata?',
-    a: 'Sì. Nella demo ospitata gratuita puoi importare i CSV bancari su conti manuali, esaminare i suggerimenti di ricorrenza, confermare gli abbonamenti reali e vedere i rinnovi attivi entrare nel Flusso di cassa — senza collegare alcuna banca.',
+    q: 'Questo controllo degli abbonamenti funziona sull’app ospitata?',
+    a: 'Sì. Nell’app ospitata gratuita puoi importare i CSV bancari su conti manuali, esaminare i suggerimenti di ricorrenza, confermare gli abbonamenti reali e vedere i rinnovi attivi entrare nel Flusso di cassa — senza collegare alcuna banca.',
   },
 ];
 
@@ -118,7 +118,7 @@ export function GuideSubscriptionsItView({ auth }: { auth: MarketingAuth }) {
             <ChipRow>
               <Chip tone="cobalt">Guida pratica</Chip>
               <Chip>5 passi concreti</Chip>
-              <Chip tone="sage">Funziona nella demo gratis</Chip>
+              <Chip tone="sage">Funziona nell’app ospitata gratis</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -139,8 +139,8 @@ export function GuideSubscriptionsItView({ auth }: { auth: MarketingAuth }) {
                 auth={auth}
                 locale="it"
                 loggedInHref="/app"
-                loggedInLabel="Apri la demo →"
-                loggedOutLabel="Controlla con CSV nella demo →"
+                loggedInLabel="Apri l'app →"
+                loggedOutLabel="Controlla con CSV, è gratis →"
               />
             </div>
           </div>
@@ -205,7 +205,7 @@ export function GuideSubscriptionsItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Come ti aiuta Tracky"
           title="Suggerimenti sulle ricorrenze da confermare — collegati al Flusso di cassa."
-          subtitle="Esegui l’intera revisione a €0 nella demo ospitata usando import CSV nel browser, oppure sul tuo server Docker self-hosted con licenza MIT."
+          subtitle="Esegui l’intera revisione a €0 nell’app ospitata usando import CSV nel browser, oppure sul tuo server Docker self-hosted con licenza MIT."
         />
 
         <div className="mka-trust-grid">
@@ -257,7 +257,7 @@ export function GuideSubscriptionsItView({ auth }: { auth: MarketingAuth }) {
           <div className="mka-ledger-sheet mka-ledger-sheet--tinted">
             <h3 className="mka-sheet-title">Limiti onesti</h3>
             <ul className="mka-check-list">
-              <li>Funziona nella demo ospitata con import CSV nel browser (nessuna credenziale bancaria)</li>
+              <li>Funziona nell’app ospitata con import CSV nel browser (nessuna credenziale bancaria)</li>
               <li>Ogni rilevamento resta un suggerimento finché non confermi esercente, importo e cadenza</li>
               <li>I Report permettono di raggruppare le Spese per controparte per scovare subito i doppioni</li>
               <li className="is-muted">Tracky non disdice mai abbonamenti né contatta fornitori al posto tuo</li>
@@ -305,7 +305,7 @@ export function GuideSubscriptionsItView({ auth }: { auth: MarketingAuth }) {
             linkLabel: 'Leggi la guida Zero-based →',
           },
           {
-            kicker: 'Funzione · Demo + Self-host',
+            kicker: 'Funzione · Cloud + Self-host',
             title: 'Report per controparte e categoria',
             description: 'Filtra le Spese per controparte sugli ultimi 12 mesi per individuare subito anche i rinnovi annuali.',
             href: '/it/funzioni/report',
@@ -317,14 +317,14 @@ export function GuideSubscriptionsItView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Tieni solo i servizi che usi. Vedi ogni rinnovo in anticipo."
-        meta="Demo ospitata a €0 · Import CSV nel browser e suggerimenti sottoscrizioni inclusi · Senza carta"
+        meta="App ospitata a €0 · Import CSV nel browser e suggerimenti sottoscrizioni inclusi · Senza carta"
         primaryCta={
           <B2AppCta
             auth={auth}
             locale="it"
             loggedInHref="/app"
-            loggedInLabel="Apri la demo →"
-            loggedOutLabel="Prova gratis la demo →"
+            loggedInLabel="Apri l'app →"
+            loggedOutLabel="Inizia gratis →"
             variant="marigold"
           />
         }

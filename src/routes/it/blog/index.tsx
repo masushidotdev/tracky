@@ -169,8 +169,8 @@ export function BlogIndexItView({ auth }: { auth: MarketingAuth }) {
       </Section>
 
       <FinalCta
-        headline="Prova la demo o installa Tracky in self-hosting."
-        meta="Demo ospitata €0 · Self-host Docker con licenza MIT · Nessuna carta né checkout"
+        headline="Inizia gratis o installa Tracky in self-hosting."
+        meta="App ospitata €0 · Self-host Docker con licenza MIT · Nessuna carta né checkout"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={RELEASES_URL} target="_blank" rel="noopener noreferrer">

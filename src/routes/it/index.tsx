@@ -27,11 +27,11 @@ import { breadcrumbJsonLd, buildMarketingHead, faqJsonLd, ogImageFor, softwareAp
 export const homeItFaq: Array<FaqItem> = [
   {
     q: 'Tracky costa davvero €0 e non nasconde una prova a scadenza?',
-    a: 'Sì. Oggi Tracky costa €0 sia nella demo ospitata sia in self-hosting con licenza MIT, senza carta di credito e senza timer di prova. Nel codice è riservato un piano Pro (per aumentare i messaggi giornalieri dell’Analyst AI, gestire più Piani e scenari Forecast pluriennali), ma la fatturazione non esiste ancora e nell’app non c’è alcun checkout.',
+    a: 'Sì. Oggi Tracky costa €0 sia nell’app ospitata sia in self-hosting con licenza MIT, senza carta di credito e senza timer di prova. Nel codice è riservato un piano Pro (per aumentare i messaggi giornalieri dell’Analyst AI, gestire più Piani e scenari Forecast pluriennali), ma la fatturazione non esiste ancora e nell’app non c’è alcun checkout.',
   },
   {
     q: 'Devo collegare il mio conto bancario?',
-    a: 'No. Conti manuali correnti, di risparmio, carte, prestiti, investimenti e altri asset insieme all’import CSV coprono l’intero flusso di budget. La sincronizzazione bancaria PSD2 tramite Enable Banking è facoltativa, richiede una tua app Enable Banking con le tue chiavi ed è disponibile solo sulle istanze self-hosted: mai obbligatoria e disattivata sulla demo ospitata.',
+    a: 'No. Conti manuali correnti, di risparmio, carte, prestiti, investimenti e altri asset insieme all’import CSV coprono l’intero flusso di budget. La sincronizzazione bancaria PSD2 tramite Enable Banking è facoltativa, richiede una tua app Enable Banking con le tue chiavi ed è disponibile solo sulle istanze self-hosted: mai obbligatoria e disattivata sull’app ospitata.',
   },
   {
     q: 'Che fine fa il mio file CSV della banca quando lo importo?',
@@ -155,7 +155,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'plan',
     spotTone: 'marigold',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Piano zero-based e target',
     description: (
       <>
@@ -174,7 +174,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'cashflow',
     spotTone: 'cobalt',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Calendario Flusso di cassa e Disponibile dopo le spese',
     description: (
       <>
@@ -193,7 +193,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'csv',
     spotTone: 'sage',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Import CSV nel browser e registro completo',
     description:
       'Importa gli estratti bancari nei conti manuali correnti o carta con mappatura colonne, regole di categoria, fino a 10 tag colorati per movimento, note private, righe programmate e azioni massive.',
@@ -207,7 +207,7 @@ const features: Array<FeatureCardItem> = [
     icon: 'reports',
     spotTone: 'vermilion',
     scope: 'both',
-    scopeLabel: 'Demo + Self-host',
+    scopeLabel: 'Cloud + Self-host',
     title: 'Report, money box virtuali e rientro debiti',
     description:
       'Esplora il diagramma Sankey del flusso di cassa, spese ed entrate o trend mensili, trimestrali e annuali, salva fino a 20 viste, segui obiettivi con money box virtuali e simula piani valanga o palla di neve.',
@@ -226,7 +226,7 @@ const features: Array<FeatureCardItem> = [
     description:
       'Collega le banche supportate completando il consenso direttamente sul sito della banca. La sincronizzazione automatica viene valutata ogni sei ore, con alias per conto, pausa/nascondi e cronologia dei job con duplicati riconosciuti.',
     factLabel: 'Regola chiave:',
-    fact: 'Disattivata sulla demo ospitata. Sulla tua istanza usi il tuo app ID e la tua chiave PEM Enable Banking — revocabili quando vuoi.',
+    fact: 'Disattivata sull’app ospitata. Sulla tua istanza usi il tuo app ID e la tua chiave PEM Enable Banking — revocabili quando vuoi.',
     linkHref: '/it/funzioni/collegamento-bancario',
     linkLabel: 'Scopri il collegamento bancario →',
   },
@@ -240,7 +240,7 @@ const features: Array<FeatureCardItem> = [
     description:
       'Interroga il tuo registro autorizzato in linguaggio naturale, confronta scenari what-if e ricevi segnalazioni su duplicati o picchi di spesa — con consegna opzionale via email Resend o Telegram bidirezionale.',
     factLabel: 'Regola chiave:',
-    fact: 'Disattivato sulla demo ospitata. Strumento di esplorazione, mai consulenza finanziaria; ogni scrittura mostra l’anteprima e attende la tua approvazione.',
+    fact: 'Disattivato sull’app ospitata. Strumento di esplorazione, mai consulenza finanziaria; ogni scrittura mostra l’anteprima e attende la tua approvazione.',
     linkHref: '/it/funzioni/analyst-ai',
     linkLabel: 'Scopri Analyst AI →',
   },
@@ -299,7 +299,7 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
 
             <p className="mka-hero-dek">
               Dai un lavoro a ogni euro già presente nei tuoi conti prima di spenderlo, proietta bollette ed estratti
-              carta lungo il tuo ciclo e verifica ogni formula nel codice pubblico con licenza MIT. Inizia nella demo
+              carta lungo il tuo ciclo e verifica ogni formula nel codice pubblico con licenza MIT. Inizia nell’app
               ospitata con conti manuali e import CSV, oppure fai self-hosting con Docker.
             </p>
 
@@ -341,11 +341,11 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Dentro lo spazio di lavoro"
           title="Trasforma un CSV bancario in un registro pulito — validato prima nel tuo browser."
-          subtitle="Screenshot reali dalla demo ospitata. Tracky analizza l’export della tua banca in locale nel browser, evidenzia duplicati ed errori prima di salvare qualsiasi dato e riunisce conti e strumenti in un’unica barra laterale ordinata."
+          subtitle="Screenshot reali dall’app ospitata. Tracky analizza l’export della tua banca in locale nel browser, evidenzia duplicati ed errori prima di salvare qualsiasi dato e riunisce conti e strumenti in un’unica barra laterale ordinata."
         />
         <ProofTabs
           ariaLabel="Screenshot del flusso di importazione CSV"
-          metaNote="Demo ospitata · CSV analizzato nel browser"
+          metaNote="App ospitata · CSV analizzato nel browser"
           tabs={proofTabs}
         />
       </Section>
@@ -365,7 +365,7 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Funzioni principali"
           title="Cosa fa Tracky — e dove gira ogni funzione."
-          subtitle="Tutto il ciclo di pianificazione, import CSV e reportistica funziona nella demo ospitata gratuita. Le funzioni che richiedono credenziali di terze parti sono contrassegnate chiaramente come solo self-host."
+          subtitle="Tutto il ciclo di pianificazione, import CSV e reportistica funziona nell’app ospitata gratuita. Le funzioni che richiedono credenziali di terze parti sono contrassegnate chiaramente come solo self-host."
         />
         <FeatureGrid items={features} />
       </Section>
@@ -465,10 +465,10 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
                   0
                 </span>
                 <div>
-                  <strong>Zero telemetria in self-host; opt-in nella demo</strong>
+                  <strong>Zero telemetria in self-host; opt-in sull’app ospitata</strong>
                   <span>
                     Le build Docker self-host disattivano PostHog, beacon Convex e telemetria Wrangler a tempo di build.
-                    Nella demo ospitata PostHog EU resta spento finché non clicchi Accetta, e maschera saldi e input.
+                    Nell’app ospitata PostHog EU resta spento finché non clicchi Accetta, e maschera saldi e input.
                   </span>
                 </div>
               </li>
@@ -492,19 +492,19 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
         </div>
       </Section>
 
-      {/* 6. HOSTED DEMO VS SELF-HOST */}
+      {/* 6. HOSTED APP VS SELF-HOST */}
       <Section id="deployment" tone="parchment">
         <SectionHead
           kicker="Due modi per usare Tracky"
-          title="Esplora la demo ospitata, oppure ospita l’intero stack con Docker."
-          subtitle="Entrambi eseguono lo stesso codice con licenza MIT. La demo ospitata tiene spente le integrazioni esterne così puoi provare budget e flusso di cassa subito senza configurare chiavi."
+          title="Esplora l’app ospitata, oppure ospita l’intero stack con Docker."
+          subtitle="Entrambi eseguono lo stesso codice con licenza MIT. L’app ospitata tiene spente le integrazioni esterne così puoi usare budget e flusso di cassa subito senza configurare chiavi."
         />
 
         <div className="mka-deploy-grid">
           <article className="mka-deploy-card">
             <div className="mka-deploy-head">
               <div>
-                <h3>Demo ospitata</h3>
+                <h3>App ospitata</h3>
                 <p className="mka-deploy-sub">Pronta su trytracky.app — nessun server da configurare</p>
               </div>
               <Chip tone="marigold">€0 · Senza carta</Chip>
@@ -516,8 +516,8 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
               <li>Piano zero-based, target, Assegnazione automatica e bucket carte</li>
               <li>Dashboard Disponibile dopo le spese, Flusso di cassa e promemoria in-app</li>
               <li>Report (Sankey, categorie, trend, export CSV), Obiettivi ed export JSON</li>
-              <li className="is-muted">Sincronizzazione bancaria PSD2 disattivata sulla demo ospitata</li>
-              <li className="is-muted">Analyst AI disattivato sulla demo ospitata</li>
+              <li className="is-muted">Sincronizzazione bancaria PSD2 disattivata sull’app ospitata</li>
+              <li className="is-muted">Analyst AI disattivato sull’app ospitata</li>
             </ul>
 
             <div className="mka-deploy-cta">
@@ -535,7 +535,7 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
             </div>
 
             <ul className="mka-check-list">
-              <li>Tutto ciò che è nella demo su un volume SQLite Convex locale</li>
+              <li>Tutto ciò che è nell’app ospitata su un volume SQLite Convex locale</li>
               <li>Sync bancario PSD2 opzionale con la tua app e chiavi Enable Banking</li>
               <li>Analyst AI, report email Resend e bot Telegram opzionali</li>
               <li>Analytics di prodotto e beacon disattivati a tempo di build</li>
@@ -605,14 +605,14 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
         <SectionHead
           kicker="Prezzi"
           title="€0 oggi — senza carta, senza timer di prova, senza checkout."
-          subtitle="Tracky è gratuito nella demo ospitata e con licenza MIT in self-hosting. Nel codice esiste uno spazio riservato per un piano Pro, ma la fatturazione non è attiva e nulla è in vendita."
+          subtitle="Tracky è gratuito nell’app ospitata e con licenza MIT in self-hosting. Nel codice esiste uno spazio riservato per un piano Pro, ma la fatturazione non è attiva e nulla è in vendita."
         />
 
         <PricingCards
           free={{
             tag: 'Gratis — Disponibile oggi',
             figure: '€0',
-            description: 'Tutto il ciclo di budget principale nella demo ospitata o sul tuo server self-hosted MIT.',
+            description: 'Tutto il ciclo di budget principale nell’app ospitata o sul tuo server self-hosted MIT.',
             bullets: [
               'Piano zero-based, target, Assegnazione automatica e bucket carte',
               'Dashboard Disponibile dopo le spese, Flusso di cassa e promemoria in-app',
@@ -648,7 +648,7 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
         id="faq"
         kicker="Domande frequenti"
         title="Risposte dirette prima di aprire un account."
-        subtitle="Ogni risposta riflette il codice e la documentazione rilasciati in v0.1.0 — incluso ciò che resta spento sulla demo ospitata."
+        subtitle="Ogni risposta riflette il codice e la documentazione rilasciati in v0.1.0 — incluso ciò che resta spento sull’app ospitata."
         moreLink={{ href: '/it/domande-frequenti', label: 'Leggi tutte le FAQ →' }}
         items={homeItFaq}
       />

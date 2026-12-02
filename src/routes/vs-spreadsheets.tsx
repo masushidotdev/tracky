@@ -160,7 +160,7 @@ export const Route = createFileRoute('/vs-spreadsheets')({
     buildMarketingHead({
       title: 'Tracky vs. spreadsheets — Keep the CSV, drop the formula upkeep',
       description:
-        'Compare spreadsheets and Tracky: observed dated balances, browser-side CSV import with deduplication, zero-based Plan rules, and Cash Flow. Free €0 demo.',
+        'Compare spreadsheets and Tracky: observed dated balances, browser-side CSV import with deduplication, zero-based Plan rules, and Cash Flow. Free €0 hosted app.',
       locale: 'en',
       path: '/vs-spreadsheets',
       ogImage: ogImageFor('vs-spreadsheets'),
@@ -197,7 +197,7 @@ export function VsSpreadsheetsEnView({ auth }: { auth: MarketingAuth }) {
               <Chip tone="sage">Browser-parsed CSV</Chip>
               <Chip tone="cobalt">Observed dated balances</Chip>
               <Chip>Separate currencies</Chip>
-              <Chip tone="marigold">€0 hosted demo</Chip>
+              <Chip tone="marigold">€0 hosted app</Chip>
             </ChipRow>
 
             <h1 className="mka-hero-headline">
@@ -246,7 +246,7 @@ export function VsSpreadsheetsEnView({ auth }: { auth: MarketingAuth }) {
 
         <ProofTabs
           ariaLabel="Tracky CSV import workflow screenshots"
-          metaNote="Hosted demo · Local browser parser"
+          metaNote="Hosted app · Local browser parser"
           tabs={proofTabs}
         />
       </Section>
@@ -332,7 +332,7 @@ export function VsSpreadsheetsEnView({ auth }: { auth: MarketingAuth }) {
       {/* 7. FINAL CTA */}
       <FinalCta
         headline="Keep the CSV. Drop the manual formula upkeep."
-        meta="Browser-side CSV import · Aggregated CSV & JSON export · €0 hosted demo"
+        meta="Browser-side CSV import · Aggregated CSV & JSON export · €0 hosted app"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
           <a className="mka-btn-outline-light" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
