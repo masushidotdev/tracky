@@ -305,6 +305,9 @@ export function HomeItView({ auth }: { auth: MarketingAuth }) {
 
             <div className="mka-hero-actions">
               <AuthCta auth={auth} locale="it" ctaLocation="landing" variant="primary-lg" />
+              <a className="mka-btn-secondary" href="/it/demo">
+                Prova la demo →
+              </a>
               <a className="mka-btn-secondary" href="/it/blog/self-hosting-tracky-docker">
                 Self-host con Docker →
               </a>

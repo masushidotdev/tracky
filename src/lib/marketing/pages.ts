@@ -20,6 +20,7 @@ export const SITE_ORIGIN = 'https://www.trytracky.app';
 
 export const marketingPages: Array<MarketingPage> = [
   { key: 'home', en: '/', it: '/it/', priority: 1.0, changefreq: 'weekly' },
+  { key: 'demo', en: '/demo', it: '/it/demo', priority: 0.9, changefreq: 'monthly' },
   { key: 'pricing', en: '/pricing', it: '/it/prezzi', priority: 0.9, changefreq: 'monthly' },
   { key: 'faq', en: '/faq', it: '/it/domande-frequenti', priority: 0.8, changefreq: 'monthly' },
   {

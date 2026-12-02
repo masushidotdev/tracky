@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 20 pages (40 URLs)', () => {
-    expect(marketingPages).toHaveLength(20);
+  test('inventory covers 21 pages (42 URLs)', () => {
+    expect(marketingPages).toHaveLength(21);
   });
 });
 
@@ -281,6 +281,38 @@ describe('buildMarketingHead', () => {
       rel: 'alternate',
       hrefLang: 'x-default',
       href: 'https://www.trytracky.app/blog/tracky-vs-actual-budget',
+    });
+  });
+
+  test('public demo routes resolve bilingual hreflang pair', () => {
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/demo',
+      ogImage: ogImageFor('demo'),
+    });
+    expect(enHead.links).toContainEqual({ rel: 'canonical', href: 'https://www.trytracky.app/demo' });
+    expect(enHead.links).toContainEqual({ rel: 'alternate', hrefLang: 'en', href: 'https://www.trytracky.app/demo' });
+    expect(enHead.links).toContainEqual({ rel: 'alternate', hrefLang: 'it', href: 'https://www.trytracky.app/it/demo' });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/demo',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/demo',
+      ogImage: ogImageFor('demo'),
+    });
+    expect(itHead.links).toContainEqual({ rel: 'canonical', href: 'https://www.trytracky.app/it/demo' });
+    expect(itHead.links).toContainEqual({ rel: 'alternate', hrefLang: 'en', href: 'https://www.trytracky.app/demo' });
+    expect(itHead.links).toContainEqual({ rel: 'alternate', hrefLang: 'it', href: 'https://www.trytracky.app/it/demo' });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/demo',
     });
   });
 

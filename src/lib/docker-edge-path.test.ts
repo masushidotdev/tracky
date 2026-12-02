@@ -6,6 +6,8 @@ describe('isBlockedEdgePath', () => {
     expect(isBlockedEdgePath('/')).toBe(false);
     expect(isBlockedEdgePath('/app')).toBe(false);
     expect(isBlockedEdgePath('/pricing')).toBe(false);
+    expect(isBlockedEdgePath('/demo')).toBe(false);
+    expect(isBlockedEdgePath('/it/demo')).toBe(false);
     expect(isBlockedEdgePath('/sitemap.xml')).toBe(false);
     expect(isBlockedEdgePath('/blog/tracky-v0-1-0')).toBe(false);
     expect(isBlockedEdgePath('/blog/self-hosting-tracky-docker')).toBe(false);

@@ -1757,6 +1757,67 @@
   font-size: 0.82rem;
 }
 
+/* Public read-only demo banner & stage */
+.mka-demo-banner {
+  background: var(--mka-marigold-tint);
+  border-bottom: 2px solid var(--mka-marigold);
+  padding-block: 0.9rem;
+}
+
+.mka-demo-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.mka-demo-banner-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  color: var(--mka-navy);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mka-demo-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mka-demo-container {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: var(--mka-gutter);
+}
+
+.mka-demo-stage {
+  padding-block: 1.75rem 3.25rem;
+}
+
+.mka-demo-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-block: 1.75rem 0.5rem;
+}
+
+.mka-demo-header .mka-hero-headline {
+  font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+  margin: 0;
+}
+
+.mka-demo-header .mka-hero-dek {
+  margin: 0;
+  max-width: 68ch;
+}
+
 /* Responsive breakpoints */
 @media (max-width: 1160px) {
   .mka-header-inner {
