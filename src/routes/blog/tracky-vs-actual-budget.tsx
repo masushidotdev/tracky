@@ -15,6 +15,7 @@ import {
 import {
   B1ArticleEntry,
   B1ArticleFaqList,
+  B1Figure,
   RelatedLinksSection,
 } from '@/components/marketing/atelier/b1-components';
 import { loadMarketingAuth } from '@/lib/marketing/auth';
@@ -29,8 +30,10 @@ import {
 } from '@/lib/marketing/seo';
 
 const PUBLISH_DATE = '2026-12-01';
+const MODIFIED_DATE = '2026-12-02';
 const ARTICLE_PATH = '/blog/tracky-vs-actual-budget';
 const ARTICLE_TITLE = 'Tracky vs Actual Budget: which should you choose?';
+const BLOG_IMAGE_BASE = `${SITE_ORIGIN}/blog/tracky-vs-actual-budget`;
 
 const VS_ACTUAL_URL = `${SITE_ORIGIN}/vs-actual-budget`;
 const DOCKER_GUIDE_URL = `${SITE_ORIGIN}/blog/self-hosting-tracky-docker`;
@@ -79,7 +82,7 @@ export const Route = createFileRoute('/blog/tracky-vs-actual-budget')({
           url,
           image,
           datePublished: PUBLISH_DATE,
-          dateModified: PUBLISH_DATE,
+          dateModified: MODIFIED_DATE,
           inLanguage: 'en',
         }),
         faqJsonLd(trackyVsActualBudgetArticleEnFaq.map((entry) => ({ question: entry.q, answer: entry.a }))),
@@ -144,6 +147,18 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                 </a>
               </aside>
             </div>
+
+            <B1Figure
+              src={`${BLOG_IMAGE_BASE}/cover.jpg`}
+              webpSrc={`${BLOG_IMAGE_BASE}/cover.webp`}
+              alt="Paper-craft illustration contrasting a retro desktop computer surrounded by folded envelopes on the left with a web browser showing a calendar and wavy cash-flow ribbon on the right, separated by VS."
+              caption="Local-first desktop envelope budgeting versus a web-based dated cash-flow calendar."
+              width={1200}
+              height={675}
+              loading="eager"
+              fetchPriority="high"
+              style={{ marginTop: '2rem' }}
+            />
           </div>
         </header>
 
@@ -228,6 +243,15 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                 <em>Safe to spend</em> and the <em>first negative date</em> are shown as estimates derived from recorded
                 items. For exports, Tracky provides per-currency CSV reports and JSON backup.
               </p>
+              <B1Figure
+                src={`${BLOG_IMAGE_BASE}/cash-flow-calendar.jpg`}
+                webpSrc={`${BLOG_IMAGE_BASE}/cash-flow-calendar.webp`}
+                alt="Paper-craft illustration of a calendar grid where a hand places an envelope next to a navy payday cell with a euro coin, while a paper balance line rises on payday and slopes down with spending toward a flag."
+                caption="Illustration of how dated paydays and upcoming commitments shape a running balance across the month."
+                width={1200}
+                height={675}
+                loading="lazy"
+              />
               <p>
                 In practice, the split is straightforward: reports and schedules let you analyse patterns and track
                 recurring bills, while a dated cash-flow calendar answers a narrower question — whether the order of

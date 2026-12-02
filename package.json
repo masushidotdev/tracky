@@ -145,6 +145,7 @@
     "@convex-dev/eslint-plugin": {
       "minimatch": "^11.0.1"
     },
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "ws": "8.23.1"
   }
 }

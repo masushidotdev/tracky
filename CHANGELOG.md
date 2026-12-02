@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - English and Italian Tracky vs. Actual Budget comparison pages.
+- English and Italian Tracky vs Actual Budget blog articles (`/blog/tracky-vs-actual-budget` and `/it/blog/tracky-vs-actual-budget`). ([#82](https://github.com/masushidotdev/tracky/pull/82))
+- Paper-craft hero cover and Cash Flow calendar figures (WebP + JPEG) on the EN/IT Tracky vs Actual Budget blog articles, along with a photographic 1200×630 JPEG OG/Twitter image. ([#90](https://github.com/masushidotdev/tracky/pull/90))
+
+### Fixed
+
+- Pinned `ws@8.23.1` via npm `overrides` to address GHSA-37g9-w4hg-h9qr (memory exhaustion DoS via unbounded automatic pong responses) without downgrading Convex.
+
 
 ## [0.2.0] - 2026-11-27
 
