@@ -15,6 +15,7 @@ import {
 import {
   B1ArticleEntry,
   B1ArticleFaqList,
+  B1Figure,
   RelatedLinksSection,
 } from '@/components/marketing/atelier/b1-components';
 import { loadMarketingAuth } from '@/lib/marketing/auth';
@@ -29,8 +30,10 @@ import {
 } from '@/lib/marketing/seo';
 
 const PUBLISH_DATE = '2026-12-01';
+const MODIFIED_DATE = '2026-12-02';
 const ARTICLE_PATH = '/it/blog/tracky-vs-actual-budget';
 const ARTICLE_TITLE = 'Tracky vs Actual Budget: quale scegliere?';
+const BLOG_IMAGE_BASE = `${SITE_ORIGIN}/blog/tracky-vs-actual-budget`;
 
 const VS_ACTUAL_URL = `${SITE_ORIGIN}/it/vs-actual-budget`;
 const DOCKER_GUIDE_URL = `${SITE_ORIGIN}/it/blog/self-hosting-tracky-docker`;
@@ -79,7 +82,7 @@ export const Route = createFileRoute('/it/blog/tracky-vs-actual-budget')({
           url,
           image,
           datePublished: PUBLISH_DATE,
-          dateModified: PUBLISH_DATE,
+          dateModified: MODIFIED_DATE,
           inLanguage: 'it',
         }),
         faqJsonLd(trackyVsActualBudgetArticleItFaq.map((entry) => ({ question: entry.q, answer: entry.a }))),
@@ -144,6 +147,18 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                 </a>
               </aside>
             </div>
+
+            <B1Figure
+              src={`${BLOG_IMAGE_BASE}/cover.jpg`}
+              webpSrc={`${BLOG_IMAGE_BASE}/cover.webp`}
+              alt="Illustrazione in carta ritagliata che mette a confronto, separati da VS, un computer desktop rétro circondato da buste di carta a sinistra e un browser web con un calendario e un nastro ondulato a destra."
+              caption="Budget a buste local-first su desktop a confronto con un calendario web datato del Flusso di cassa."
+              width={1200}
+              height={675}
+              loading="eager"
+              fetchPriority="high"
+              style={{ marginTop: '2rem' }}
+            />
           </div>
         </header>
 
@@ -231,6 +246,15 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                 <em>prima data negativa</em> sono stime calcolate sulle voci registrate. Per l’esportazione, Tracky
                 offre report CSV per valuta e backup JSON.
               </p>
+              <B1Figure
+                src={`${BLOG_IMAGE_BASE}/cash-flow-calendar.jpg`}
+                webpSrc={`${BLOG_IMAGE_BASE}/cash-flow-calendar.webp`}
+                alt="Illustrazione in carta ritagliata di un calendario su cui una mano posa una busta accanto a una casella blu payday con una moneta euro (€), mentre una linea di saldo in carta sale al giorno di paga e scende con le spese verso una bandierina."
+                caption="Illustrazione di come stipendi datati e uscite in arrivo modellano l’andamento del saldo nel corso del mese."
+                width={1200}
+                height={675}
+                loading="lazy"
+              />
               <p>
                 In pratica la differenza è netta: report e scadenze ti aiutano ad analizzare l’andamento nel tempo,
                 mentre un calendario datato risponde a una domanda immediata — se l’ordine delle uscite prima del

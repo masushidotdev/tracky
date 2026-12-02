@@ -81,23 +81,42 @@ export function B1CodeBlock({ children }: { children: string }) {
 
 export function B1Figure({
   src,
+  webpSrc,
   alt,
   caption,
   width,
   height,
+  loading = 'lazy',
+  fetchPriority,
+  style,
 }: {
   src: string;
+  webpSrc?: string;
   alt: string;
-  caption: string;
+  caption?: string;
   width: number;
   height: number;
+  loading?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'low' | 'auto';
+  style?: React.CSSProperties;
 }) {
+  const image = (
+    <img src={src} alt={alt} width={width} height={height} loading={loading} fetchPriority={fetchPriority} />
+  );
+
   return (
-    <figure className="mka-b1-figure">
+    <figure className="mka-b1-figure" style={style}>
       <div className="mka-b1-figure-frame">
-        <img src={src} alt={alt} width={width} height={height} loading="lazy" />
+        {webpSrc ? (
+          <picture>
+            <source srcSet={webpSrc} type="image/webp" />
+            {image}
+          </picture>
+        ) : (
+          image
+        )}
       </div>
-      <figcaption>{caption}</figcaption>
+      {caption ? <figcaption>{caption}</figcaption> : null}
     </figure>
   );
 }
