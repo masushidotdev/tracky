@@ -28,9 +28,10 @@ describe('Tracky vs Actual Budget blog article markup', () => {
       Component: TrackyVsActualBudgetEnView,
       Route: TrackyVsActualBudgetEnRoute,
       expectedDateLabel: '1 Dec 2026',
-      expectedVerificationDate: '1 December 2026',
+      expectedVerificationDate: '3 December 2026',
       expectedVsActualHref: 'https://www.trytracky.app/vs-actual-budget',
       expectedDockerHref: 'https://www.trytracky.app/blog/self-hosting-tracky-docker',
+      expectedYnabRelatedHref: '/blog/tracky-vs-ynab',
       expectedHeroAltSubstring: 'retro desktop computer',
       expectedHeroCaptionSubstring: 'Local-first desktop envelope budgeting',
       expectedBodyAltSubstring: 'payday cell with a euro coin',
@@ -41,9 +42,10 @@ describe('Tracky vs Actual Budget blog article markup', () => {
       Component: TrackyVsActualBudgetItView,
       Route: TrackyVsActualBudgetItRoute,
       expectedDateLabel: '1 dic 2026',
-      expectedVerificationDate: '1 dicembre 2026',
+      expectedVerificationDate: '3 dicembre 2026',
       expectedVsActualHref: 'https://www.trytracky.app/it/vs-actual-budget',
       expectedDockerHref: 'https://www.trytracky.app/it/blog/self-hosting-tracky-docker',
+      expectedYnabRelatedHref: '/it/blog/tracky-vs-ynab',
       expectedHeroAltSubstring: 'computer desktop rétro',
       expectedHeroCaptionSubstring: 'Budget a buste local-first su desktop',
       expectedBodyAltSubstring: 'casella blu payday con una moneta euro',
@@ -58,6 +60,7 @@ describe('Tracky vs Actual Budget blog article markup', () => {
       expectedVerificationDate,
       expectedVsActualHref,
       expectedDockerHref,
+      expectedYnabRelatedHref,
       expectedHeroAltSubstring,
       expectedHeroCaptionSubstring,
       expectedBodyAltSubstring,
@@ -124,6 +127,7 @@ describe('Tracky vs Actual Budget blog article markup', () => {
       // Required absolute links inside <article>
       expect(articleHtml).toContain(`href="${expectedVsActualHref}"`);
       expect(articleHtml).toContain(`href="${expectedDockerHref}"`);
+      expect(articleHtml).toContain('href="https://actualbudget.org/docs/releases/"');
 
       // Visible text includes the sources verification date
       const visibleText = extractVisibleText(articleHtml);
@@ -134,6 +138,7 @@ describe('Tracky vs Actual Budget blog article markup', () => {
       expect(html).toContain('mka-poster-cta');
       expect(articleHtml).not.toContain('mka-b1-related');
       expect(html).toContain('mka-b1-related');
+      expect(html).toContain(`href="${expectedYnabRelatedHref}"`);
 
       // Route head uses the 1200x630 JPEG OG/Twitter image and updated JSON-LD dateModified.
       const head = Route.options.head!({} as never) as {
@@ -149,7 +154,7 @@ describe('Tracky vs Actual Budget blog article markup', () => {
       expect(blogLd).toMatchObject({
         image: expectedOgImage,
         datePublished: '2026-12-01',
-        dateModified: '2026-12-02',
+        dateModified: '2026-12-03',
       });
     },
   );

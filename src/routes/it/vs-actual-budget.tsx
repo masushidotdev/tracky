@@ -166,7 +166,8 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
             <h3>Budget in locale con l’app desktop</h3>
             <p>
               Actual Budget offre un sistema di budget a buste consolidato. Con l’app desktop puoi gestire il budget,
-              importare file, consultare i report e organizzare le scadenze anche offline. Il server aggiunge funzioni
+              importare file, consultare i report e organizzare le scadenze anche offline. Dalla versione 26.12.0 puoi
+              inoltre pianificare il budget fino a 5 anni in avanti. Il server aggiunge funzioni
               come la sincronizzazione tra dispositivi e quella bancaria. La crittografia end-to-end è facoltativa e
               protegge i dati di budget. Le credenziali della sincronizzazione bancaria restano sul server e sono
               escluse da questa protezione.
@@ -176,17 +177,21 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
             <h3>Più formati e strumenti di migrazione</h3>
             <p>
               Oltre al CSV, Actual Budget importa file QIF, OFX, QFX e CAMT.053. Offre anche strumenti ufficiali per
-              importare da YNAB4 e nYNAB, un’API pubblica, la possibilità di annullare e ripristinare le modifiche e
-              report personalizzabili. Tracky documenta l’importazione dei movimenti da CSV.
+              importare da YNAB4 e nYNAB, un’API pubblica (con chiavi API per singolo budget creabili e revocabili dalle
+              impostazioni di sicurezza dalla 26.12.0), la possibilità di annullare e ripristinare le modifiche e
+              report personalizzabili. La versione 26.12.0 aggiunge inoltre opzioni sperimentali per confrontare fino a
+              quattro linee di previsione del saldo e inserire prelievi una tantum nel report Monte Carlo. Tracky
+              documenta l’importazione dei movimenti da CSV.
             </p>
           </article>
           <article className="mka-editorial-card">
             <h3>Collegamenti bancari in più aree geografiche</h3>
             <p>
               Actual Budget documenta Enable Banking in Europa, SimpleFIN Bridge in Nord America, Akahu in Nuova Zelanda
-              e Pluggy.ai in Brasile. Per l’Europa indica anche GoCardless BankAccountData, che ha chiuso le
-              registrazioni. Per la sincronizzazione servono actual-server e le proprie credenziali del provider. Tracky
-              documenta solo Enable Banking.
+              e Pluggy.ai in Brasile. Dalla versione 26.12.0 Enable Banking e Akahu sono disponibili per tutti senza
+              dover attivare una funzione sperimentale. Per l’Europa indica anche GoCardless BankAccountData, che ha
+              chiuso le registrazioni. Per la sincronizzazione servono actual-server e le proprie credenziali del
+              provider. Tracky documenta solo Enable Banking.
             </p>
           </article>
         </div>
@@ -256,7 +261,7 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
       />
 
       <Section id="sources" tone="parchment">
-        <SectionHead kicker="Documentazione" title="Fonti" subtitle="Verifica del 30 novembre 2026" />
+        <SectionHead kicker="Documentazione" title="Fonti" subtitle="Verifica del 3 dicembre 2026" />
         <div className="mka-editorial-grid">
           <article className="mka-editorial-card">
             <h3>Actual Budget</h3>
@@ -306,6 +311,11 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                   Annullare e ripristinare le modifiche
                 </a>
               </li>
+              <li>
+                <a className="mka-text-link" href="https://actualbudget.org/docs/releases/">
+                  Note di rilascio (26.12.0)
+                </a>
+              </li>
             </ul>
           </article>
           <article className="mka-editorial-card">
@@ -345,6 +355,13 @@ export function VsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
             title: 'Tracky vs Actual Budget: quale scegliere?',
             description: 'Una guida pratica all’uso quotidiano per capire quale dei due strumenti fa al caso tuo.',
             href: '/it/blog/tracky-vs-actual-budget',
+            ctaLabel: "Leggi l'articolo →",
+          },
+          {
+            kicker: 'Articolo',
+            title: 'Tracky vs YNAB: quale scegliere?',
+            description: 'Confronto su budget a base zero, spese annuali, flusso di cassa, banche, prezzi e possesso dei dati.',
+            href: '/it/blog/tracky-vs-ynab',
             ctaLabel: "Leggi l'articolo →",
           },
           {

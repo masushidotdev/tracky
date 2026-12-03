@@ -30,7 +30,7 @@ import {
 } from '@/lib/marketing/seo';
 
 const PUBLISH_DATE = '2026-12-01';
-const MODIFIED_DATE = '2026-12-02';
+const MODIFIED_DATE = '2026-12-03';
 const ARTICLE_PATH = '/it/blog/tracky-vs-actual-budget';
 const ARTICLE_TITLE = 'Tracky vs Actual Budget: quale scegliere?';
 const BLOG_IMAGE_BASE = `${SITE_ORIGIN}/blog/tracky-vs-actual-budget`;
@@ -180,7 +180,7 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
             <p>
               Una premessa trasparente: sono il maintainer di Tracky. Tutti i fatti su Actual Budget in questo articolo
               provengono dalla sua documentazione ufficiale e dal repository MIT, verificati il{' '}
-              <strong>1 dicembre 2026</strong>. Ci sono diversi ambiti in cui Actual Budget è oggi più maturo e
+              <strong>3 dicembre 2026</strong>. Ci sono diversi ambiti in cui Actual Budget è oggi più maturo e
               completo: li elenchiamo con chiarezza, senza aggirarli.
             </p>
           </div>
@@ -199,7 +199,8 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
               <p>
                 <strong>Actual Budget</strong> segue il budget a buste classico. Puoi assegnare solo denaro che hai già
                 a disposizione: ogni mese porti a zero l’importo <em>To budget</em> distribuendolo nelle categorie, e i
-                fondi non spesi si riportano al mese successivo.
+                fondi non spesi si riportano al mese successivo. Dalla versione 26.12.0 puoi pianificare il budget fino
+                a 5 anni in avanti.
               </p>
               <p>
                 <strong>Tracky</strong> usa un Piano a base zero alimentato da saldi osservati a una data precisa, fino
@@ -236,7 +237,9 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
               <p>
                 <strong>Actual Budget</strong> combina scadenze programmate (schedules), report su flusso di cassa e
                 patrimonio netto e un motore per creare report personalizzati. Se vuoi costruire grafici e tabelle su
-                misura per categoria, beneficiario o conto, il suo sistema di reportistica è molto più flessibile.
+                misura per categoria, beneficiario o conto, il suo sistema di reportistica è molto più flessibile. La
+                versione 26.12.0 introduce inoltre opzioni sperimentali per confrontare fino a quattro linee di
+                previsione del saldo e inserire prelievi una tantum nel report Monte Carlo.
               </p>
               <p>
                 <strong>Tracky</strong> mette gli impegni datati nel{' '}
@@ -300,8 +303,9 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
               <p>
                 <strong>Actual Budget</strong> copre più provider e aree geografiche: Enable Banking (banche europee),
                 SimpleFIN Bridge (Nord America), Akahu (Nuova Zelanda), Pluggy.ai (Brasile) e GoCardless BankAccountData
-                (banche europee, non più aperto a nuovi account). La sincronizzazione richiede <code>actual-server</code>{' '}
-                e le tue credenziali del provider.
+                (banche europee, non più aperto a nuovi account). Dalla versione 26.12.0 Enable Banking e Akahu sono
+                disponibili per tutti senza dover attivare alcuna funzione sperimentale. La sincronizzazione richiede{' '}
+                <code>actual-server</code> e le tue credenziali del provider.
               </p>
               <p>
                 Actual Budget chiarisce anche un confine importante di sicurezza: la crittografia end-to-end facoltativa
@@ -350,7 +354,8 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                 </li>
                 <li>
                   <strong>API pubblica, annulla/ripristina e report personalizzati:</strong> accesso programmatico
-                  documentato, undo/redo e motore per report su misura.
+                  documentato (con chiavi API per singolo budget creabili e revocabili dalle impostazioni di sicurezza
+                  dalla 26.12.0), undo/redo e motore per report su misura.
                 </li>
               </ul>
               <p>Oggi Tracky non copre questi aspetti.</p>
@@ -424,7 +429,7 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
 
         {/* J. SOURCES */}
         <Section id="sources" tone="parchment">
-          <SectionHead kicker="Documentazione" title="Fonti" subtitle="Verifica del 1 dicembre 2026" />
+          <SectionHead kicker="Documentazione" title="Fonti" subtitle="Verifica del 3 dicembre 2026" />
 
           <div className="mka-b1-article-stack">
             <B1ArticleEntry num="A" title="Documentazione ufficiale di Actual Budget">
@@ -482,6 +487,11 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
                     Annulla e ripristina (undo/redo) ↗
                   </a>
                 </li>
+                <li>
+                  <a href="https://actualbudget.org/docs/releases/" target="_blank" rel="noopener noreferrer">
+                    Note di rilascio (inclusa la 26.12.0) ↗
+                  </a>
+                </li>
               </ul>
             </B1ArticleEntry>
 
@@ -519,6 +529,13 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
             description: 'Sintesi affiancata su budget, importazioni, collegamento bancario e hosting.',
             href: '/it/vs-actual-budget',
             ctaLabel: 'Vedi il confronto →',
+          },
+          {
+            kicker: 'Articolo',
+            title: 'Tracky vs YNAB: quale scegliere?',
+            description: 'Confronto su budget a base zero, spese annuali, flusso di cassa, banche, prezzi e possesso dei dati.',
+            href: '/it/blog/tracky-vs-ynab',
+            ctaLabel: "Leggi l'articolo →",
           },
           {
             kicker: 'Guida',
