@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - English and Italian Tracky vs Actual Budget blog articles (`/blog/tracky-vs-actual-budget` and `/it/blog/tracky-vs-actual-budget`). ([#82](https://github.com/masushidotdev/tracky/pull/82))
 - Paper-craft hero cover and Cash Flow calendar figures (WebP + JPEG) on the EN/IT Tracky vs Actual Budget blog articles, along with a photographic 1200×630 JPEG OG/Twitter image. ([#90](https://github.com/masushidotdev/tracky/pull/90))
 - English and Italian Tracky vs YNAB blog articles (`/blog/tracky-vs-ynab` and `/it/blog/tracky-vs-ynab`). ([#94](https://github.com/masushidotdev/tracky/pull/94))
-- Paper-craft hero cover and zero-based assignment figures (WebP + JPEG) on the EN/IT Tracky vs YNAB blog articles, along with a photographic 1200×630 JPEG OG/Twitter image.
+- Paper-craft hero cover and zero-based assignment figures (WebP + JPEG) on the EN/IT Tracky vs YNAB blog articles, along with a photographic 1200×630 JPEG OG/Twitter image. ([#95](https://github.com/masushidotdev/tracky/pull/95))
 
 ### Changed
 
