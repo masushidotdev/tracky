@@ -5,6 +5,8 @@ import {
   ANALYTICS_CONSENT_EVENT,
   PENDING_ONBOARDING_EVENTS_KEY,
   analyticsEvents,
+  buildDemoCtaClickedProps,
+  buildDemoViewedProps,
   buildFirstBankAccountConnectedProps,
   buildFirstCsvImportCompletedProps,
   buildFirstPlanCreatedProps,
@@ -307,6 +309,8 @@ describe('deferred onboarding milestone queue', () => {
     analyticsEvents.loginCompleted,
     analyticsEvents.signupCompleted,
     analyticsEvents.dashboardViewed,
+    analyticsEvents.demoViewed,
+    analyticsEvents.demoCtaClicked,
   ] as const)('shouldDeferOnboardingEvent is false for non-first event %s', (event) => {
     expect(
       shouldDeferOnboardingEvent({
@@ -470,5 +474,75 @@ describe('deferred onboarding milestone queue', () => {
     expect(raw).not.toContain('bank');
     expect(raw).not.toContain('account');
     expect(raw).not.toContain('csv_import');
+  });
+});
+
+describe('public demo analytics events and prop builders', () => {
+  test('defines snake_case demo event names', () => {
+    expect(analyticsEvents.demoViewed).toBe('demo_viewed');
+    expect(analyticsEvents.demoCtaClicked).toBe('demo_cta_clicked');
+  });
+
+  test.each(['en', 'it'] as const)('buildDemoViewedProps returns only allowlisted locale=%s', (locale) => {
+    const props = buildDemoViewedProps(locale);
+    expect(props).toEqual({ locale });
+    expect(Object.keys(props)).toEqual(['locale']);
+    for (const key of FORBIDDEN_PII_KEYS) {
+      expect(props).not.toHaveProperty(key);
+    }
+  });
+
+  test('buildDemoViewedProps rejects invalid locales', () => {
+    for (const bad of ['fr', '', 'en-US', 'https://trytracky.app/demo', null, undefined, 123]) {
+      expect(() => buildDemoViewedProps(bad as never)).toThrow(RangeError);
+    }
+  });
+
+  test('buildDemoCtaClickedProps returns only allowlisted enum props for every valid combination', () => {
+    const locales = ['en', 'it'] as const;
+    const ctas = ['signup', 'open_app', 'home', 'docker'] as const;
+    const placements = ['banner', 'final'] as const;
+
+    for (const locale of locales) {
+      for (const cta of ctas) {
+        for (const placement of placements) {
+          const props = buildDemoCtaClickedProps({ locale, cta, placement });
+          expect(props).toEqual({ locale, cta, placement });
+          expect(Object.keys(props).sort()).toEqual(['cta', 'locale', 'placement']);
+          for (const key of FORBIDDEN_PII_KEYS) {
+            expect(props).not.toHaveProperty(key);
+          }
+        }
+      }
+    }
+  });
+
+  test('buildDemoCtaClickedProps strips extra or PII keys beyond the allowlist', () => {
+    const props = buildDemoCtaClickedProps({
+      locale: 'en',
+      cta: 'signup',
+      placement: 'banner',
+      email: 'alice@example.com',
+      url: 'https://trytracky.app/demo?token=secret',
+      label: 'Create your free account',
+    } as never);
+    expect(props).toEqual({ locale: 'en', cta: 'signup', placement: 'banner' });
+    expect(Object.keys(props).sort()).toEqual(['cta', 'locale', 'placement']);
+  });
+
+  test('buildDemoCtaClickedProps rejects unknown locale, cta, or placement values', () => {
+    expect(() =>
+      buildDemoCtaClickedProps({ locale: 'de' as never, cta: 'signup', placement: 'banner' }),
+    ).toThrow(RangeError);
+    expect(() =>
+      buildDemoCtaClickedProps({ locale: 'en', cta: 'unknown' as never, placement: 'banner' }),
+    ).toThrow(RangeError);
+    expect(() =>
+      buildDemoCtaClickedProps({ locale: 'en', cta: 'signup', placement: 'footer-free' as never }),
+    ).toThrow(RangeError);
+    expect(() =>
+      buildDemoCtaClickedProps({ locale: 'en', cta: 'signup', placement: 'header' as never }),
+    ).toThrow(RangeError);
+    expect(() => buildDemoCtaClickedProps(null as never)).toThrow(RangeError);
   });
 });
