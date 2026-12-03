@@ -15,6 +15,7 @@ import {
 import {
   B1ArticleEntry,
   B1ArticleFaqList,
+  B1Figure,
   RelatedLinksSection,
 } from '@/components/marketing/atelier/b1-components';
 import { loadMarketingAuth } from '@/lib/marketing/auth';
@@ -32,6 +33,7 @@ const PUBLISH_DATE = '2026-12-03';
 const MODIFIED_DATE = '2026-12-03';
 const ARTICLE_PATH = '/blog/tracky-vs-ynab';
 const ARTICLE_TITLE = 'Tracky vs YNAB: which should you choose?';
+const BLOG_IMAGE_BASE = `${SITE_ORIGIN}/blog/tracky-vs-ynab`;
 
 const DEMO_URL = `${SITE_ORIGIN}/demo`;
 const PRICING_URL = `${SITE_ORIGIN}/pricing`;
@@ -151,6 +153,18 @@ export function TrackyVsYnabEnView({ auth }: { auth: MarketingAuth }) {
                 </a>
               </aside>
             </div>
+
+            <B1Figure
+              src={`${BLOG_IMAGE_BASE}/cover.jpg`}
+              webpSrc={`${BLOG_IMAGE_BASE}/cover.webp`}
+              alt="Paper-craft illustration contrasting folded paper envelopes and euro coins on the left with a web browser showing a calendar and wavy cash-flow ribbon on the right, separated by VS."
+              caption="Zero-based envelope budgeting versus a web-based dated cash-flow calendar."
+              width={1200}
+              height={675}
+              loading="eager"
+              fetchPriority="high"
+              style={{ marginTop: '2rem' }}
+            />
           </div>
         </header>
 
@@ -208,6 +222,15 @@ export function TrackyVsYnabEnView({ auth }: { auth: MarketingAuth }) {
                 , <em>Reset assigned</em>, and <em>Reset available</em> — and always shows a full preview of proposed
                 rows and the resulting <em>Ready to Assign</em> before you confirm.
               </p>
+              <B1Figure
+                src={`${BLOG_IMAGE_BASE}/assign-euros.jpg`}
+                webpSrc={`${BLOG_IMAGE_BASE}/assign-euros.webp`}
+                alt="Paper-craft illustration of a tray holding open category envelopes with icons and euro (€) coins, a hand placing a euro coin into an envelope, and an empty box beside the tray for unassigned money."
+                caption="Zero-based assignment: placing available euros into category envelopes until the unassigned box is empty."
+                width={1200}
+                height={675}
+                loading="lazy"
+              />
             </B1ArticleEntry>
 
             <B1ArticleEntry num="02" title="Non-monthly bills and true expenses">

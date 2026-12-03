@@ -286,8 +286,9 @@ describe('buildMarketingHead', () => {
 
   test('Tracky vs YNAB blog routes resolve bilingual hreflang pair and OG image', () => {
     const ogImage = ogImageFor('blog-tracky-vs-ynab');
-    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-tracky-vs-ynab.png');
-    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-ynab.png'))).toBe(true);
+    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-tracky-vs-ynab.jpg');
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-ynab.jpg'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-ynab.png'))).toBe(false);
 
     const enHead = buildMarketingHead({
       ...base,
@@ -383,7 +384,7 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-v0-1-0')).not.toContain('og-open-source.png');
     expect(ogImageFor('blog-self-hosting-docker')).toContain('og-blog-self-hosting-docker.png');
     expect(ogImageFor('blog-tracky-vs-actual-budget')).toContain('og-blog-tracky-vs-actual-budget.jpg');
-    expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.png');
+    expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.jpg');
     expect(ogImageFor('unknown-key')).toContain('og-default.png');
   });
 });

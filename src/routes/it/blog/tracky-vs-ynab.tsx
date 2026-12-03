@@ -15,6 +15,7 @@ import {
 import {
   B1ArticleEntry,
   B1ArticleFaqList,
+  B1Figure,
   RelatedLinksSection,
 } from '@/components/marketing/atelier/b1-components';
 import { loadMarketingAuth } from '@/lib/marketing/auth';
@@ -32,6 +33,7 @@ const PUBLISH_DATE = '2026-12-03';
 const MODIFIED_DATE = '2026-12-03';
 const ARTICLE_PATH = '/it/blog/tracky-vs-ynab';
 const ARTICLE_TITLE = 'Tracky vs YNAB: quale scegliere?';
+const BLOG_IMAGE_BASE = `${SITE_ORIGIN}/blog/tracky-vs-ynab`;
 
 const DEMO_URL = `${SITE_ORIGIN}/it/demo`;
 const PRICING_URL = `${SITE_ORIGIN}/it/prezzi`;
@@ -152,6 +154,18 @@ export function TrackyVsYnabItView({ auth }: { auth: MarketingAuth }) {
                 </a>
               </aside>
             </div>
+
+            <B1Figure
+              src={`${BLOG_IMAGE_BASE}/cover.jpg`}
+              webpSrc={`${BLOG_IMAGE_BASE}/cover.webp`}
+              alt="Illustrazione in carta ritagliata che mette a confronto, separati da VS, buste di carta ripiegate e monete euro (€) a sinistra e un browser web con un calendario e un nastro ondulato del flusso di cassa a destra."
+              caption="Budget a buste a base zero a confronto con un calendario web datato del Flusso di cassa."
+              width={1200}
+              height={675}
+              loading="eager"
+              fetchPriority="high"
+              style={{ marginTop: '2rem' }}
+            />
           </div>
         </header>
 
@@ -211,6 +225,15 @@ export function TrackyVsYnabItView({ auth }: { auth: MarketingAuth }) {
                 <em>Azzera assegnato</em> e <em>Azzera disponibile</em> — sempre con un’anteprima completa delle righe
                 proposte e del nuovo <em>Da assegnare</em> prima della conferma.
               </p>
+              <B1Figure
+                src={`${BLOG_IMAGE_BASE}/assign-euros.jpg`}
+                webpSrc={`${BLOG_IMAGE_BASE}/assign-euros.webp`}
+                alt="Illustrazione in carta ritagliata di un vassoio con buste di categoria aperte contrassegnate da icone e monete euro (€), una mano che inserisce una moneta euro in una busta e una scatola vuota accanto al vassoio per il denaro ancora da assegnare."
+                caption="Assegnazione a base zero: distribuire gli euro disponibili nelle buste di categoria finché la scatola del denaro da assegnare resta vuota."
+                width={1200}
+                height={675}
+                loading="lazy"
+              />
             </B1ArticleEntry>
 
             <B1ArticleEntry num="02" title="Spese non mensili e true expenses">
