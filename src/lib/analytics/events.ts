@@ -4,6 +4,8 @@ import posthog from 'posthog-js';
 // amounts, notes, account names, IBANs, emails, or chat text to properties.
 export const analyticsEvents = {
   landingViewed: 'landing_viewed',
+  demoViewed: 'demo_viewed',
+  demoCtaClicked: 'demo_cta_clicked',
   signupStarted: 'signup_started',
   signinStarted: 'signin_started',
   signupCompleted: 'signup_completed',
@@ -589,5 +591,59 @@ export function buildFirstBankAccountConnectedProps(): FirstBankAccountConnected
 export function buildSignupCompletedProps(): SignupCompletedProps {
   return {
     surface: 'app_bootstrap',
+  };
+}
+
+export type DemoLocale = 'en' | 'it';
+export type DemoCtaKind = 'signup' | 'open_app' | 'home' | 'docker';
+export type DemoPlacement = 'banner' | 'final';
+
+export type DemoViewedProps = {
+  locale: DemoLocale;
+};
+
+export type DemoCtaClickedProps = {
+  locale: DemoLocale;
+  cta: DemoCtaKind;
+  placement: DemoPlacement;
+};
+
+function assertDemoLocale(value: unknown): DemoLocale {
+  if (value === 'en' || value === 'it') return value;
+  throw new RangeError('Invalid demo analytics locale');
+}
+
+function assertDemoCta(value: unknown): DemoCtaKind {
+  if (value === 'signup' || value === 'open_app' || value === 'home' || value === 'docker') {
+    return value;
+  }
+  throw new RangeError('Invalid demo analytics cta');
+}
+
+function assertDemoPlacement(value: unknown): DemoPlacement {
+  if (value === 'banner' || value === 'final') return value;
+  throw new RangeError('Invalid demo analytics placement');
+}
+
+export function buildDemoViewedProps(locale: DemoLocale): DemoViewedProps {
+  return {
+    locale: assertDemoLocale(locale),
+  };
+}
+
+export function buildDemoCtaClickedProps(params: {
+  locale: DemoLocale;
+  cta: DemoCtaKind;
+  placement: DemoPlacement;
+}): DemoCtaClickedProps {
+  const raw: unknown = params;
+  if (!raw || typeof raw !== 'object') {
+    throw new RangeError('Invalid demo analytics params');
+  }
+  const record = raw as { locale?: unknown; cta?: unknown; placement?: unknown };
+  return {
+    locale: assertDemoLocale(record.locale),
+    cta: assertDemoCta(record.cta),
+    placement: assertDemoPlacement(record.placement),
   };
 }

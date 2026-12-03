@@ -108,6 +108,7 @@ export function AuthCta({
   variant = 'primary',
   loggedOutLabel,
   loggedInLabel,
+  onCtaClick,
 }: {
   auth: MarketingAuth;
   locale: AppLocale;
@@ -115,6 +116,7 @@ export function AuthCta({
   variant?: 'primary' | 'primary-lg' | 'marigold';
   loggedOutLabel?: string;
   loggedInLabel?: string;
+  onCtaClick?: () => void;
 }) {
   const isIt = locale === 'it';
   const href = auth.user ? '/app' : auth.signUpUrl;
@@ -133,11 +135,12 @@ export function AuthCta({
     <a
       className={className}
       href={href}
-      onClick={() =>
-        auth.user
-          ? undefined
-          : trackEvent(analyticsEvents.signupStarted, { cta_location: ctaLocation }, { sendBeacon: true })
-      }
+      onClick={() => {
+        if (!auth.user) {
+          trackEvent(analyticsEvents.signupStarted, { cta_location: ctaLocation }, { sendBeacon: true });
+        }
+        onCtaClick?.();
+      }}
     >
       {label}
     </a>

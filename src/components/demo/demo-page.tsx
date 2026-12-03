@@ -1,7 +1,10 @@
 import type { MarketingAuth } from '@/components/marketing/atelier';
+import type { DemoCtaKind, DemoPlacement } from '@/lib/analytics/events';
 import type { AppLocale } from '@/lib/i18n';
+import { DemoAnalytics } from '@/components/demo/demo-analytics';
 import { DemoDashboard } from '@/components/demo/demo-dashboard';
 import { AtelierSite, AuthCta, Breadcrumb, Chip, ChipRow, FinalCta } from '@/components/marketing/atelier';
+import { analyticsEvents, buildDemoCtaClickedProps, trackEvent } from '@/lib/analytics/events';
 
 const demoPageCopy = {
   en: {
@@ -46,9 +49,16 @@ const demoPageCopy = {
 
 export function DemoPageView({ auth, locale, today }: { auth: MarketingAuth; locale: AppLocale; today?: Date }) {
   const copy = demoPageCopy[locale];
+  const authCta: DemoCtaKind = auth.user ? 'open_app' : 'signup';
+  const trackDemoCta = (cta: DemoCtaKind, placement: DemoPlacement) => {
+    trackEvent(analyticsEvents.demoCtaClicked, buildDemoCtaClickedProps({ locale, cta, placement }), {
+      sendBeacon: true,
+    });
+  };
 
   return (
     <AtelierSite locale={locale} auth={auth} currentPath={copy.path}>
+      <DemoAnalytics locale={locale} />
       <div className="mka-demo-banner" role="region" aria-label={copy.bannerAriaLabel}>
         <div className="mka-demo-container mka-demo-banner-inner">
           <p className="mka-demo-banner-copy">
@@ -63,8 +73,13 @@ export function DemoPageView({ auth, locale, today }: { auth: MarketingAuth; loc
               variant="primary"
               loggedOutLabel={copy.ctaLoggedOut}
               loggedInLabel={copy.ctaLoggedIn}
+              onCtaClick={() => trackDemoCta(authCta, 'banner')}
             />
-            <a className="mka-btn-secondary mka-btn-secondary--sm" href={copy.homeHref}>
+            <a
+              className="mka-btn-secondary mka-btn-secondary--sm"
+              href={copy.homeHref}
+              onClick={() => trackDemoCta('home', 'banner')}
+            >
               {copy.backHomeLabel}
             </a>
           </div>
@@ -104,10 +119,15 @@ export function DemoPageView({ auth, locale, today }: { auth: MarketingAuth; loc
             variant="marigold"
             loggedOutLabel={copy.ctaLoggedOut}
             loggedInLabel={copy.ctaLoggedIn}
+            onCtaClick={() => trackDemoCta(authCta, 'final')}
           />
         }
         secondaryCta={
-          <a className="mka-btn-outline-light" href={copy.dockerHref}>
+          <a
+            className="mka-btn-outline-light"
+            href={copy.dockerHref}
+            onClick={() => trackDemoCta('docker', 'final')}
+          >
             {copy.dockerLabel}
           </a>
         }
