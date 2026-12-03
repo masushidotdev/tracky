@@ -153,7 +153,8 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
             <h3>Local-first desktop budgeting</h3>
             <p>
               Actual Budget’s established envelope workflow lets you budget, import files, run reports, and manage
-              schedules offline in the desktop app. A server adds features such as device sync and bank sync. Optional
+              schedules offline in the desktop app. From release 26.12.0, you can also budget up to 5 years ahead. A
+              server adds features such as device sync and bank sync. Optional
               end-to-end encryption protects budget data. Bank-sync credentials are stored on the server and fall
               outside that protection.
             </p>
@@ -162,16 +163,19 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
             <h3>More ways to import and extend</h3>
             <p>
               Actual Budget reads QIF, OFX, QFX, and CAMT.053 as well as CSV. It also has official YNAB4 and nYNAB
-              importers, a public API, undo and redo, and a custom report engine. Tracky’s documented transaction import
-              uses CSV.
+              importers, a public API (with per-budget API keys you can create and revoke from Security settings since
+              26.12.0), undo and redo, and a custom report engine. Release 26.12.0 also adds experimental options to
+              compare up to four balance forecast lines and include one-off withdrawals in the Monte Carlo report.
+              Tracky’s documented transaction import uses CSV.
             </p>
           </article>
           <article className="mka-editorial-card">
             <h3>Bank sync in more regions</h3>
             <p>
               Actual Budget documents Enable Banking in Europe, SimpleFIN Bridge in North America, Akahu in New Zealand,
-              and Pluggy.ai in Brazil. It also lists GoCardless BankAccountData for Europe, which has closed to new
-              accounts. Bank sync requires actual-server and your own provider credentials. Tracky documents Enable
+              and Pluggy.ai in Brazil. As of release 26.12.0, Enable Banking and Akahu are available to everyone with no
+              experimental feature to turn on. It also lists GoCardless BankAccountData for Europe, which has closed to
+              new accounts. Bank sync requires actual-server and your own provider credentials. Tracky documents Enable
               Banking only.
             </p>
           </article>
@@ -241,7 +245,7 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
       />
 
       <Section id="sources" tone="parchment">
-        <SectionHead kicker="Documentation" title="Sources" subtitle="Verified on 30 November 2026" />
+        <SectionHead kicker="Documentation" title="Sources" subtitle="Verified on 3 December 2026" />
         <div className="mka-editorial-grid">
           <article className="mka-editorial-card">
             <h3>Actual Budget</h3>
@@ -291,6 +295,11 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                   Undo and redo
                 </a>
               </li>
+              <li>
+                <a className="mka-text-link" href="https://actualbudget.org/docs/releases/">
+                  Release notes (26.12.0)
+                </a>
+              </li>
             </ul>
           </article>
           <article className="mka-editorial-card">
@@ -330,6 +339,13 @@ export function VsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
             title: 'Tracky vs Actual Budget: which should you choose?',
             description: 'A day-to-day workflow walkthrough and decision guide from the Tracky maintainer.',
             href: '/blog/tracky-vs-actual-budget',
+            ctaLabel: 'Read the article →',
+          },
+          {
+            kicker: 'Article',
+            title: 'Tracky vs YNAB: which should you choose?',
+            description: 'Zero-based assignments, true expenses, cash flow, bank sync, pricing, and ownership compared.',
+            href: '/blog/tracky-vs-ynab',
             ctaLabel: 'Read the article →',
           },
           {

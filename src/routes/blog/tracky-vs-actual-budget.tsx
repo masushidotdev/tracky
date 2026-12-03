@@ -30,7 +30,7 @@ import {
 } from '@/lib/marketing/seo';
 
 const PUBLISH_DATE = '2026-12-01';
-const MODIFIED_DATE = '2026-12-02';
+const MODIFIED_DATE = '2026-12-03';
 const ARTICLE_PATH = '/blog/tracky-vs-actual-budget';
 const ARTICLE_TITLE = 'Tracky vs Actual Budget: which should you choose?';
 const BLOG_IMAGE_BASE = `${SITE_ORIGIN}/blog/tracky-vs-actual-budget`;
@@ -179,7 +179,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
             </p>
             <p>
               A clear disclosure upfront: I maintain Tracky. Every fact about Actual Budget in this post comes from its
-              official documentation and MIT repository, re-verified on <strong>1 December 2026</strong>. Actual Budget
+              official documentation and MIT repository, re-verified on <strong>3 December 2026</strong>. Actual Budget
               is stronger in several important areas, and this guide spells those out plainly rather than hiding them.
             </p>
           </div>
@@ -198,7 +198,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
               <p>
                 <strong>Actual Budget</strong> follows classic envelope budgeting. You can only budget money you already
                 have. Each month you assign your <em>To budget</em> balance down to zero across envelope categories, and
-                unspent funds roll over into the next month.
+                unspent funds roll over into the next month. As of release 26.12.0, you can budget up to 5 years ahead.
               </p>
               <p>
                 <strong>Tracky</strong> uses a zero-based Plan funded from observed, dated balances until{' '}
@@ -234,7 +234,9 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
               <p>
                 <strong>Actual Budget</strong> gives you scheduled transactions alongside cash-flow and net-worth
                 reports and a custom report engine. If you like building tailored charts and tables across categories,
-                payees, and accounts, its reporting layer is much more flexible.
+                payees, and accounts, its reporting layer is much more flexible. Release 26.12.0 also adds experimental
+                options to compare up to four balance forecast lines and include one-off withdrawals in the Monte Carlo
+                report.
               </p>
               <p>
                 <strong>Tracky</strong> puts upcoming commitments on a dated{' '}
@@ -296,8 +298,9 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
               <p>
                 <strong>Actual Budget</strong> covers more bank-sync providers and regions: Enable Banking (European
                 banks), SimpleFIN Bridge (North American banks), Akahu (New Zealand), Pluggy.ai (Brazilian banks), and
-                GoCardless BankAccountData (European banks, though no longer accepting new accounts). Bank sync requires{' '}
-                <code>actual-server</code> and your own provider credentials.
+                GoCardless BankAccountData (European banks, though no longer accepting new accounts). From release
+                26.12.0, Enable Banking and Akahu are available to everyone with no experimental feature to turn on.
+                Bank sync requires <code>actual-server</code> and your own provider credentials.
               </p>
               <p>
                 Actual Budget also documents an important security boundary: optional end-to-end encryption protects
@@ -344,8 +347,9 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                   credentials stored separately on the server).
                 </li>
                 <li>
-                  <strong>Public API, undo/redo, and custom reports:</strong> documented programmatic access, undo and
-                  redo support, and a custom report engine.
+                  <strong>Public API, undo/redo, and custom reports:</strong> documented programmatic access (with
+                  per-budget API keys you can create and revoke from Security settings since 26.12.0), undo and redo
+                  support, and a custom report engine.
                 </li>
               </ul>
               <p>Tracky does not match these areas today.</p>
@@ -412,7 +416,7 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
 
         {/* J. SOURCES */}
         <Section id="sources" tone="parchment">
-          <SectionHead kicker="Documentation" title="Sources" subtitle="Verified on 1 December 2026" />
+          <SectionHead kicker="Documentation" title="Sources" subtitle="Verified on 3 December 2026" />
 
           <div className="mka-b1-article-stack">
             <B1ArticleEntry num="A" title="Actual Budget official documentation">
@@ -470,6 +474,11 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
                     Undo and redo ↗
                   </a>
                 </li>
+                <li>
+                  <a href="https://actualbudget.org/docs/releases/" target="_blank" rel="noopener noreferrer">
+                    Release notes (including 26.12.0) ↗
+                  </a>
+                </li>
               </ul>
             </B1ArticleEntry>
 
@@ -507,6 +516,13 @@ export function TrackyVsActualBudgetEnView({ auth }: { auth: MarketingAuth }) {
             description: 'Side-by-side summary table of budgeting, imports, bank sync, and hosting.',
             href: '/vs-actual-budget',
             ctaLabel: 'View comparison →',
+          },
+          {
+            kicker: 'Article',
+            title: 'Tracky vs YNAB: which should you choose?',
+            description: 'Zero-based assignments, true expenses, cash flow, bank sync, pricing, and ownership compared.',
+            href: '/blog/tracky-vs-ynab',
+            ctaLabel: 'Read the article →',
           },
           {
             kicker: 'Guide',

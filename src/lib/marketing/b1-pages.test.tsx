@@ -39,6 +39,16 @@ import {
   TrackyVsActualBudgetItView,
   trackyVsActualBudgetArticleItFaq,
 } from '@/routes/it/blog/tracky-vs-actual-budget';
+import {
+  Route as BlogVsYnabEnRoute,
+  TrackyVsYnabEnView,
+  trackyVsYnabArticleEnFaq,
+} from '@/routes/blog/tracky-vs-ynab';
+import {
+  Route as BlogVsYnabItRoute,
+  TrackyVsYnabItView,
+  trackyVsYnabArticleItFaq,
+} from '@/routes/it/blog/tracky-vs-ynab';
 
 const loggedOutAuth = {
   user: null,
@@ -266,9 +276,31 @@ const b1Pages = [
     faq: trackyVsActualBudgetArticleItFaq,
     blogDate: '2026-12-01',
   },
+  {
+    name: 'EN Blog Tracky vs YNAB',
+    locale: 'en' as const,
+    path: '/blog/tracky-vs-ynab',
+    altPath: '/it/blog/tracky-vs-ynab',
+    altLang: 'it',
+    Component: TrackyVsYnabEnView,
+    Route: BlogVsYnabEnRoute,
+    faq: trackyVsYnabArticleEnFaq,
+    blogDate: '2026-12-03',
+  },
+  {
+    name: 'IT Blog Tracky vs YNAB',
+    locale: 'it' as const,
+    path: '/it/blog/tracky-vs-ynab',
+    altPath: '/blog/tracky-vs-ynab',
+    altLang: 'en',
+    Component: TrackyVsYnabItView,
+    Route: BlogVsYnabItRoute,
+    faq: trackyVsYnabArticleItFaq,
+    blogDate: '2026-12-03',
+  },
 ];
 
-describe('Atelier Phase b1 marketing pages (18 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (20 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {

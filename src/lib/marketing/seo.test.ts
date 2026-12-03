@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 21 pages (42 URLs)', () => {
-    expect(marketingPages).toHaveLength(21);
+  test('inventory covers 22 pages (44 URLs)', () => {
+    expect(marketingPages).toHaveLength(22);
   });
 });
 
@@ -284,6 +284,64 @@ describe('buildMarketingHead', () => {
     });
   });
 
+  test('Tracky vs YNAB blog routes resolve bilingual hreflang pair and OG image', () => {
+    const ogImage = ogImageFor('blog-tracky-vs-ynab');
+    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-tracky-vs-ynab.png');
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-ynab.png'))).toBe(true);
+
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/blog/tracky-vs-ynab',
+      ogImage,
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/blog/tracky-vs-ynab',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-ynab',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-ynab',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-ynab',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/blog/tracky-vs-ynab',
+      ogImage,
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-ynab',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-ynab',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-ynab',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-ynab',
+    });
+  });
+
   test('public demo routes resolve bilingual hreflang pair', () => {
     const enHead = buildMarketingHead({
       ...base,
@@ -325,6 +383,7 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-v0-1-0')).not.toContain('og-open-source.png');
     expect(ogImageFor('blog-self-hosting-docker')).toContain('og-blog-self-hosting-docker.png');
     expect(ogImageFor('blog-tracky-vs-actual-budget')).toContain('og-blog-tracky-vs-actual-budget.jpg');
+    expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.png');
     expect(ogImageFor('unknown-key')).toContain('og-default.png');
   });
 });

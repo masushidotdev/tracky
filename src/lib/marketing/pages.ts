@@ -136,10 +136,17 @@ export const marketingPages: Array<MarketingPage> = [
     priority: 0.8,
     changefreq: 'monthly',
   },
+  {
+    key: 'blog-tracky-vs-ynab',
+    en: '/blog/tracky-vs-ynab',
+    it: '/it/blog/tracky-vs-ynab',
+    priority: 0.8,
+    changefreq: 'monthly',
+  },
 ];
 
 /** Bump when marketing copy changes; used as sitemap lastmod. */
-export const MARKETING_LASTMOD = '2026-12-01';
+export const MARKETING_LASTMOD = '2026-12-03';
 
 export function alternateFor(path: string): { en: string; it: string } | null {
   const page = marketingPages.find((entry) => entry.en === path || entry.it === path);

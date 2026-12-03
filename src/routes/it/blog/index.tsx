@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexItPosts: Array<BlogPostSummary> = [
   {
+    slug: 'tracky-vs-ynab',
+    href: '/it/blog/tracky-vs-ynab',
+    title: 'Tracky vs YNAB: quale scegliere?',
+    description:
+      'Guida pratica del maintainer di Tracky a confronto con YNAB su budget a base zero, spese annuali, flusso di cassa, collegamenti bancari e prezzo.',
+    datePublished: '2026-12-03',
+    dateLabel: '3 dic 2026',
+    tag: 'Confronto',
+    tagTone: 'sage',
+  },
+  {
     slug: 'tracky-vs-actual-budget',
     href: '/it/blog/tracky-vs-actual-budget',
     title: 'Tracky vs Actual Budget: quale scegliere?',
