@@ -20,6 +20,28 @@ describe('CSV client parsing', () => {
     expect(parseDate('03/04/2026', 'MM/DD/YYYY')).toBe('2026-03-04');
   });
 
+  test.each([
+    '2026-12-04 10:30:00',
+    '2026-12-04T10:30:00Z',
+    '2026-12-04T00:15+01:00',
+    '2026-12-04 23:59:59.123456-02:00',
+  ])('keeps the written booking date for %s', (value) => {
+    expect(parseDate(value)).toBe('2026-12-04');
+    expect(parseDate(value, 'YYYY-MM-DD')).toBe('2026-12-04');
+    expect(() => parseDate(value, 'DD/MM/YYYY')).toThrow('Unsupported date format');
+  });
+
+  test('validates the calendar date in a timestamp', () => {
+    expect(() => parseDate('2026-02-30T10:00:00Z')).toThrow('Date is invalid');
+  });
+
+  test.each([
+    'foo', 'T', 'T24:00', 'T10:60', 'T10:30:60', 'T10:30:00.',
+    'T10:30+0100', 'T10:30+01:60', 'T10:30Zextra',
+  ])('rejects malformed timestamp suffix %s', (suffix) => {
+    expect(() => parseDate(`2026-12-04${suffix}`)).toThrow('Unsupported date format');
+  });
+
   test('parses CSV headers and separate debit/credit columns', () => {
     const parsed = parseCsv('Date,Description,Debit,Credit\n16/07/2026,Coffee,"4,50",\n17/07/2026,Refund,,2.00');
     expect(parsed.headers).toEqual(['Date', 'Description', 'Debit', 'Credit']);

@@ -44,6 +44,7 @@ After import, review the new movements and transfers. Their balance changes also
 ## Supported dates and amounts
 
 - Dates can use `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`, or `DD.MM.YYYY`. Automatic detection treats ambiguous slash dates as day-first; choose `MM/DD/YYYY` explicitly when required.
+- With automatic detection or `YYYY-MM-DD`, an ISO timestamp such as `2026-12-04T00:15:00+01:00` imports as `2026-12-04`. Tracky keeps the date written in the CSV without converting time zones.
 - A **signed amount** column uses negative values for `DBIT` and positive values for `CRDT`.
 - With **separate debit and credit** columns, each row must contain exactly one of the two.
 - Decimal comma and decimal point are supported, including grouped values such as `1.234,56` and `1,234.56`. Tracky converts the value to the destination account currency's minor units.
