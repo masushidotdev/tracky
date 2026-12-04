@@ -7,23 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
-- Public, no-signup, read-only interactive dashboard demo at `/demo` (EN) and `/it/demo` (IT) backed by deterministic in-memory fake euro data, a prominent fake-data banner, localized dashboard components, sitemap entries, and "Try the demo" / "Prova la demo" links in the landing hero and navigation.
-- English and Italian Tracky vs. Actual Budget comparison pages.
-- English and Italian Tracky vs Actual Budget blog articles (`/blog/tracky-vs-actual-budget` and `/it/blog/tracky-vs-actual-budget`). ([#82](https://github.com/masushidotdev/tracky/pull/82))
-- Paper-craft hero cover and Cash Flow calendar figures (WebP + JPEG) on the EN/IT Tracky vs Actual Budget blog articles, along with a photographic 1200×630 JPEG OG/Twitter image. ([#90](https://github.com/masushidotdev/tracky/pull/90))
-- English and Italian Tracky vs YNAB blog articles (`/blog/tracky-vs-ynab` and `/it/blog/tracky-vs-ynab`). ([#94](https://github.com/masushidotdev/tracky/pull/94))
-- Paper-craft hero cover and zero-based assignment figures (WebP + JPEG) on the EN/IT Tracky vs YNAB blog articles, along with a photographic 1200×630 JPEG OG/Twitter image. ([#95](https://github.com/masushidotdev/tracky/pull/95))
+- **Public no-signup dashboard demo (EN/IT)**: Added a read-only interactive dashboard demo at `/demo` (EN) and `/it/demo` (IT) backed by deterministic in-memory fake euro data, a prominent fake-data banner, localized dashboard components, sitemap entries, a "Demo" link in the header navigation, "Try the demo →" / "Prova la demo →" links in the landing hero, and "Try the demo" / "Prova la demo" links in the footer. ([#91](https://github.com/masushidotdev/tracky/pull/91))
+- **Consent-gated demo analytics**: Added `demo_viewed` and `demo_cta_clicked` events (allowlisted enums, no PII) on `/demo` and `/it/demo` so visits and CTA clicks fire only after analytics consent is granted; self-hosted installs remain silent. ([#93](https://github.com/masushidotdev/tracky/pull/93))
+- **Tracky vs Actual Budget comparison pages (EN/IT)**: Added bilingual comparison pages at `/vs-actual-budget` and `/it/vs-actual-budget` with hreflang, FAQ JSON-LD, footer links, and sitemap entries. ([#80](https://github.com/masushidotdev/tracky/pull/80))
+- **Tracky vs Actual Budget blog article & illustrations (EN/IT)**: Added bilingual decision-guide blog articles at `/blog/tracky-vs-actual-budget` and `/it/blog/tracky-vs-actual-budget` ([#82](https://github.com/masushidotdev/tracky/pull/82)), along with paper-craft hero cover and Cash Flow calendar figures (WebP + JPEG) and a photographic 1200×630 JPEG OG/Twitter image ([#90](https://github.com/masushidotdev/tracky/pull/90)).
+- **Tracky vs YNAB blog article & illustrations (EN/IT)**: Added bilingual comparison blog articles at `/blog/tracky-vs-ynab` and `/it/blog/tracky-vs-ynab` ([#94](https://github.com/masushidotdev/tracky/pull/94)), along with paper-craft hero cover and zero-based assignment figures (WebP + JPEG) and a photographic 1200×630 JPEG OG/Twitter image ([#95](https://github.com/masushidotdev/tracky/pull/95)).
 
 ### Changed
 
-- Renamed hosted-product signup CTAs, navigation, and marketing copy across public EN/IT pages so "demo" refers exclusively to the no-signup `/demo` and `/it/demo` routes ("Start free →" / "Inizia gratis →", "Open the app →" / "Apri l'app →", "Cloud vs self-host" / "Cloud o self-host", and "hosted app" / "app ospitata").
+- **Signup CTAs & "demo" terminology cleanup**: Renamed hosted-product signup CTAs, navigation, and marketing copy across public EN/IT pages so "demo" refers exclusively to the no-signup `/demo` and `/it/demo` routes ("Start free →" / "Inizia gratis →", "Open the app →" / "Apri l'app →", "Cloud vs self-host" / "Cloud o self-host", and "hosted app" / "app ospitata"). ([#92](https://github.com/masushidotdev/tracky/pull/92))
+- **Actual Budget 26.12 comparison refresh**: Updated the EN/IT Tracky vs Actual Budget comparison pages and blog articles for Actual Budget 26.12.0 (general availability of Enable Banking and Akahu, per-budget API keys, 5-year budgeting, and experimental forecast comparison and Monte Carlo one-off withdrawals). ([#94](https://github.com/masushidotdev/tracky/pull/94))
 
 ### Fixed
 
-- Pinned `ws@8.23.1` via npm `overrides` to address GHSA-37g9-w4hg-h9qr (memory exhaustion DoS via unbounded automatic pong responses) without downgrading Convex.
+- **Deferred onboarding analytics & `signup_completed` retry**: Buffered `first_*` onboarding events (`first_csv_import_completed`, `first_plan_created`, `first_transaction_created`, `first_bank_account_connected`) in `localStorage` until analytics consent is granted (discarded on rejected consent or logout; never written on self-hosted or unconfigured installs), and retried `claimSignupMilestone` after transient failures so `signup_completed` is not silently dropped. ([#81](https://github.com/masushidotdev/tracky/pull/81))
 
+### Security
+
+- **`cross-spawn` override**: Pinned `cross-spawn@7.1.2` via npm `overrides`. ([#81](https://github.com/masushidotdev/tracky/pull/81))
+- **`ws` override (GHSA-37g9-w4hg-h9qr)**: Pinned `ws@8.23.1` via npm `overrides` to address GHSA-37g9-w4hg-h9qr (memory exhaustion DoS via unbounded automatic pong responses) without downgrading Convex. ([#90](https://github.com/masushidotdev/tracky/pull/90))
+
+### Dependencies
+
+- Bumped `convex` from `1.48.0` to `1.51.0`. ([#89](https://github.com/masushidotdev/tracky/pull/89))
+- Bumped `@convex-dev/workos-authkit` from `0.2.10` to `0.3.0`. ([#86](https://github.com/masushidotdev/tracky/pull/86))
+- Bumped `@posthog/rollup-plugin` from `1.6.2` to `1.6.4`. ([#85](https://github.com/masushidotdev/tracky/pull/85))
+- Bumped `@types/react` from `19.3.0` to `19.3.3`. ([#87](https://github.com/masushidotdev/tracky/pull/87))
+- Bumped `docker/setup-buildx-action` from `3` to `4`. ([#83](https://github.com/masushidotdev/tracky/pull/83))
+- Bumped `docker/build-push-action` from `6` to `7`. ([#84](https://github.com/masushidotdev/tracky/pull/84))
+
+### Notes
+
+- **Self-hosting**: No changes to `Dockerfile`, `docker-compose.yml`, `docker/`, `.env.selfhost.example`, or required environment variables since `v0.2.0`.
 
 ## [0.2.0] - 2026-11-27
 
@@ -144,6 +163,7 @@ First public tagged release of Tracky, covering the initial public release (`654
 
 - Added weekly Dependabot updates and updated dependency families across Node 22-compatible releases, including `streamdown` `2.5.0` → `2.6.0` (#11), `vite` `8.1.5` → `8.3.0` (#9), broad Node 22 updates (#26), security and major framework upgrades including AI SDK 7, Convex components, TanStack, and React (#55), `@cloudflare/vite-plugin`, `wrangler`, `hono`, and ESLint/minimatch security updates (#62), and `svix` `2.8.0` → `2.10.0` (#57).
 
-[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/masushidotdev/tracky/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/masushidotdev/tracky/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/masushidotdev/tracky/releases/tag/v0.1.0
