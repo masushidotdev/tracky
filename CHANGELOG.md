@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`cross-spawn` override**: Pinned `cross-spawn@7.1.2` via npm `overrides`. ([#81](https://github.com/masushidotdev/tracky/pull/81))
 - **`ws` override (GHSA-37g9-w4hg-h9qr)**: Pinned `ws@8.23.1` via npm `overrides` to address GHSA-37g9-w4hg-h9qr (memory exhaustion DoS via unbounded automatic pong responses) without downgrading Convex. ([#90](https://github.com/masushidotdev/tracky/pull/90))
+- **`dompurify` update (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j)**: Updated the transitive dependency `dompurify` (via `posthog-js`) from `3.4.17` to `3.5.1` in `package-lock.json` to fix GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j (`SAFE_FOR_TEMPLATES` bypass), flagged by `npm audit`. ([#96](https://github.com/masushidotdev/tracky/pull/96))
 
 ### Dependencies
 
