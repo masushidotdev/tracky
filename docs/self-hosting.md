@@ -96,7 +96,7 @@ For a public domain (for example `https://tracky.example.com`, `https://convex.e
    - `convex.example.com` -> `127.0.0.1:3210` (must proxy WebSockets / `Upgrade` headers)
    - `convex-site.example.com` -> `127.0.0.1:3211` (required for incoming webhooks: WorkOS, Enable Banking, Resend, Telegram)
 
-   For Caddy, the equivalent minimal configuration is:
+   For Caddy, use this minimal configuration:
 
    ```caddyfile
    tracky.example.com {
@@ -112,38 +112,8 @@ For a public domain (for example `https://tracky.example.com`, `https://convex.e
    }
    ```
 
-   Caddy obtains and renews TLS certificates automatically for these public hostnames. Its `reverse_proxy` handler also supports WebSocket upgrades automatically, so no manual `Connection` or `Upgrade` headers are needed. Keep the optional Convex dashboard port (`6791`) private; do not add it to this public proxy configuration.
+   Caddy automatically obtains and renews TLS certificates for these public hostnames. Its `reverse_proxy` handler supports WebSocket upgrades automatically; no manual `Connection` or `Upgrade` headers are needed. Keep the optional Convex dashboard port (`6791`) private and do not add it to this public proxy configuration.
 
-2. Run the setup script with your public URLs (it preserves existing secrets, sets `DO_NOT_REQUIRE_SSL=false`, configures WorkOS redirects/CORS/homepage, and registers the WorkOS webhook at `https://convex-site.example.com/workos/webhook`):
-   ```bash
-   node scripts/selfhost-setup.mjs \\
-     --public-url https://tracky.example.com \\
-     --convex-url https://convex.example.com \\
-     --convex-site-url https://convex-site.example.com
-   ```
-   Or update `.env` and the WorkOS dashboard manually:
-   ```env
-   APP_PUBLIC_URL=tracky.example.com
-   WORKOS_REDIRECT_URI=https://tracky.example.com/callback
-   VITE_CONVEX_URL=https://convex.example.com
-   CONVEX_CLOUD_ORIGIN=https://convex.example.com
-   CONVEX_SITE_ORIGIN=https://convex-site.example.com
-   NEXT_PUBLIC_DEPLOYMENT_URL=https://convex.example.com
-   DO_NOT_REQUIRE_SSL=false
-   ```
-   and add `https://tracky.example.com/callback` to WorkOS Redirect URIs plus `https://convex-site.example.com/workos/webhook` for `WORKOS_WEBHOOK_SECRET`.
-3. Rebuild and restart so the new build-time `VITE_CONVEX_URL` is embedded in the client bundle:
-   ```bash
-   docker compose up -d --build
-   ```
-
-
-For a public domain (for example `https://tracky.example.com`, `https://convex.example.com`, and `https://convex-site.example.com`):
-
-1. Configure your reverse proxy (Caddy, Nginx, Traefik) to terminate TLS and forward:
-   - `tracky.example.com` -> `127.0.0.1:3000`
-   - `convex.example.com` -> `127.0.0.1:3210` (must proxy WebSockets / `Upgrade` headers)
-   - `convex-site.example.com` -> `127.0.0.1:3211` (required for incoming webhooks: WorkOS, Enable Banking, Resend, Telegram)
 2. Run the setup script with your public URLs (it preserves existing secrets, sets `DO_NOT_REQUIRE_SSL=false`, configures WorkOS redirects/CORS/homepage, and registers the WorkOS webhook at `https://convex-site.example.com/workos/webhook`):
    ```bash
    node scripts/selfhost-setup.mjs \
