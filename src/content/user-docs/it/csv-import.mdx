@@ -45,6 +45,7 @@ Al termine controlla i nuovi movimenti e gli eventuali trasferimenti. Le variazi
 ## Formati di data e importo
 
 - Le date possono usare `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY` o `DD.MM.YYYY`. Il rilevamento automatico interpreta come giorno/mese le date con barra ambigue; scegli esplicitamente `MM/DD/YYYY` quando serve.
+- Con il rilevamento automatico o il formato `YYYY-MM-DD`, un timestamp ISO come `2026-12-04T00:15:00+01:00` viene importato come `2026-12-04`. Tracky conserva la data scritta nel CSV senza convertirla in un altro fuso orario.
 - Con **un importo con segno**, un valore negativo diventa `DBIT` e uno positivo diventa `CRDT`.
 - Con **addebito e accredito separati**, ogni riga deve valorizzare una sola delle due colonne.
 - Sono accettati sia la virgola sia il punto decimale, anche con separatori delle migliaia: ad esempio `1.234,56` e `1,234.56`. Tracky converte il valore nelle unità minori della valuta del conto di destinazione.

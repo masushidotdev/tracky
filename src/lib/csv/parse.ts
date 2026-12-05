@@ -30,7 +30,8 @@ export type ParsedCsvTransaction = {
   counterpartyName?: string;
 };
 
-const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+// Capture only the calendar date so an offset never shifts the booking day.
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?$/;
 const SLASH_DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 const DOT_DATE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
 
