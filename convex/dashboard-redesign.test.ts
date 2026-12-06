@@ -555,6 +555,50 @@ describe('dashboard redesign backend', () => {
     ]);
   });
 
+  test('keeps the next month out of this month category spending', async () => {
+    const t = createTest();
+    const userId = 'dashboard_spending_period_user';
+    await seedAuthKitUser(t, userId);
+    const account = await seedAccount(t, { userId, name: 'Period' });
+    await t.run(async (ctx) => {
+      const now = Date.UTC(2026, 6, 1);
+      for (const [bookingDate, amountMinor, dedupeKey] of [
+        ['2026-07-31', 1_000n, 'july'],
+        ['2026-08-01', 9_000n, 'august'],
+      ] as const) {
+        await ctx.db.insert('transactions', {
+          userId,
+          accountId: account.accountId,
+          providerConnectionId: account.providerConnectionId,
+          provider: 'mock',
+          dedupeKey,
+          status: 'BOOK',
+          direction: 'DBIT',
+          amount: { amountMinor, currency: 'EUR' },
+          bookingDate,
+          description: 'Groceries',
+          classificationKind: 'expense',
+          classificationSource: 'user',
+          importedAtMs: now,
+          updatedAtMs: now,
+        });
+      }
+    });
+
+    const spending = await t
+      .withIdentity({ subject: userId })
+      .query(api.banking.transactions.getSpendingByCategory, { period: '2026-07' });
+
+    expect(spending).toEqual([
+      {
+        categoryId: null,
+        categoryName: null,
+        categorySystemKey: null,
+        amount: { amountMinor: 1_000n, currency: 'EUR' },
+      },
+    ]);
+  });
+
   test('builds an ordered aggregate cashflow series with its starting balance and negative date', async () => {
     const t = createTest();
     const userId = 'dashboard_cashflow_user';

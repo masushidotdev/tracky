@@ -188,6 +188,28 @@ describe('architecture invariants', () => {
     expect(violations).toEqual([]);
   });
 
+  test('a calendar month has one exclusive end date', () => {
+    // `period` is YYYY-MM with a 1-based month. Date.UTC treats that month as
+    // 0-based, so Date.UTC(year, month, 1) is already the first day of the next
+    // month. A second copy in banking/transactions.ts then added another month,
+    // so July category spending included August. The bound lives in
+    // banking/planActivity.ts; import periodEndDate and currentPeriod from there.
+    const declaration =
+      /function\s+(?:periodEndDate|currentPeriod)\s*\(|(?:const|let|var)\s+periodEndDate\s*=|(?:const|let|var)\s+currentPeriod\s*=\s*(?:function|\()/;
+    const files: Array<string> = [];
+
+    for (const file of convexSourceFiles()) {
+      if (declaration.test(readFileSync(file, 'utf8'))) {
+        files.push(relative(process.cwd(), file));
+      }
+    }
+
+    expect(
+      files,
+      'Import periodEndDate and currentPeriod from convex/banking/planActivity.ts. Do not reimplement them: Date.UTC(year, month, 1) is already the next month, and adding another month double-counts.',
+    ).toEqual([join('convex', 'banking', 'planActivity.ts')]);
+  });
+
   test('account balances are never read one row at a time', () => {
     // A provider writes several rows per fetch — two for one provider, three for another — and only the
     // selector in `banking/balances.ts` knows which one is the accounting position. Taking the
@@ -295,9 +317,7 @@ describe('architecture invariants', () => {
     // absolute filesystem path that vite leaves unresolved, 404ing every
     // weight. Fonts must be explicit @font-face blocks over /fonts/*.woff2.
     const appCss = readFileSync(join(srcRoot, 'app.css'), 'utf8');
-    expect(appCss).not.toMatch(
-      /^\s*@import\s+(?:url\(\s*)?['"]@fontsource-variable\/geist/m,
-    );
+    expect(appCss).not.toMatch(/^\s*@import\s+(?:url\(\s*)?['"]@fontsource-variable\/geist/m);
     expect(appCss).toContain("url('/fonts/geist-latin-wght-normal.woff2')");
     expect(appCss).toContain("url('/fonts/geist-latin-ext-wght-normal.woff2')");
 

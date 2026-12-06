@@ -13,6 +13,7 @@ import {
 } from '../lib/validators';
 import { findMatchingSubscription, merchantKeyForTransaction } from './subscriptionDetection';
 import { categoryKindForClassification, categorySupportsKind, classificationKindForCategory } from './categoryTaxonomy';
+import { currentPeriod, periodEndDate } from './planActivity';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import type { PaginationOptions, PaginationResult } from 'convex/server';
 import type { Doc, Id } from '../_generated/dataModel';
@@ -91,14 +92,7 @@ type ListTransactionsArgs = {
 };
 
 export type TransactionPageSortField =
-  | 'bookingDate'
-  | 'payee'
-  | 'description'
-  | 'category'
-  | 'classification'
-  | 'account'
-  | 'note'
-  | 'amount';
+  'bookingDate' | 'payee' | 'description' | 'category' | 'classification' | 'account' | 'note' | 'amount';
 
 type TransactionPageFilters = {
   accountId?: Id<'financialAccounts'>;
@@ -324,17 +318,6 @@ function accountDisplayLabel(account: Doc<'financialAccounts'> | null) {
   }
 
   return account.name;
-}
-
-function currentPeriod() {
-  return new Date().toISOString().slice(0, 7);
-}
-
-function periodEndDate(period: string) {
-  const [year, month] = period.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month, 1));
-  date.setUTCMonth(date.getUTCMonth() + 1);
-  return date.toISOString().slice(0, 10);
 }
 
 async function accountLabelForTransaction(ctx: QueryCtx, userId: string, transaction: Doc<'transactions'> | null) {
@@ -590,8 +573,14 @@ function transactionMatchesPageFilters(
 
 async function loadTransactionSortLookups(ctx: QueryCtx, userId: string): Promise<TransactionSortLookups> {
   const [accounts, categories] = await Promise.all([
-    ctx.db.query('financialAccounts').withIndex('by_userId', (q) => q.eq('userId', userId)).take(500),
-    ctx.db.query('categories').withIndex('by_userId', (q) => q.eq('userId', userId)).take(500),
+    ctx.db
+      .query('financialAccounts')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .take(500),
+    ctx.db
+      .query('categories')
+      .withIndex('by_userId', (q) => q.eq('userId', userId))
+      .take(500),
   ]);
   return {
     accountsById: new Map(accounts.map((account) => [account._id, account])),
@@ -960,11 +949,7 @@ export const listTransactions = query({
   },
 });
 
-async function listTransactionsOffsetPageForUser(
-  ctx: QueryCtx,
-  userId: string,
-  args: ListTransactionsOffsetPageArgs,
-) {
+async function listTransactionsOffsetPageForUser(ctx: QueryCtx, userId: string, args: ListTransactionsOffsetPageArgs) {
   if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 100) {
     throw new ConvexError('Limit must be an integer between 1 and 100');
   }

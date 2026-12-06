@@ -110,6 +110,11 @@ so an account-list failure cannot blank the application shell.
   Reports, category-spending reads, repayment linking, transfer matching, and
   subscription detection must all choose status explicitly. See
   `decisions/0011-materialised-scheduled-transactions.md`.
+- A `YYYY-MM` spending or plan window ends at `periodEndDate` from
+  `banking/planActivity.ts` (the first day of the next month, exclusive).
+  That helper is the only definition of the bound: `Date.UTC` already reads
+  the 1-based month as the following month, and a second copy that added
+  another month counted August inside July.
 - Transfers are modeled as a separate match record, not by mutating one
   transaction into another. Imported transactions can create persisted
   `candidate` transfer matches, but transactions are classified as transfers
@@ -247,8 +252,8 @@ clears the link without moving or deleting the adopted bucket. See
    existing callback configuration. The UI reads the final auth request status
    through an authenticated Convex query.
 9. Convex cron runs background sync in provider-safe batches. Active,
-    rate-limited, and failed sync states share the dispatcher; failures receive a
-    growing retry backoff instead of becoming permanently silent.
+   rate-limited, and failed sync states share the dispatcher; failures receive a
+   growing retry backoff instead of becoming permanently silent.
 10. After a successful callback, Convex schedules an initial sync for the active
     accounts on that connection with small per-account delays. This keeps the
     import in Convex scheduled work while avoiding a 6-hour wait for the next
