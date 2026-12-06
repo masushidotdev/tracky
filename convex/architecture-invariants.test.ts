@@ -69,6 +69,13 @@ function compactWhitespace(value: string) {
   return value.replace(/\s+/g, ' ');
 }
 
+function declaresLocalPeriodBound(source: string) {
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, ' ');
+  const declaration =
+    /\bfunction\s+(?:periodEndDate|currentPeriod)\s*\(|\b(?:const|let|var)\s+(?:periodEndDate|currentPeriod)\s*(?::(?:=>|[^=;])+)?=\s*(?:async\s+)?(?:function\b\s*(?:[\w$]+\s*)?\(|(?:\((?:[^()]|\([^()]*\))*\)(?:\s*:[^=;]+)?|[\w$]+)\s*=>)/;
+  return declaration.test(withoutComments);
+}
+
 function matchingBraceIndex(source: string, openBraceIndex: number) {
   let depth = 0;
   let quote: '"' | "'" | '`' | null = null;
@@ -194,12 +201,10 @@ describe('architecture invariants', () => {
     // month. A second copy in banking/transactions.ts then added another month,
     // so July category spending included August. The bound lives in
     // banking/planActivity.ts; import periodEndDate and currentPeriod from there.
-    const declaration =
-      /function\s+(?:periodEndDate|currentPeriod)\s*\(|(?:const|let|var)\s+periodEndDate\s*=|(?:const|let|var)\s+currentPeriod\s*=\s*(?:function|\()/;
     const files: Array<string> = [];
 
     for (const file of convexSourceFiles()) {
-      if (declaration.test(readFileSync(file, 'utf8'))) {
+      if (declaresLocalPeriodBound(readFileSync(file, 'utf8'))) {
         files.push(relative(process.cwd(), file));
       }
     }
@@ -208,6 +213,18 @@ describe('architecture invariants', () => {
       files,
       'Import periodEndDate and currentPeriod from convex/banking/planActivity.ts. Do not reimplement them: Date.UTC(year, month, 1) is already the next month, and adding another month double-counts.',
     ).toEqual([join('convex', 'banking', 'planActivity.ts')]);
+  });
+
+  test.each([
+    ['const currentPeriod = (args.asOfDate ?? today).slice(0, 7);', false],
+    ['const currentPeriod = args.asOfDate.slice(0, 7);', false],
+    ['const periodEndDate: (p: string) => string = (p) => p;', true],
+    ['let periodEndDate = async p => p;', true],
+    ['var currentPeriod = function () { return today; };', true],
+    ['// function periodEndDate(', false],
+    ['/* function currentPeriod() {} */', false],
+  ])('detects local period bound declarations in %s', (source, expected) => {
+    expect(declaresLocalPeriodBound(source)).toBe(expected);
   });
 
   test('account balances are never read one row at a time', () => {
