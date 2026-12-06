@@ -95,6 +95,25 @@ Per esporre Tracky su un dominio pubblico (es. `https://tracky.example.com`, `ht
    - `tracky.example.com` -> `127.0.0.1:3000`
    - `convex.example.com` -> `127.0.0.1:3210` (con supporto WebSocket / header `Upgrade`)
    - `convex-site.example.com` -> `127.0.0.1:3211` (necessario per i webhook in ingresso: WorkOS, Enable Banking, Resend, Telegram)
+
+   Per Caddy, usa questa configurazione minima:
+
+   ```caddyfile
+   tracky.example.com {
+       reverse_proxy 127.0.0.1:3000
+   }
+
+   convex.example.com {
+       reverse_proxy 127.0.0.1:3210
+   }
+
+   convex-site.example.com {
+       reverse_proxy 127.0.0.1:3211
+   }
+   ```
+
+   Caddy ottiene e rinnova automaticamente i certificati TLS per questi domini pubblici. Il gestore `reverse_proxy` supporta automaticamente gli upgrade WebSocket: non servono header `Connection` o `Upgrade` manuali. Mantieni privata la porta della dashboard Convex opzionale (`6791`) e non aggiungerla a questa configurazione proxy pubblica.
+
 2. Esegui lo script di configurazione indicando i tuoi URL pubblici (preserva i segreti esistenti, imposta `DO_NOT_REQUIRE_SSL=false`, configura redirect/CORS/homepage su WorkOS e registra il webhook su `https://convex-site.example.com/workos/webhook`):
    ```bash
    node scripts/selfhost-setup.mjs \
