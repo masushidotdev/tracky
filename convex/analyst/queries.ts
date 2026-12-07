@@ -2,6 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { internalQuery } from '../_generated/server';
 import { latestBookedBalance } from '../banking/balances';
 import { effectiveFacilityUsedAmount } from '../banking/overdraft';
+import { currentPeriod, periodEndDate } from '../banking/planActivity';
 import { activePlanForUser, computePlanMonthState } from '../banking/planRead';
 import { buildMoneyBoxFundingPlan } from '../banking/planningMath';
 import { absoluteMinorUnits, decimalNumberToMinorUnits } from '../lib/money';
@@ -11,17 +12,9 @@ import { monthlyEquivalent } from './subscriptionMath';
 import { monthlyBaselineFromFutureCashflow } from './tools/simulate';
 import type { Doc, Id } from '../_generated/dataModel';
 
-function currentPeriod() {
-  return new Date().toISOString().slice(0, 7);
-}
-
 function addMonths(period: string, offset: number) {
   const [year, month] = period.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 7);
-}
-
-function periodEndDate(period: string) {
-  return `${addMonths(period, 1)}-01`;
 }
 
 function horizonEndDate(startMonth: string, horizonMonths: number) {
@@ -30,9 +23,9 @@ function horizonEndDate(startMonth: string, horizonMonths: number) {
 }
 
 function medianMonthlyMinor(values: Array<number>, currency: string) {
-  const ordered = values.map((value) => decimalNumberToMinorUnits(value, currency)).sort((left, right) =>
-    left < right ? -1 : left > right ? 1 : 0,
-  );
+  const ordered = values
+    .map((value) => decimalNumberToMinorUnits(value, currency))
+    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
   return ordered[Math.floor(ordered.length / 2)] ?? 0n;
 }
 
@@ -414,8 +407,7 @@ export const plannedItemsForUser = internalQuery({
                   .eq('userId', args.userId)
                   .eq('kind', kind)
                   .eq('status', args.status as (typeof expenseStatuses)[number]);
-                if (args.dateFrom && args.dateTo)
-                  return base.gte('dueDate', args.dateFrom).lte('dueDate', args.dateTo);
+                if (args.dateFrom && args.dateTo) return base.gte('dueDate', args.dateFrom).lte('dueDate', args.dateTo);
                 if (args.dateFrom) return base.gte('dueDate', args.dateFrom);
                 if (args.dateTo) return base.lte('dueDate', args.dateTo);
                 return base;
@@ -425,8 +417,7 @@ export const plannedItemsForUser = internalQuery({
               .query('plannedTransactions')
               .withIndex('by_userId_and_kind_and_dueDate', (q) => {
                 const base = q.eq('userId', args.userId).eq('kind', kind);
-                if (args.dateFrom && args.dateTo)
-                  return base.gte('dueDate', args.dateFrom).lte('dueDate', args.dateTo);
+                if (args.dateFrom && args.dateTo) return base.gte('dueDate', args.dateFrom).lte('dueDate', args.dateTo);
                 if (args.dateFrom) return base.gte('dueDate', args.dateFrom);
                 if (args.dateTo) return base.lte('dueDate', args.dateTo);
                 return base;
