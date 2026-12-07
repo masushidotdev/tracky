@@ -51,6 +51,9 @@ function isNavItemCurrent(item: { key: string; href: string }, currentPath: stri
   if (item.key === 'blog') {
     return currentPath.startsWith('/blog/') || currentPath.startsWith('/it/blog/');
   }
+  if (item.key === 'demo') {
+    return currentPath.startsWith('/demo/') || currentPath.startsWith('/it/demo/');
+  }
   return false;
 }
 

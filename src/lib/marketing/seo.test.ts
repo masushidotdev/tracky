@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 22 pages (44 URLs)', () => {
-    expect(marketingPages).toHaveLength(22);
+  test('inventory covers 23 pages (46 URLs)', () => {
+    expect(marketingPages).toHaveLength(23);
   });
 });
 
