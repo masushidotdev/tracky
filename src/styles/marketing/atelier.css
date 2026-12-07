@@ -1818,6 +1818,10 @@
   max-width: 68ch;
 }
 
+.mka-demo-switch {
+  margin: 0.75rem 0 0;
+}
+
 /* Responsive breakpoints */
 @media (max-width: 1160px) {
   .mka-header-inner {

@@ -5,6 +5,7 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 
+import { MARKETING_LASTMOD } from './pages';
 import { extractVisibleText } from './test-html';
 import { Route as TrackyVsYnabEnRoute, TrackyVsYnabEnView } from '@/routes/blog/tracky-vs-ynab';
 import { Route as TrackyVsYnabItRoute, TrackyVsYnabItView } from '@/routes/it/blog/tracky-vs-ynab';
@@ -187,12 +188,16 @@ describe('Tracky vs YNAB blog article markup', () => {
     },
   );
 
-  test('OG JPEG exists (PNG removed) and public/sitemap.xml includes both Tracky vs YNAB URLs with 2026-12-03 lastmod', () => {
+  test('OG JPEG exists (PNG removed) and public/sitemap.xml includes both Tracky vs YNAB URLs with current lastmod', () => {
     expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-ynab.jpg'))).toBe(true);
     expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-ynab.png'))).toBe(false);
     const sitemap = readFileSync(join(process.cwd(), 'public', 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain('<loc>https://www.trytracky.app/blog/tracky-vs-ynab</loc>\n    <lastmod>2026-12-03</lastmod>');
-    expect(sitemap).toContain('<loc>https://www.trytracky.app/it/blog/tracky-vs-ynab</loc>\n    <lastmod>2026-12-03</lastmod>');
+    expect(sitemap).toContain(
+      `<loc>https://www.trytracky.app/blog/tracky-vs-ynab</loc>\n    <lastmod>${MARKETING_LASTMOD}</lastmod>`,
+    );
+    expect(sitemap).toContain(
+      `<loc>https://www.trytracky.app/it/blog/tracky-vs-ynab</loc>\n    <lastmod>${MARKETING_LASTMOD}</lastmod>`,
+    );
   });
 
   test('all four in-article WebP/JPEG assets exist in public/blog/tracky-vs-ynab', () => {
