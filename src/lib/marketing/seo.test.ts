@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 23 pages (46 URLs)', () => {
-    expect(marketingPages).toHaveLength(23);
+  test('inventory covers 24 pages (48 URLs)', () => {
+    expect(marketingPages).toHaveLength(24);
   });
 });
 
@@ -343,6 +343,63 @@ describe('buildMarketingHead', () => {
     });
   });
 
+  test('Tracky vs Firefly III blog routes resolve bilingual hreflang pair and OG image', () => {
+    const ogImage = ogImageFor('blog-tracky-vs-firefly-iii');
+    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-tracky-vs-firefly-iii.png');
+
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/blog/tracky-vs-firefly-iii',
+      ogImage,
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/blog/tracky-vs-firefly-iii',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-firefly-iii',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-firefly-iii',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-firefly-iii',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/blog/tracky-vs-firefly-iii',
+      ogImage,
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-firefly-iii',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-firefly-iii',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-firefly-iii',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-firefly-iii',
+    });
+  });
+
   test('public demo routes resolve bilingual hreflang pair', () => {
     const enHead = buildMarketingHead({
       ...base,
@@ -385,6 +442,7 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-self-hosting-docker')).toContain('og-blog-self-hosting-docker.png');
     expect(ogImageFor('blog-tracky-vs-actual-budget')).toContain('og-blog-tracky-vs-actual-budget.jpg');
     expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.jpg');
+    expect(ogImageFor('blog-tracky-vs-firefly-iii')).toContain('og-blog-tracky-vs-firefly-iii.png');
     expect(ogImageFor('unknown-key')).toContain('og-default.png');
   });
 });

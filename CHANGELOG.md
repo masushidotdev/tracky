@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Tracky vs Firefly III blog article (EN/IT)**: Added bilingual comparison blog articles at `/blog/tracky-vs-firefly-iii` and `/it/blog/tracky-vs-firefly-iii`.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

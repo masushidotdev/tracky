@@ -144,6 +144,13 @@ export const marketingPages: Array<MarketingPage> = [
     priority: 0.8,
     changefreq: 'monthly',
   },
+  {
+    key: 'blog-tracky-vs-firefly-iii',
+    en: '/blog/tracky-vs-firefly-iii',
+    it: '/it/blog/tracky-vs-firefly-iii',
+    priority: 0.8,
+    changefreq: 'monthly',
+  },
 ];
 
 /** Bump when marketing copy changes; used as sitemap lastmod. */

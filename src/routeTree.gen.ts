@@ -26,6 +26,7 @@ import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSelfHostingTrackyDockerRouteImport } from './routes/blog/self-hosting-tracky-docker'
 import { Route as BlogTrackyV010RouteImport } from './routes/blog/tracky-v0-1-0'
 import { Route as BlogTrackyVsActualBudgetRouteImport } from './routes/blog/tracky-vs-actual-budget'
+import { Route as BlogTrackyVsFireflyIiiRouteImport } from './routes/blog/tracky-vs-firefly-iii'
 import { Route as BlogTrackyVsYnabRouteImport } from './routes/blog/tracky-vs-ynab'
 import { Route as DemoPlanRouteImport } from './routes/demo_.plan'
 import { Route as FeaturesAiAnalystRouteImport } from './routes/features/ai-analyst'
@@ -49,6 +50,7 @@ import { Route as ItBlogIndexRouteImport } from './routes/it/blog/index'
 import { Route as ItBlogSelfHostingTrackyDockerRouteImport } from './routes/it/blog/self-hosting-tracky-docker'
 import { Route as ItBlogTrackyV010RouteImport } from './routes/it/blog/tracky-v0-1-0'
 import { Route as ItBlogTrackyVsActualBudgetRouteImport } from './routes/it/blog/tracky-vs-actual-budget'
+import { Route as ItBlogTrackyVsFireflyIiiRouteImport } from './routes/it/blog/tracky-vs-firefly-iii'
 import { Route as ItBlogTrackyVsYnabRouteImport } from './routes/it/blog/tracky-vs-ynab'
 import { Route as ItDemoPianoRouteImport } from './routes/it/demo_.piano'
 import { Route as ItFunzioniAnalystAiRouteImport } from './routes/it/funzioni/analyst-ai'
@@ -169,6 +171,11 @@ const BlogTrackyVsActualBudgetRoute =
     path: '/blog/tracky-vs-actual-budget',
     getParentRoute: () => rootRouteImport,
   } as any)
+const BlogTrackyVsFireflyIiiRoute = BlogTrackyVsFireflyIiiRouteImport.update({
+  id: '/blog/tracky-vs-firefly-iii',
+  path: '/blog/tracky-vs-firefly-iii',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogTrackyVsYnabRoute = BlogTrackyVsYnabRouteImport.update({
   id: '/blog/tracky-vs-ynab',
   path: '/blog/tracky-vs-ynab',
@@ -287,6 +294,12 @@ const ItBlogTrackyVsActualBudgetRoute =
   ItBlogTrackyVsActualBudgetRouteImport.update({
     id: '/it/blog/tracky-vs-actual-budget',
     path: '/it/blog/tracky-vs-actual-budget',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ItBlogTrackyVsFireflyIiiRoute =
+  ItBlogTrackyVsFireflyIiiRouteImport.update({
+    id: '/it/blog/tracky-vs-firefly-iii',
+    path: '/it/blog/tracky-vs-firefly-iii',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ItBlogTrackyVsYnabRoute = ItBlogTrackyVsYnabRouteImport.update({
@@ -501,6 +514,7 @@ export interface FileRoutesByFullPath {
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
+  '/blog/tracky-vs-firefly-iii': typeof BlogTrackyVsFireflyIiiRoute
   '/blog/tracky-vs-ynab': typeof BlogTrackyVsYnabRoute
   '/demo/plan': typeof DemoPlanRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
@@ -524,6 +538,7 @@ export interface FileRoutesByFullPath {
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
+  '/it/blog/tracky-vs-firefly-iii': typeof ItBlogTrackyVsFireflyIiiRoute
   '/it/blog/tracky-vs-ynab': typeof ItBlogTrackyVsYnabRoute
   '/it/demo/piano': typeof ItDemoPianoRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
@@ -575,6 +590,7 @@ export interface FileRoutesByTo {
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
+  '/blog/tracky-vs-firefly-iii': typeof BlogTrackyVsFireflyIiiRoute
   '/blog/tracky-vs-ynab': typeof BlogTrackyVsYnabRoute
   '/demo/plan': typeof DemoPlanRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
@@ -598,6 +614,7 @@ export interface FileRoutesByTo {
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
+  '/it/blog/tracky-vs-firefly-iii': typeof ItBlogTrackyVsFireflyIiiRoute
   '/it/blog/tracky-vs-ynab': typeof ItBlogTrackyVsYnabRoute
   '/it/demo/piano': typeof ItDemoPianoRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
@@ -650,6 +667,7 @@ export interface FileRoutesById {
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
+  '/blog/tracky-vs-firefly-iii': typeof BlogTrackyVsFireflyIiiRoute
   '/blog/tracky-vs-ynab': typeof BlogTrackyVsYnabRoute
   '/demo_/plan': typeof DemoPlanRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
@@ -673,6 +691,7 @@ export interface FileRoutesById {
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
+  '/it/blog/tracky-vs-firefly-iii': typeof ItBlogTrackyVsFireflyIiiRoute
   '/it/blog/tracky-vs-ynab': typeof ItBlogTrackyVsYnabRoute
   '/it/demo_/piano': typeof ItDemoPianoRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
@@ -726,6 +745,7 @@ export interface FileRouteTypes {
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
+    | '/blog/tracky-vs-firefly-iii'
     | '/blog/tracky-vs-ynab'
     | '/demo/plan'
     | '/features/ai-analyst'
@@ -749,6 +769,7 @@ export interface FileRouteTypes {
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
+    | '/it/blog/tracky-vs-firefly-iii'
     | '/it/blog/tracky-vs-ynab'
     | '/it/demo/piano'
     | '/it/funzioni/analyst-ai'
@@ -800,6 +821,7 @@ export interface FileRouteTypes {
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
+    | '/blog/tracky-vs-firefly-iii'
     | '/blog/tracky-vs-ynab'
     | '/demo/plan'
     | '/features/ai-analyst'
@@ -823,6 +845,7 @@ export interface FileRouteTypes {
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
+    | '/it/blog/tracky-vs-firefly-iii'
     | '/it/blog/tracky-vs-ynab'
     | '/it/demo/piano'
     | '/it/funzioni/analyst-ai'
@@ -874,6 +897,7 @@ export interface FileRouteTypes {
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
+    | '/blog/tracky-vs-firefly-iii'
     | '/blog/tracky-vs-ynab'
     | '/demo_/plan'
     | '/features/ai-analyst'
@@ -897,6 +921,7 @@ export interface FileRouteTypes {
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
+    | '/it/blog/tracky-vs-firefly-iii'
     | '/it/blog/tracky-vs-ynab'
     | '/it/demo_/piano'
     | '/it/funzioni/analyst-ai'
@@ -950,6 +975,7 @@ export interface RootRouteChildren {
   BlogSelfHostingTrackyDockerRoute: typeof BlogSelfHostingTrackyDockerRoute
   BlogTrackyV010Route: typeof BlogTrackyV010Route
   BlogTrackyVsActualBudgetRoute: typeof BlogTrackyVsActualBudgetRoute
+  BlogTrackyVsFireflyIiiRoute: typeof BlogTrackyVsFireflyIiiRoute
   BlogTrackyVsYnabRoute: typeof BlogTrackyVsYnabRoute
   DemoPlanRoute: typeof DemoPlanRoute
   FeaturesAiAnalystRoute: typeof FeaturesAiAnalystRoute
@@ -973,6 +999,7 @@ export interface RootRouteChildren {
   ItBlogSelfHostingTrackyDockerRoute: typeof ItBlogSelfHostingTrackyDockerRoute
   ItBlogTrackyV010Route: typeof ItBlogTrackyV010Route
   ItBlogTrackyVsActualBudgetRoute: typeof ItBlogTrackyVsActualBudgetRoute
+  ItBlogTrackyVsFireflyIiiRoute: typeof ItBlogTrackyVsFireflyIiiRoute
   ItBlogTrackyVsYnabRoute: typeof ItBlogTrackyVsYnabRoute
   ItDemoPianoRoute: typeof ItDemoPianoRoute
   ItFunzioniAnalystAiRoute: typeof ItFunzioniAnalystAiRoute
@@ -1105,6 +1132,13 @@ declare module '@tanstack/react-router' {
       path: '/blog/tracky-vs-actual-budget'
       fullPath: '/blog/tracky-vs-actual-budget'
       preLoaderRoute: typeof BlogTrackyVsActualBudgetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/tracky-vs-firefly-iii': {
+      id: '/blog/tracky-vs-firefly-iii'
+      path: '/blog/tracky-vs-firefly-iii'
+      fullPath: '/blog/tracky-vs-firefly-iii'
+      preLoaderRoute: typeof BlogTrackyVsFireflyIiiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/tracky-vs-ynab': {
@@ -1266,6 +1300,13 @@ declare module '@tanstack/react-router' {
       path: '/it/blog/tracky-vs-actual-budget'
       fullPath: '/it/blog/tracky-vs-actual-budget'
       preLoaderRoute: typeof ItBlogTrackyVsActualBudgetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/blog/tracky-vs-firefly-iii': {
+      id: '/it/blog/tracky-vs-firefly-iii'
+      path: '/it/blog/tracky-vs-firefly-iii'
+      fullPath: '/it/blog/tracky-vs-firefly-iii'
+      preLoaderRoute: typeof ItBlogTrackyVsFireflyIiiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/it/blog/tracky-vs-ynab': {
@@ -1629,6 +1670,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogSelfHostingTrackyDockerRoute: BlogSelfHostingTrackyDockerRoute,
   BlogTrackyV010Route: BlogTrackyV010Route,
   BlogTrackyVsActualBudgetRoute: BlogTrackyVsActualBudgetRoute,
+  BlogTrackyVsFireflyIiiRoute: BlogTrackyVsFireflyIiiRoute,
   BlogTrackyVsYnabRoute: BlogTrackyVsYnabRoute,
   DemoPlanRoute: DemoPlanRoute,
   FeaturesAiAnalystRoute: FeaturesAiAnalystRoute,
@@ -1652,6 +1694,7 @@ const rootRouteChildren: RootRouteChildren = {
   ItBlogSelfHostingTrackyDockerRoute: ItBlogSelfHostingTrackyDockerRoute,
   ItBlogTrackyV010Route: ItBlogTrackyV010Route,
   ItBlogTrackyVsActualBudgetRoute: ItBlogTrackyVsActualBudgetRoute,
+  ItBlogTrackyVsFireflyIiiRoute: ItBlogTrackyVsFireflyIiiRoute,
   ItBlogTrackyVsYnabRoute: ItBlogTrackyVsYnabRoute,
   ItDemoPianoRoute: ItDemoPianoRoute,
   ItFunzioniAnalystAiRoute: ItFunzioniAnalystAiRoute,

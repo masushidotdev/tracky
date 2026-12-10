@@ -594,6 +594,14 @@ export function TrackyVsYnabItView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Articolo',
+            title: 'Tracky vs Firefly III: quale scegliere?',
+            description:
+              'Budget a base zero e Flusso di cassa a confronto con contabilità in partita doppia, multi-valuta e self-hosting di Firefly III.',
+            href: '/it/blog/tracky-vs-firefly-iii',
+            ctaLabel: "Leggi l'articolo →",
+          },
+          {
+            kicker: 'Articolo',
             title: 'Tracky vs Actual Budget: quale scegliere?',
             description: 'Confronto quotidiano con Actual Budget, inclusi importatori YNAB e app desktop offline.',
             href: '/it/blog/tracky-vs-actual-budget',
