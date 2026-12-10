@@ -164,7 +164,7 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
           <SectionHead
             kicker="Per iniziare"
             title="Premessa, fonti e perché i due progetti divergono"
-            subtitle="Open source e self-hostable da entrambe le parti, ma costruiti su modelli mentali diversi."
+            subtitle="Open source e self-hosting da entrambe le parti, ma costruiti su modelli mentali diversi."
           />
 
           <div className="mka-b1-prose">
@@ -214,8 +214,7 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
                 un conto: il denaro nei piggy bank non viene sottratto dal saldo totale del conto.
               </p>
               <p>
-                <strong>Tracky</strong> nasce sull’
-                <a href={ZERO_BASED_GUIDE_URL}>assegnazione a base zero</a>. Nella griglia del{' '}
+                <strong>Tracky</strong> nasce sull’<a href={ZERO_BASED_GUIDE_URL}>assegnazione a base zero</a>. Nella griglia del{' '}
                 <a href={ZERO_BASED_PLAN_URL}>Piano</a> ogni bucket mostra <em>Assegnato</em>, <em>Attività</em> e{' '}
                 <em>Disponibile</em>, alimentati dai saldi liquidi osservati finché <em>Da assegnare</em> arriva a zero.
                 I bucket supportano target a cadenza <em>Settimanale</em>, <em>Mensile</em>, <em>Annuale</em> e{' '}
@@ -498,8 +497,7 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
                 disposizione un{' '}
                 <a href={FIREFLY_DEMO_DOC_URL} target="_blank" rel="noopener noreferrer">
                   sito demo pubblico ufficiale ↗
-                </a>
-                , mentre Tracky offre una <a href={DEMO_URL}>demo della dashboard senza account</a> e una{' '}
+                </a>, mentre Tracky offre una <a href={DEMO_URL}>demo della dashboard senza account</a> e una{' '}
                 <a href={PLAN_DEMO_URL}>demo del Piano in sola lettura</a> con dati finti in euro. Se in futuro volessi
                 spostare i movimenti da Firefly III a Tracky, esporta il CSV da Firefly III e importalo tramite la
                 mappatura colonne di Tracky: non esiste un importatore dedicato per Firefly III.

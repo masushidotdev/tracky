@@ -490,8 +490,7 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
                 If you are still deciding, both projects let you explore before committing: Firefly III runs an{' '}
                 <a href={FIREFLY_DEMO_DOC_URL} target="_blank" rel="noopener noreferrer">
                   official public demo website ↗
-                </a>
-                , and Tracky offers a <a href={DEMO_URL}>no-signup dashboard demo</a> and a{' '}
+                </a>, and Tracky offers a <a href={DEMO_URL}>no-signup dashboard demo</a> and a{' '}
                 <a href={PLAN_DEMO_URL}>read-only Plan demo</a> with sample euro data. If you ever move transactions from
                 Firefly III to Tracky, export CSV from Firefly III and import it with Tracky’s CSV column mapper —
                 there is no dedicated Firefly III importer in Tracky.
