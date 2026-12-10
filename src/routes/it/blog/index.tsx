@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexItPosts: Array<BlogPostSummary> = [
   {
+    slug: 'tracky-vs-firefly-iii',
+    href: '/it/blog/tracky-vs-firefly-iii',
+    title: 'Tracky vs Firefly III: quale scegliere?',
+    description:
+      'Guida pratica del maintainer di Tracky a confronto con Firefly III su budget a base zero, flusso di cassa, valute, importazioni, self-hosting e licenze.',
+    datePublished: '2026-12-10',
+    dateLabel: '10 dic 2026',
+    tag: 'Confronto',
+    tagTone: 'sage',
+  },
+  {
     slug: 'tracky-vs-ynab',
     href: '/it/blog/tracky-vs-ynab',
     title: 'Tracky vs YNAB: quale scegliere?',
