@@ -49,6 +49,16 @@ import {
   TrackyVsYnabItView,
   trackyVsYnabArticleItFaq,
 } from '@/routes/it/blog/tracky-vs-ynab';
+import {
+  Route as BlogVsFireflyEnRoute,
+  TrackyVsFireflyIiiEnView,
+  trackyVsFireflyIiiArticleEnFaq,
+} from '@/routes/blog/tracky-vs-firefly-iii';
+import {
+  Route as BlogVsFireflyItRoute,
+  TrackyVsFireflyIiiItView,
+  trackyVsFireflyIiiArticleItFaq,
+} from '@/routes/it/blog/tracky-vs-firefly-iii';
 
 const loggedOutAuth = {
   user: null,
@@ -298,9 +308,31 @@ const b1Pages = [
     faq: trackyVsYnabArticleItFaq,
     blogDate: '2026-12-03',
   },
+  {
+    name: 'EN Blog Tracky vs Firefly III',
+    locale: 'en' as const,
+    path: '/blog/tracky-vs-firefly-iii',
+    altPath: '/it/blog/tracky-vs-firefly-iii',
+    altLang: 'it',
+    Component: TrackyVsFireflyIiiEnView,
+    Route: BlogVsFireflyEnRoute,
+    faq: trackyVsFireflyIiiArticleEnFaq,
+    blogDate: '2026-12-10',
+  },
+  {
+    name: 'IT Blog Tracky vs Firefly III',
+    locale: 'it' as const,
+    path: '/it/blog/tracky-vs-firefly-iii',
+    altPath: '/blog/tracky-vs-firefly-iii',
+    altLang: 'en',
+    Component: TrackyVsFireflyIiiItView,
+    Route: BlogVsFireflyItRoute,
+    faq: trackyVsFireflyIiiArticleItFaq,
+    blogDate: '2026-12-10',
+  },
 ];
 
-describe('Atelier Phase b1 marketing pages (20 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (22 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {
