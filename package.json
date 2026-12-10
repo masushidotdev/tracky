@@ -116,7 +116,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "convex-test": "^0.0.64",
+    "convex-test": "^0.0.76",
     "dotenv": "^18.0.9",
     "esbuild": "0.28.2",
     "github-slugger": "^2.0.0",
