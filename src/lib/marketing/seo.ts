@@ -173,6 +173,7 @@ const OG_FILES: Record<string, string> = {
   'blog-self-hosting-docker': 'og-blog-self-hosting-docker.png',
   'blog-tracky-vs-actual-budget': 'og-blog-tracky-vs-actual-budget.jpg',
   'blog-tracky-vs-ynab': 'og-blog-tracky-vs-ynab.jpg',
+  'blog-tracky-vs-firefly-iii': 'og-blog-tracky-vs-firefly-iii.png',
 };
 
 export function ogImageFor(key: string): string {

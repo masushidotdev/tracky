@@ -14,6 +14,8 @@ describe('isBlockedEdgePath', () => {
     expect(isBlockedEdgePath('/blog/tracky-vs-actual-budget')).toBe(false);
     expect(isBlockedEdgePath('/blog/tracky-vs-ynab')).toBe(false);
     expect(isBlockedEdgePath('/it/blog/tracky-vs-ynab')).toBe(false);
+    expect(isBlockedEdgePath('/blog/tracky-vs-firefly-iii')).toBe(false);
+    expect(isBlockedEdgePath('/it/blog/tracky-vs-firefly-iii')).toBe(false);
     expect(isBlockedEdgePath('/docs/cdn-cgi')).toBe(false);
     expect(isBlockedEdgePath('/cdn-cginfo')).toBe(false);
     expect(isBlockedEdgePath('/app?next=/cdn-cgi/local/scheduled')).toBe(false);

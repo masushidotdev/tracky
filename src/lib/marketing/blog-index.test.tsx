@@ -35,6 +35,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexEnView,
       Route: BlogIndexEnRoute,
       posts: blogIndexEnPosts,
+      expectedVsFireflyHref: '/blog/tracky-vs-firefly-iii',
       expectedVsYnabHref: '/blog/tracky-vs-ynab',
       expectedVsActualHref: '/blog/tracky-vs-actual-budget',
       expectedDockerHref: '/blog/self-hosting-tracky-docker',
@@ -51,6 +52,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexItView,
       Route: BlogIndexItRoute,
       posts: blogIndexItPosts,
+      expectedVsFireflyHref: '/it/blog/tracky-vs-firefly-iii',
       expectedVsYnabHref: '/it/blog/tracky-vs-ynab',
       expectedVsActualHref: '/it/blog/tracky-vs-actual-budget',
       expectedDockerHref: '/it/blog/self-hosting-tracky-docker',
@@ -68,6 +70,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component,
       Route,
       posts,
+      expectedVsFireflyHref,
       expectedVsYnabHref,
       expectedVsActualHref,
       expectedDockerHref,
@@ -83,20 +86,24 @@ describe('Blog index pages (EN and IT)', () => {
       const h1Matches = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? [];
       expect(h1Matches).toHaveLength(1);
 
-      // Post cards rendered newest-first: Tracky vs YNAB, Tracky vs Actual Budget, Docker, v0.1.0
+      // Post cards rendered newest-first: Firefly III, YNAB, Actual Budget, Docker, v0.1.0
+      const vsFireflyIdx = html.indexOf(`href="${expectedVsFireflyHref}"`);
       const vsYnabIdx = html.indexOf(`href="${expectedVsYnabHref}"`);
       const vsActualIdx = html.indexOf(`href="${expectedVsActualHref}"`);
       const dockerIdx = html.indexOf(`href="${expectedDockerHref}"`);
       const v010Idx = html.indexOf(`href="${expectedV010Href}"`);
+      expect(vsFireflyIdx).toBeGreaterThan(-1);
       expect(vsYnabIdx).toBeGreaterThan(-1);
       expect(vsActualIdx).toBeGreaterThan(-1);
       expect(dockerIdx).toBeGreaterThan(-1);
       expect(v010Idx).toBeGreaterThan(-1);
+      expect(vsFireflyIdx).toBeLessThan(vsYnabIdx);
       expect(vsYnabIdx).toBeLessThan(vsActualIdx);
       expect(vsActualIdx).toBeLessThan(dockerIdx);
       expect(dockerIdx).toBeLessThan(v010Idx);
 
       // Time tags and tag chips
+      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-10">');
       expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-03">');
       expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-01">');
       expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-11-26">');
@@ -169,24 +176,30 @@ describe('Blog index pages (EN and IT)', () => {
       expect(blogLd?.blogPost[0]).toMatchObject({
         headline: posts[0].title,
         url: `${SITE_ORIGIN}${posts[0].href}`,
-        datePublished: '2026-12-03',
+        datePublished: '2026-12-10',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[1]).toMatchObject({
         headline: posts[1].title,
         url: `${SITE_ORIGIN}${posts[1].href}`,
-        datePublished: '2026-12-01',
+        datePublished: '2026-12-03',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[2]).toMatchObject({
         headline: posts[2].title,
         url: `${SITE_ORIGIN}${posts[2].href}`,
-        datePublished: '2026-11-26',
+        datePublished: '2026-12-01',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[3]).toMatchObject({
         headline: posts[3].title,
         url: `${SITE_ORIGIN}${posts[3].href}`,
+        datePublished: '2026-11-26',
+        inLanguage: locale,
+      });
+      expect(blogLd?.blogPost[4]).toMatchObject({
+        headline: posts[4].title,
+        url: `${SITE_ORIGIN}${posts[4].href}`,
         datePublished: '2026-11-24',
         inLanguage: locale,
       });
@@ -210,6 +223,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
 
     const footerMatch = html.match(/<footer class="mka-footer">([\s\S]*?)<\/footer>/);
     expect(footerMatch?.[1]).toContain('<a href="/blog">Blog</a>');
+    expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-firefly-iii"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-ynab"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-actual-budget"');
     expect(footerMatch?.[1]).toContain('href="/blog/self-hosting-tracky-docker"');
@@ -231,6 +245,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
 
     const footerMatch = html.match(/<footer class="mka-footer">([\s\S]*?)<\/footer>/);
     expect(footerMatch?.[1]).toContain('<a href="/it/blog">Blog</a>');
+    expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-firefly-iii"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-ynab"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-actual-budget"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/self-hosting-tracky-docker"');
