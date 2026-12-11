@@ -7,7 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- **Tracky vs Firefly III blog article (EN/IT)**: Added bilingual comparison blog articles at `/blog/tracky-vs-firefly-iii` and `/it/blog/tracky-vs-firefly-iii`.
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- **Public zero-based plan demo (EN/IT)**: Added a read-only demo of the zero-based Plan at `/demo/plan` (EN) and `/it/demo/piano` (IT), backed by a deterministic fake euro household (income 2.400 €, 4 groups, 10 buckets, Ready to assign = 0) with a fake-data banner, sitemap entries and links to and from `/demo`. A test pins the zero-based invariants. ([#107](https://github.com/masushidotdev/tracky/pull/107))
+- **Tracky vs Firefly III blog article (EN/IT)**: Added bilingual comparison blog articles at `/blog/tracky-vs-firefly-iii` and `/it/blog/tracky-vs-firefly-iii`, with the maintainer disclosure up front and where Firefly III is the better choice. ([#113](https://github.com/masushidotdev/tracky/pull/113))
+- **CSV booking dates with ISO timestamps**: CSV import now accepts ISO timestamps (for example `2026-12-04T00:15+01:00`) in the booking date column when the date format is automatic or `YYYY-MM-DD`. The time and optional offset are validated, then the written calendar date is used. The EN and IT CSV guides include an offset example. Community contribution by @izbari. ([#102](https://github.com/masushidotdev/tracky/pull/102))
+- **Caddy reverse-proxy example for self-hosting**: The English self-hosting guide now has a minimal Caddyfile for the app, the Convex API and Convex HTTP actions. Community contribution by @Imhamza86. ([#104](https://github.com/masushidotdev/tracky/pull/104))
+
+### Fixed
+
+- **Category spending counted two months**: `getSpendingByCategory` computed the end of the month twice, so category spending for `2026-07` also included all of August. Category spending and the Analyst spending read now share one `periodEndDate` / `currentPeriod`, and an architecture test fails if another copy is declared under `convex/`. Found and fixed by samwise, the repo's review agent. ([#106](https://github.com/masushidotdev/tracky/pull/106))
+
+### Tests
+
+- Added unit tests for `src/lib/format.ts`. Community contribution by @h55n. ([#103](https://github.com/masushidotdev/tracky/pull/103))
+- Added unit tests for `parseBankConnectionSearch` and `isNavItemActive`. Community contribution by @NginxL. ([#105](https://github.com/masushidotdev/tracky/pull/105))
+
+### Dependencies
+
+- Bumped `ai` from `7.0.150` to `7.1.4` together with `@ai-sdk/otel` from `1.0.150` to `1.0.195`, so the tree keeps a single copy of the provider types (supersedes Dependabot #108). ([#114](https://github.com/masushidotdev/tracky/pull/114))
+- Bumped `lucide-react` from `1.61.0` to `1.88.0`. ([#112](https://github.com/masushidotdev/tracky/pull/112))
+- Bumped `tailwindcss` from `4.3.3` to `4.3.5`. ([#111](https://github.com/masushidotdev/tracky/pull/111))
+- Bumped `vitest` from `5.0.5` to `5.1.2`. ([#110](https://github.com/masushidotdev/tracky/pull/110))
+- Bumped `convex-test` from `0.0.64` to `0.0.76`. ([#109](https://github.com/masushidotdev/tracky/pull/109))
+
+### Notes
+
+- **Self-hosting**: No changes to `Dockerfile`, `docker-compose.yml`, `docker/`, `.env.selfhost.example`, or required environment variables since `v0.3.0`.
+
+**Full changelog**: https://github.com/masushidotdev/tracky/compare/v0.3.0...v0.4.0
 
 ## [0.3.0] - 2026-12-04
 
@@ -166,7 +196,8 @@ First public tagged release of Tracky, covering the initial public release (`654
 
 - Added weekly Dependabot updates and updated dependency families across Node 22-compatible releases, including `streamdown` `2.5.0` → `2.6.0` (#11), `vite` `8.1.5` → `8.3.0` (#9), broad Node 22 updates (#26), security and major framework upgrades including AI SDK 7, Convex components, TanStack, and React (#55), `@cloudflare/vite-plugin`, `wrangler`, `hono`, and ESLint/minimatch security updates (#62), and `svix` `2.8.0` → `2.10.0` (#57).
 
-[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/masushidotdev/tracky/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/masushidotdev/tracky/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/masushidotdev/tracky/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/masushidotdev/tracky/releases/tag/v0.1.0
