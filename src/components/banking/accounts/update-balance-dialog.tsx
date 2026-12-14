@@ -20,6 +20,7 @@ import { accountLabel } from '@/lib/accounts';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 import { moneyInputValue, parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function UpdateBalanceDialog({
   onOpenChange,
@@ -40,7 +41,7 @@ export function UpdateBalanceDialog({
   React.useEffect(() => {
     if (!open || !row) return;
     setAmount(row.latestBalance ? moneyInputValue(row.latestBalance.amount) : '');
-    setReferenceDate(row.latestBalance?.referenceDate ?? new Date().toISOString().slice(0, 10));
+    setReferenceDate(row.latestBalance?.referenceDate ?? todayIso());
   }, [open, row]);
 
   const canSubmit = Boolean(row && amount.trim() && referenceDate) && !isPending(pendingKey);

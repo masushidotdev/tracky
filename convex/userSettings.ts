@@ -27,6 +27,8 @@ function resolveSettings(userId: string, settings: Doc<'userSettings'> | null) {
     userId,
     planTier: settings?.planTier ?? ('free' as const),
     timeZone: resolveTimeZone(settings),
+    // Lets the app tell a zone the user (or the first load) stored from the UTC default.
+    hasStoredTimeZone: Boolean(settings?.timeZone && isValidTimeZone(settings.timeZone)),
     notifications: settings?.notifications ?? {
       billReminderLeadDays: [...DEFAULT_NOTIFICATION_PREFERENCES.billReminderLeadDays],
       emailEnabled: DEFAULT_NOTIFICATION_PREFERENCES.emailEnabled,

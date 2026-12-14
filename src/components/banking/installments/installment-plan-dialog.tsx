@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/lib/i18n';
+import { todayIso } from '@/lib/format';
 
 export function InstallmentPlanDialog({
   facilities,
@@ -41,7 +42,7 @@ export function InstallmentPlanDialog({
     principalAmount: '',
     monthlyPaymentAmount: '',
     installmentCount: '',
-    startDate: new Date().toISOString().slice(0, 10),
+    startDate: todayIso(),
     nextPaymentDate: '',
   });
 
@@ -69,7 +70,7 @@ export function InstallmentPlanDialog({
       principalAmount: '',
       monthlyPaymentAmount: '',
       installmentCount: '',
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: todayIso(),
       nextPaymentDate: '',
     });
   }, [mode, open, plan]);

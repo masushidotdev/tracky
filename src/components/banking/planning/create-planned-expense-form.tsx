@@ -27,6 +27,7 @@ import { accountLabel } from '@/lib/accounts';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 import { parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function CreatePlannedExpenseForm({
   accounts,
@@ -45,7 +46,7 @@ export function CreatePlannedExpenseForm({
   const [account, setAccount] = React.useState<Id<'financialAccounts'> | undefined>(initialAccountId);
   const [amount, setAmount] = React.useState('');
   const [direction, setDirection] = React.useState<'inflow' | 'outflow'>('outflow');
-  const [dueDate, setDueDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [dueDate, setDueDate] = React.useState(todayIso());
   const [createMoneyBox, setCreateMoneyBox] = React.useState(false);
   const [recurringExpense, setRecurringExpense] = React.useState(false);
   const [recurrenceInterval, setRecurrenceInterval] = React.useState<RecurrenceInterval>('day');

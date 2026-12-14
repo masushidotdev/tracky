@@ -31,6 +31,7 @@ import { useAuthedQuery } from '@/hooks/use-authed-query';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 import { moneyInputValue, parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 type LoanOverview = FunctionReturnType<typeof api.banking.loans.getLoanOverview>;
 type ProjectionDatum = {
@@ -319,7 +320,7 @@ export function LoanDetailView({
     if (!overview || !balanceOpen) return;
     const outstanding = overview.activePlan?.outstandingAmount ?? overview.facility.usedAmount;
     setBalanceValue(moneyInputValue(outstanding, intlLocale));
-    setAdjustmentDate(new Date().toISOString().slice(0, 10));
+    setAdjustmentDate(todayIso());
     setBalanceNotes('');
   }, [balanceOpen, intlLocale, overview]);
 

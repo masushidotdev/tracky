@@ -25,6 +25,7 @@ import { usePendingAction } from '@/hooks/use-pending-action';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 import { parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function RegisterContributionDialog({
   funding,
@@ -55,7 +56,7 @@ export function RegisterContributionDialog({
   React.useEffect(() => {
     if (!open) return;
     setAmount(funding?.suggestedAmount ? moneyAmountInputValue(funding.suggestedAmount) : '');
-    setContributionDate(new Date().toISOString().slice(0, 10));
+    setContributionDate(todayIso());
     setSelectedTransactionId('none');
   }, [funding?.suggestedAmount, moneyBox?._id, open]);
 

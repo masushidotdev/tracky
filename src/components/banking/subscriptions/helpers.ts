@@ -3,13 +3,14 @@ import type { Doc } from '../../../../convex/_generated/dataModel';
 import type { TranslationKey, useI18n } from '@/lib/i18n';
 import type { Money } from '@/lib/money';
 import { Badge } from '@/components/ui/badge';
+import { todayIso } from '@/lib/format';
 
 export type Subscription = Doc<'subscriptions'>;
 export type Transaction = Doc<'transactions'>;
 export type Account = Doc<'financialAccounts'>;
 
 export function todayDate() {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 function daysUntil(date: string) {

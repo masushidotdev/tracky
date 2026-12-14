@@ -12,6 +12,7 @@ import { ProfileBootstrap } from '@/components/auth/profile-bootstrap';
 import { SiteHeader } from '@/components/site-header';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { OnboardingMilestoneFlusher } from '@/lib/analytics/onboarding-milestone-flusher';
+import { UserTimeZoneBoundary } from '@/lib/user-time-zone-sync';
 import { BalancePrivacyProvider } from '@/lib/balance-privacy-context';
 import { BALANCE_PRIVACY_COOKIE, parseBalancePrivacyValue, readBalancePrivacyCookie } from '@/lib/balance-privacy';
 
@@ -46,29 +47,31 @@ function AppLayout() {
       ) : (
         <ProfileBootstrap key={user?.id}>
           <OnboardingMilestoneFlusher />
-          <BalancePrivacyProvider initialHidden={balancesHidden}>
-            <CommandMenuProvider>
-              <SidebarProvider
-                style={
-                  {
-                    '--sidebar-width': 'calc(var(--spacing) * 72)',
-                    '--header-height': 'calc(var(--spacing) * 12)',
-                  } as CSSProperties
-                }
-              >
-                <CommandMenu />
-                <AppSidebar variant="inset" />
-                <SidebarInset>
-                  <SiteHeader />
-                  <div className="flex flex-1 flex-col">
-                    <div className="@container/main flex flex-1 flex-col gap-2">
-                      <Outlet />
+          <UserTimeZoneBoundary>
+            <BalancePrivacyProvider initialHidden={balancesHidden}>
+              <CommandMenuProvider>
+                <SidebarProvider
+                  style={
+                    {
+                      '--sidebar-width': 'calc(var(--spacing) * 72)',
+                      '--header-height': 'calc(var(--spacing) * 12)',
+                    } as CSSProperties
+                  }
+                >
+                  <CommandMenu />
+                  <AppSidebar variant="inset" />
+                  <SidebarInset>
+                    <SiteHeader />
+                    <div className="flex flex-1 flex-col">
+                      <div className="@container/main flex flex-1 flex-col gap-2">
+                        <Outlet />
+                      </div>
                     </div>
-                  </div>
-                </SidebarInset>
-              </SidebarProvider>
-            </CommandMenuProvider>
-          </BalancePrivacyProvider>
+                  </SidebarInset>
+                </SidebarProvider>
+              </CommandMenuProvider>
+            </BalancePrivacyProvider>
+          </UserTimeZoneBoundary>
         </ProfileBootstrap>
       )}
     </DeletionRouteGuard>

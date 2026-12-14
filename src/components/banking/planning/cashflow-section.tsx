@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { usePendingAction } from '@/hooks/use-pending-action';
 import { useI18n } from '@/lib/i18n';
 import { parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function CashflowSection({
   plannedExpenseById,
@@ -44,7 +45,7 @@ export function CashflowSection({
   const [preferencesOpen, setPreferencesOpen] = React.useState(false);
   const [preferenceInterval, setPreferenceInterval] = React.useState<CycleInterval>('month');
   const [preferenceIntervalCount, setPreferenceIntervalCount] = React.useState(1);
-  const [preferenceAnchorDate, setPreferenceAnchorDate] = React.useState(() => new Date().toISOString().slice(0, 10));
+  const [preferenceAnchorDate, setPreferenceAnchorDate] = React.useState(() => todayIso());
   const { isPending, run } = usePendingAction();
 
   const { data: planningPreference } = useQuery(convexQuery(api.banking.planning.getPlanningPreference, {}));

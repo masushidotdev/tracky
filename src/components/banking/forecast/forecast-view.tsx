@@ -26,6 +26,7 @@ import type {
   StoredForecastLifeEvent,
 } from './forecast-utils';
 import type { Id } from '../../../../convex/_generated/dataModel';
+import { currentPeriod } from '@/lib/format';
 import { PanelSkeleton } from '@/components/app/skeletons';
 import { UpgradeCta } from '@/components/app/upgrade-cta';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -174,7 +175,7 @@ export function ForecastView({
   const projection = projectionResult.projection;
   const scenario = scenarioDetails.scenario;
   const retirementAge = retirementAgeFromEvents(scenarioDetails.lifeEvents);
-  const currentAge = new Date().getUTCFullYear() - projection.assumptions.birthYear;
+  const currentAge = Number(currentPeriod().slice(0, 4)) - projection.assumptions.birthYear;
   const compareProjection =
     compareProjectionResult &&
     !('upgradeRequired' in compareProjectionResult) &&

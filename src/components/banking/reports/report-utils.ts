@@ -4,6 +4,7 @@ import type {
   ReportSeriesGroup,
   ReportTab,
 } from './types';
+import { todayIso } from '@/lib/format';
 import { currencyFractionDigits } from '@/lib/money';
 
 export const REPORT_CHART_COLORS = [
@@ -39,7 +40,8 @@ export function resolveDatePreset(
   customTo: string,
   now = new Date(),
 ) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [todayYear, todayMonth, todayDay] = todayIso(undefined, now.getTime()).split('-').map(Number);
+  const today = new Date(todayYear, todayMonth - 1, todayDay);
   if (preset === 'custom') {
     return { dateFrom: customFrom, dateTo: customTo };
   }

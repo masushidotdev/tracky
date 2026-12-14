@@ -1,4 +1,5 @@
 import type { CreditFacility, CreditInstallmentPlan } from './types';
+import { currentPeriod } from '@/lib/format';
 
 export function parseOptionalNumber(value: string) {
   const normalized = value.trim();
@@ -6,12 +7,12 @@ export function parseOptionalNumber(value: string) {
 }
 
 export function currentCycleMonth() {
-  return new Date().toISOString().slice(0, 7);
+  return currentPeriod();
 }
 
 export function nextMonthDueDate(day = 1) {
-  const value = new Date();
-  const dueMonth = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 1));
+  const [currentYear, currentMonth] = currentPeriod().split('-').map(Number);
+  const dueMonth = new Date(Date.UTC(currentYear, currentMonth, 1));
   const year = dueMonth.getUTCFullYear();
   const month = dueMonth.getUTCMonth() + 1;
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();

@@ -1,12 +1,16 @@
+import { localDate, localPeriod } from '../../convex/lib/localDate';
 import type { Money } from '@/lib/money';
+import { getClientTimeZone } from '@/lib/user-time-zone';
 import { currencyFractionDigits, formatMoney } from '@/lib/money';
 
-export function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+// "Today" and "this month" in the user's time zone (decision 0027). The zone defaults to the one the
+// app stored from the user's settings; pass one explicitly in tests and in non-UI code.
+export function todayIso(timeZone: string = getClientTimeZone(), nowMs: number = Date.now()) {
+  return localDate(timeZone, nowMs);
 }
 
-export function currentPeriod() {
-  return new Date().toISOString().slice(0, 7);
+export function currentPeriod(timeZone: string = getClientTimeZone(), nowMs: number = Date.now()) {
+  return localPeriod(timeZone, nowMs);
 }
 
 export function formatIsoDate(value: string, locale: string) {

@@ -24,6 +24,7 @@ import { usePendingAction } from '@/hooks/use-pending-action';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 import { parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function CreditFacilitiesView() {
   const { intlLocale, t } = useI18n();
@@ -99,7 +100,7 @@ export function CreditFacilitiesView() {
           .map((bucket) => ({ bucketId: bucket.bucketId, name: bucket.name })),
       })) ?? [];
 
-  const todayIsoDate = new Date().toISOString().slice(0, 10);
+  const todayIsoDate = todayIso();
   const facilityItems = React.useMemo<Array<FacilityListItem>>(() => {
     return (facilities ?? []).map((facility) => {
       const isInstallmentCredit = isInstallmentFacility(facility);
