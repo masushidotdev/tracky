@@ -101,8 +101,8 @@ so an account-list failure cannot blank the application shell.
 - A transaction can have a classification from import, user override, or
   system analysis. User overrides always win.
 - A one-off future movement is stored in `transactions` with `status: "SCHD"`.
-  It does not affect a balance or booked activity. A daily mutation promotes due
-  rows on manual accounts to `BOOK` and applies the skipped balance delta once.
+  It does not affect a balance or booked activity. An hourly mutation promotes rows
+  that are due in their owner's time zone (decision 0027) on manual accounts to `BOOK` and applies the skipped balance delta once.
   Linked accounts accept manual rows only as `SCHD`; their booked truth must
   arrive from the provider.
 - Reconciliation keeps the imported `BOOK` row and deletes the matching `SCHD`

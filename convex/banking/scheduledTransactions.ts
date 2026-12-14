@@ -1,13 +1,10 @@
 import { ConvexError, v } from 'convex/values';
 import { internalMutation, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate } from '../lib/localDate';
 import { absoluteMinorUnits } from '../lib/money';
-import {
-  applyManualBalanceDelta,
-  assertManualTransactionDeletable,
-  balanceEffectMinor,
-  todayIsoDate,
-} from './manualTransactions';
+import { getUserTimeZone } from '../lib/userTimeZone';
+import { applyManualBalanceDelta, assertManualTransactionDeletable, balanceEffectMinor } from './manualTransactions';
 import { reconcileImportedTransactionWithPlannedExpenses } from './planningReconciliation';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import { createTransferCandidateForTransaction } from './transferCandidates';
@@ -15,6 +12,12 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 
 const MAX_PROMOTION_BATCH = 200;
+const DEFAULT_SCAN_WINDOW = 200;
+const MAX_SCAN_PAGES = 10;
+// The westmost and eastmost zones in use. A booking date up to the first one's today is due for every user;
+// dates after the second one's today are due for nobody; the dates in between need the owner's zone.
+const WESTMOST_ZONE = 'Etc/GMT+12';
+const EASTMOST_ZONE = 'Pacific/Kiritimati';
 const MAX_CANDIDATE_SCAN = 200;
 const MAX_CANDIDATE_DAYS_WINDOW = 45;
 
@@ -58,28 +61,30 @@ async function getOwnedScheduledTransaction(
   return transaction;
 }
 
-// Daily promotion of scheduled rows whose date has arrived. Manual accounts
-// only: a linked account's truth comes from the bank, so its scheduled rows wait
+// Promotion of scheduled rows whose date has arrived in their owner's time zone (decision 0027). Runs
+// hourly: a daily run at a fixed UTC time would book rows up to a day early or late for some zones.
+// Manual accounts only: a linked account's truth comes from the bank, so its scheduled rows wait
 // for the imported row and are reconciled against it instead.
 export const promoteDueScheduledTransactions = internalMutation({
-  args: { limit: v.optional(v.number()) },
+  args: { limit: v.optional(v.number()), scanWindow: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const today = todayIsoDate();
-    const dueTransactions = await ctx.db
-      .query('transactions')
-      .withIndex('by_status_and_bookingDate', (q) => q.eq('status', 'SCHD').lte('bookingDate', today))
-      .take(Math.min(args.limit ?? MAX_PROMOTION_BATCH, MAX_PROMOTION_BATCH));
+    const now = Date.now();
+    const limit = Math.min(args.limit ?? MAX_PROMOTION_BATCH, MAX_PROMOTION_BATCH);
+    const scanWindow = Math.max(1, Math.min(args.scanWindow ?? DEFAULT_SCAN_WINDOW, DEFAULT_SCAN_WINDOW));
+    const dueForEveryone = localDate(WESTMOST_ZONE, now);
+    const dueForNoOneAfter = localDate(EASTMOST_ZONE, now);
 
     const accountCache = new Map<Id<'financialAccounts'>, Doc<'financialAccounts'> | null>();
+    const todayByUser = new Map<string, string>();
     let promoted = 0;
 
-    for (const transaction of dueTransactions) {
+    async function promote(transaction: Doc<'transactions'>) {
       if (!accountCache.has(transaction.accountId)) {
         accountCache.set(transaction.accountId, await ctx.db.get('financialAccounts', transaction.accountId));
       }
       const account = accountCache.get(transaction.accountId) ?? null;
       if (!account || account.userId !== transaction.userId || account.provider !== 'manual') {
-        continue;
+        return;
       }
 
       // Patching the status out of SCHD is what makes this idempotent: the row
@@ -103,6 +108,44 @@ export const promoteDueScheduledTransactions = internalMutation({
       });
       await invalidatePlanSnapshots(ctx, transaction.userId, [transaction.bookingDate]);
       promoted += 1;
+    }
+
+    // Dates every user has already reached: no zone lookup needed.
+    const certainlyDue = await ctx.db
+      .query('transactions')
+      .withIndex('by_status_and_bookingDate', (q) => q.eq('status', 'SCHD').lte('bookingDate', dueForEveryone))
+      .take(limit);
+    for (const transaction of certainlyDue) {
+      await promote(transaction);
+    }
+
+    // The few dates some users have reached and others have not: check each row against its owner's today.
+    // Not-due rows stay in the index, so walk each date by creation time instead of re-reading its head.
+    for (
+      let date = isoDateOffset(dueForEveryone, 1);
+      date <= dueForNoOneAfter && promoted < limit;
+      date = isoDateOffset(date, 1)
+    ) {
+      let afterCreationTime = -1;
+      for (let page = 0; page < MAX_SCAN_PAGES && promoted < limit; page += 1) {
+        const rows = await ctx.db
+          .query('transactions')
+          .withIndex('by_status_and_bookingDate', (q) =>
+            q.eq('status', 'SCHD').eq('bookingDate', date).gt('_creationTime', afterCreationTime),
+          )
+          .take(scanWindow);
+        for (const transaction of rows) {
+          if (promoted >= limit) break;
+          let today = todayByUser.get(transaction.userId);
+          if (today === undefined) {
+            today = localDate(await getUserTimeZone(ctx, transaction.userId), now);
+            todayByUser.set(transaction.userId, today);
+          }
+          if (transaction.bookingDate <= today) await promote(transaction);
+        }
+        if (rows.length < scanWindow) break;
+        afterCreationTime = rows[rows.length - 1]._creationTime;
+      }
     }
 
     return { promoted };
@@ -233,4 +276,3 @@ export const reconcileScheduledTransaction = mutation({
     return booked._id;
   },
 });
-

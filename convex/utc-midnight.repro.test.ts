@@ -13,8 +13,8 @@ process.env.WORKOS_WEBHOOK_SECRET ??= 'whsec_test';
 // UTC, so between 00:00 local and the UTC midnight they still get yesterday's date and, on
 // the last day of a month, last month's period.
 //
-// The Plan period and date helpers take the user's zone now and are covered below. The manual
-// transaction cases stay skipped until the manualTransactions step of decision 0027 lands.
+// The server helpers take the user's zone and are covered below. The client half is in
+// src/lib/format.utc-midnight.repro.test.ts.
 
 function localParts(timeZone: string, instant: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -55,16 +55,10 @@ describe('UTC midnight: a Europe/Rome user between local midnight and UTC midnig
       expect(currentDate(ZONE)).toBe(expected.date);
     });
 
-    test.skip('server (manualTransactions step): the manual default date is the local day', async () => {
-      const { todayIsoDate } = await import('./banking/manualTransactions');
-      vi.useFakeTimers({ now: new Date(instant) });
-      expect(todayIsoDate()).toBe(expected.date);
-    });
-
-    test.skip('server (manualTransactions step): a purchase booked today (local) is not treated as a future scheduled row', async () => {
+    test('server: a purchase booked today (local) is not treated as a future scheduled row', async () => {
       const { manualStatusForBookingDate } = await import('./banking/manualTransactions');
       vi.useFakeTimers({ now: new Date(instant) });
-      expect(manualStatusForBookingDate(expected.date)).toBe('BOOK');
+      expect(manualStatusForBookingDate(expected.date, currentDate(ZONE))).toBe('BOOK');
     });
   });
 });

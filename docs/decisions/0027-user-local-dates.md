@@ -292,7 +292,7 @@ Existing data:
   suite once with `TZ=America/Los_Angeles` and once with `TZ=Pacific/Kiritimati`, to catch code that
   depends on the machine's zone (`report-utils`, `create-sub-form`).
 - **Manual check** with the browser zone set to Europe/Rome at 00:30: default date, Plan month, new
-  manual transaction status, the daily `SCHD` promotion on staging.
+  manual transaction status, the hourly `SCHD` promotion on staging.
 - `npm run lint` (TypeScript and ESLint with `--max-warnings 0`) and `npm test` on every PR.
 
 ## Rollback
@@ -336,3 +336,9 @@ Each row is one merged PR. The env override `TRACKY_DEFAULT_TIME_ZONE` from the 
    once per `loadPlanRows`), plan create/restart/overdraft target, spending by category, Analyst reads and writes, notifications.
    The Plan screen still sends its `period` from the browser clock, which changes in the client step. Server cases of
    `utc-midnight.repro.test.ts` for the period and date now pass; the manual-transaction cases stay skipped until their step.
+3. Manual transactions and promotion: `manualStatusForBookingDate` takes the user's today (the UTC default and `todayIsoDate` are gone);
+   create and edit read the zone; the synthetic balance `referenceDate` is the user's day. `promoteDueScheduledTransactions` now runs
+   **hourly** (it was daily at 03:07 UTC, which books rows early or late for most zones). Dates every user has reached
+   (up to UTC-12's today) are promoted without a zone lookup; the one to three dates in between are walked by creation time, page by page,
+   and each row is checked against its owner's today, so not-yet-due rows at the head cannot starve due ones. Both
+   `*.repro.test.ts` server cases now run; the client half stays skipped until the client step.

@@ -6,7 +6,7 @@ Status: accepted.
 
 A one-off future movement is a real `transactions` row with `status: "SCHD"`.
 It is not a projection assembled only at read time. On a manual account the row
-moves to `BOOK` when its date arrives; the daily promotion mutation applies the
+moves to `BOOK` when its date arrives in its owner's time zone; the hourly promotion mutation applies the
 balance delta exactly once at that transition.
 
 A linked account accepts a manual transaction only as `SCHD`, never as `BOOK`.
