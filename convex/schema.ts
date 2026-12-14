@@ -410,7 +410,7 @@ export default defineSchema({
     .index('by_userId_and_classificationKind_and_bookingDate', ['userId', 'classificationKind', 'bookingDate'])
     .index('by_userId_and_direction_and_bookingDate', ['userId', 'direction', 'bookingDate'])
     .index('by_userId_and_status_and_bookingDate', ['userId', 'status', 'bookingDate'])
-    // Cross-user scan for the daily promotion of due scheduled rows.
+    // Cross-user scan for the hourly promotion of due scheduled rows.
     .index('by_status_and_bookingDate', ['status', 'bookingDate'])
     .index('by_userId_and_categoryId_and_bookingDate', ['userId', 'categoryId', 'bookingDate'])
     .index('by_subscriptionId', ['subscriptionId'])

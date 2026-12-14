@@ -27,7 +27,7 @@ crons.cron('auto close card statement cycles', '13 3 * * *', internal.banking.cr
 });
 crons.cron(
   'promote due scheduled transactions',
-  '7 3 * * *',
+  '7 * * * *',
   internal.banking.scheduledTransactions.promoteDueScheduledTransactions,
   { limit: 200 },
 );

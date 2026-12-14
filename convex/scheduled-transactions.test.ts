@@ -483,3 +483,118 @@ describe('reconcileScheduledTransaction', () => {
     ).rejects.toThrow('Transaction not found');
   });
 });
+
+describe('scheduled transactions follow the user time zone (decision 0027)', () => {
+  async function seedZonedUser(t: TestHarness, id: string, timeZone?: string) {
+    await seedAuthKitUser(t, id);
+    if (timeZone) {
+      await t.run(async (ctx) => {
+        await ctx.db.insert('userSettings', { userId: id, timeZone, createdAtMs: 1, updatedAtMs: 1 });
+      });
+    }
+    const asUser = t.withIdentity({ subject: id });
+    const accountId = await asUser.mutation(api.banking.manualAccounts.createManualAccount, {
+      name: 'Contanti',
+      accountType: 'CACC',
+      currency: 'EUR',
+    });
+    return { asUser, accountId };
+  }
+
+  async function createRow(user: Awaited<ReturnType<typeof seedZonedUser>>, bookingDate: string, amountMinor = 1_000n) {
+    const { transactionId } = await user.asUser.mutation(api.banking.manualTransactions.createManualTransaction, {
+      accountId: user.accountId,
+      direction: 'DBIT',
+      amount: { amountMinor, currency: 'EUR' },
+      bookingDate,
+      description: 'Spesa',
+    });
+    return transactionId;
+  }
+
+  const statusOf = (t: TestHarness, id: Id<'transactions'>) =>
+    t.run(async (ctx) => (await ctx.db.get('transactions', id))?.status);
+
+  test('a purchase dated today in Rome, entered at 00:30 local, is booked at once', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T23:30:00.000Z'));
+    const t = createTest();
+    const rome = await seedZonedUser(t, 'tz_rome', 'Europe/Rome');
+    const utc = await seedZonedUser(t, 'tz_utc');
+
+    const romeRow = await createRow(rome, '2027-01-01', 2_500n);
+    const utcRow = await createRow(utc, '2027-01-01', 2_500n);
+
+    expect(await statusOf(t, romeRow)).toBe('BOOK');
+    expect(await latestBalanceMinor(t, rome.accountId)).toBe(-2_500n);
+    // Same instant, a user with no zone: it is still 31 December for them, so 1 January is the future.
+    expect(await statusOf(t, utcRow)).toBe('SCHD');
+    expect(await latestBalanceMinor(t, utc.accountId)).toBe(0n);
+  });
+
+  test('editing the date decides the status in the user zone too', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T23:30:00.000Z'));
+    const t = createTest();
+    const rome = await seedZonedUser(t, 'tz_rome_edit', 'Europe/Rome');
+    const id = await createRow(rome, '2027-01-05');
+    expect(await statusOf(t, id)).toBe('SCHD');
+
+    await rome.asUser.mutation(api.banking.manualTransactions.updateManualTransaction, {
+      transactionId: id,
+      direction: 'DBIT',
+      amount: { amountMinor: 1_000n, currency: 'EUR' },
+      bookingDate: '2027-01-01',
+      description: 'Spesa',
+    });
+    expect(await statusOf(t, id)).toBe('BOOK');
+  });
+
+  test('promotion waits for each owner local day', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-15T12:00:00.000Z'));
+    const t = createTest();
+    const rome = await seedZonedUser(t, 'tz_promo_rome', 'Europe/Rome');
+    const la = await seedZonedUser(t, 'tz_promo_la', 'America/Los_Angeles');
+    const utc = await seedZonedUser(t, 'tz_promo_utc');
+    const romeRow = await createRow(rome, '2026-07-20');
+    const laRow = await createRow(la, '2026-07-20');
+    const utcRow = await createRow(utc, '2026-07-20');
+    const promote = () => t.mutation(internal.banking.scheduledTransactions.promoteDueScheduledTransactions, {});
+
+    // 20 Jul 01:00 UTC: 03:00 in Rome, 18:00 on the 19th in Los Angeles, still the 19th for UTC users.
+    vi.setSystemTime(new Date('2026-07-19T23:30:00.000Z'));
+    expect(await promote()).toEqual({ promoted: 1 });
+    expect(await statusOf(t, romeRow)).toBe('BOOK');
+    expect(await statusOf(t, laRow)).toBe('SCHD');
+    expect(await statusOf(t, utcRow)).toBe('SCHD');
+
+    vi.setSystemTime(new Date('2026-07-20T00:30:00.000Z'));
+    expect(await promote()).toEqual({ promoted: 1 });
+    expect(await statusOf(t, utcRow)).toBe('BOOK');
+    expect(await statusOf(t, laRow)).toBe('SCHD');
+
+    vi.setSystemTime(new Date('2026-07-20T07:30:00.000Z'));
+    expect(await promote()).toEqual({ promoted: 1 });
+    expect(await statusOf(t, laRow)).toBe('BOOK');
+    expect(await promote()).toEqual({ promoted: 0 });
+  });
+
+  test('rows that are not due yet never starve the ones that are', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-15T12:00:00.000Z'));
+    const t = createTest();
+    const la = await seedZonedUser(t, 'tz_starve_la', 'America/Los_Angeles');
+    const rome = await seedZonedUser(t, 'tz_starve_rome', 'Europe/Rome');
+    // Created first, so they sit ahead of the due row in the index order: more than the scan window.
+    for (let i = 0; i < 12; i += 1) await createRow(la, '2026-07-20');
+    const dueRow = await createRow(rome, '2026-07-20');
+
+    vi.setSystemTime(new Date('2026-07-19T23:30:00.000Z'));
+    const result = await t.mutation(internal.banking.scheduledTransactions.promoteDueScheduledTransactions, {
+      scanWindow: 5,
+    });
+    expect(result).toEqual({ promoted: 1 });
+    expect(await statusOf(t, dueRow)).toBe('BOOK');
+  });
+});

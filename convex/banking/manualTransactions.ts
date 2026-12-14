@@ -1,7 +1,9 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate } from '../lib/localDate';
 import { absoluteMinorUnits } from '../lib/money';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import {
   getUserSettingsByUserId,
   hasPriorUserTransaction,
@@ -10,6 +12,7 @@ import {
 } from '../lib/onboardingMilestones';
 import { moneyAmountValidator } from '../lib/validators';
 import { findFirstMatchingCategoryRule } from './categoryRuleCore';
+import { currentDate } from './planActivity';
 import { reconcileImportedTransactionWithPlannedExpenses } from './planningReconciliation';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import { classificationKindForCategory } from './categoryTaxonomy';
@@ -37,13 +40,10 @@ export function assertBookingDate(value: string) {
   }
 }
 
-export function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 // A booking date the future has not reached is an intent, not a movement: the
 // row is written as scheduled and stays out of every total until it comes due.
-export function manualStatusForBookingDate(bookingDate: string, asOfDate = todayIsoDate()) {
+// `asOfDate` is the user's today (currentDate(timeZone)), never the server's UTC day.
+export function manualStatusForBookingDate(bookingDate: string, asOfDate: string) {
   return bookingDate > asOfDate ? ('SCHD' as const) : ('BOOK' as const);
 }
 
@@ -133,7 +133,7 @@ export async function applyManualBalanceDelta(ctx: MutationCtx, account: Doc<'fi
       amountMinor: latestMinor + deltaMinor,
       currency: account.currency,
     },
-    referenceDate: new Date(now).toISOString().slice(0, 10),
+    referenceDate: localDate(await getUserTimeZone(ctx, account.userId), now),
     fetchedAtMs: now,
   });
 }
@@ -162,7 +162,10 @@ export async function insertManualTransactionLeg(
   },
 ) {
   assertBookingDate(args.bookingDate);
-  const status = manualStatusForBookingDate(args.bookingDate);
+  const status = manualStatusForBookingDate(
+    args.bookingDate,
+    currentDate(await getUserTimeZone(ctx, args.userId)),
+  );
   const account = await getOwnedTransactionAccount(ctx, args.userId, args.accountId, status);
 
   const description = args.description.trim();
@@ -457,7 +460,10 @@ export const updateManualTransaction = mutation({
 
     // A row on a linked account can only ever be scheduled; on a manual account
     // the edited date decides, exactly as it does on creation.
-    const nextStatus = account.provider === 'manual' ? manualStatusForBookingDate(args.bookingDate) : 'SCHD';
+    const nextStatus =
+      account.provider === 'manual'
+        ? manualStatusForBookingDate(args.bookingDate, currentDate(await getUserTimeZone(ctx, user.id)))
+        : 'SCHD';
     const previousEffect = manualBalanceApplies(account, transaction.status)
       ? balanceEffectMinor(transaction.direction, transaction.amount.amountMinor)
       : 0n;
