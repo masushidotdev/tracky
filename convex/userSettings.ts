@@ -3,6 +3,7 @@ import { paginationOptsValidator } from 'convex/server';
 import { internal } from './_generated/api';
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { requireAuthUser } from './auth';
+import { isValidTimeZone, resolveTimeZone } from './lib/localDate';
 import {
   hasPriorOnboardingMilestones,
   hasPriorUserFinancialAccount,
@@ -25,6 +26,7 @@ function resolveSettings(userId: string, settings: Doc<'userSettings'> | null) {
     ...settings,
     userId,
     planTier: settings?.planTier ?? ('free' as const),
+    timeZone: resolveTimeZone(settings),
     notifications: settings?.notifications ?? {
       billReminderLeadDays: [...DEFAULT_NOTIFICATION_PREFERENCES.billReminderLeadDays],
       emailEnabled: DEFAULT_NOTIFICATION_PREFERENCES.emailEnabled,
@@ -127,6 +129,58 @@ export const claimSignupMilestone = mutation({
     });
 
     return { emit: decision === 'emit' };
+  },
+});
+
+export const setTimeZone = mutation({
+  args: { timeZone: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireAuthUser(ctx);
+    if (!isValidTimeZone(args.timeZone)) {
+      throw new ConvexError('Time zone must be a valid IANA time zone such as Europe/Rome');
+    }
+    const existing = await settingsForUser(ctx, user.id);
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch('userSettings', existing._id, { timeZone: args.timeZone, updatedAtMs: now });
+      return resolveSettings(user.id, { ...existing, timeZone: args.timeZone, updatedAtMs: now });
+    }
+    const settingsId = await ctx.db.insert('userSettings', {
+      userId: user.id,
+      timeZone: args.timeZone,
+      createdAtMs: now,
+      updatedAtMs: now,
+    });
+    const settings = await ctx.db.get('userSettings', settingsId);
+    if (!settings) {
+      throw new ConvexError('Unable to save user settings');
+    }
+    return resolveSettings(user.id, settings);
+  },
+});
+
+// Fills a missing zone from the browser the first time the app loads, and never overwrites one the
+// user has set or that an earlier load seeded. An unusable value is ignored: a page load must not fail.
+export const seedTimeZone = mutation({
+  args: { timeZone: v.string() },
+  returns: v.object({ seeded: v.boolean() }),
+  handler: async (ctx, args) => {
+    const user = await requireAuthUser(ctx);
+    if (!isValidTimeZone(args.timeZone)) return { seeded: false };
+    const existing = await settingsForUser(ctx, user.id);
+    if (existing?.timeZone && isValidTimeZone(existing.timeZone)) return { seeded: false };
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch('userSettings', existing._id, { timeZone: args.timeZone, updatedAtMs: now });
+    } else {
+      await ctx.db.insert('userSettings', {
+        userId: user.id,
+        timeZone: args.timeZone,
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+    }
+    return { seeded: true };
   },
 });
 

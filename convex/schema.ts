@@ -50,6 +50,9 @@ export default defineSchema({
     userId: v.string(),
     planTier: v.optional(v.union(v.literal('free'), v.literal('pro'))),
     planUpdatedAtMs: v.optional(v.number()),
+    // IANA zone ("Europe/Rome") that defines the user's "today" and "this month" (decision 0027).
+    // Unset reads as UTC.
+    timeZone: v.optional(v.string()),
     notifications: v.optional(
       v.object({
         billReminderLeadDays: v.array(v.number()),
