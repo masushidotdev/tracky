@@ -1,4 +1,5 @@
 import { absoluteMinorUnits } from '../lib/money';
+import { localDate, localPeriod } from '../lib/localDate';
 import type { Doc } from '../_generated/dataModel';
 
 type PlanActivityTransaction = Pick<
@@ -6,12 +7,14 @@ type PlanActivityTransaction = Pick<
   'amount' | 'classificationKind' | 'direction' | 'status' | 'transferMatchId'
 >;
 
-export function currentPeriod() {
-  return new Date().toISOString().slice(0, 7);
+// "Now" as the user's calendar month and day (decision 0027). The zone always comes from the
+// caller: read it with getUserTimeZone(ctx, userId), never default it here.
+export function currentPeriod(timeZone: string) {
+  return localPeriod(timeZone);
 }
 
-export function currentDate() {
-  return new Date().toISOString().slice(0, 10);
+export function currentDate(timeZone: string) {
+  return localDate(timeZone);
 }
 
 export function periodStartDate(period: string) {

@@ -1,4 +1,5 @@
 import { ConvexError } from 'convex/values';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { currentPeriod } from './planActivity';
 import type { Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
@@ -27,7 +28,7 @@ export async function invalidatePlanSnapshots(
     const period = date.slice(0, 7);
     if (!earliestPeriod || period < earliestPeriod) earliestPeriod = period;
   }
-  if (!earliestPeriod || earliestPeriod > addMonths(currentPeriod(), -SNAPSHOT_STABILITY_MONTHS)) return;
+  if (!earliestPeriod || earliestPeriod > addMonths(currentPeriod(await getUserTimeZone(ctx, userId)), -SNAPSHOT_STABILITY_MONTHS)) return;
 
   const plans = assertBounded(
     await ctx.db

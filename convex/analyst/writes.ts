@@ -2,6 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { internalMutation } from '../_generated/server';
 import { setAssignedForUser, setTargetForUser } from '../banking/plan';
 import { currentPeriod } from '../banking/planActivity';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { createMoneyBoxForUserCore, createPlannedExpenseForUserCore } from '../banking/planning';
 import { categoryKindForClassification, categorySupportsKind } from '../banking/categoryTaxonomy';
 import { buildUserClassificationPatch } from '../banking/transactions';
@@ -88,7 +89,7 @@ export const setPlanAssignedForAgent = internalMutation({
       userId: args.userId,
       planId: plan._id,
       bucketId: bucket._id,
-      period: args.period ?? currentPeriod(),
+      period: args.period ?? currentPeriod(await getUserTimeZone(ctx, args.userId)),
       amountMinor: args.amount.amountMinor,
     });
   },

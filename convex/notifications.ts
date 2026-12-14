@@ -3,7 +3,8 @@ import { makeFunctionReference } from 'convex/server';
 import { internal } from './_generated/api';
 import { internalAction, internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { requireAuthUser } from './auth';
-import { currentPeriod } from './banking/planActivity';
+import { currentDate, currentPeriod } from './banking/planActivity';
+import { getUserTimeZone } from './lib/userTimeZone';
 import { activePlanForUser, computePlanMonthState } from './banking/planRead';
 import { addRecurringInterval } from './banking/subscriptionDetection';
 import { absoluteMinorUnits, minorUnitFactor } from './lib/money';
@@ -30,10 +31,6 @@ const deliverNotificationsRef = makeFunctionReference<
   { notificationIds: Array<Id<'notifications'>> },
   null
 >('notificationDelivery:deliverNotifications');
-
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function addDaysIsoDate(date: string, days: number) {
   const value = new Date(`${date}T00:00:00.000Z`);
@@ -127,9 +124,10 @@ export const collectCandidatesForUser = internalQuery({
     asOfDate: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<Array<NotificationCandidate>> => {
-    const asOfDate = args.asOfDate ?? todayIsoDate();
+    const timeZone = await getUserTimeZone(ctx, args.userId);
+    const asOfDate = args.asOfDate ?? currentDate(timeZone);
     const horizonDate = addDaysIsoDate(asOfDate, 7);
-    const period = currentPeriod();
+    const period = currentPeriod(timeZone);
     const candidates: Array<NotificationCandidate> = [];
 
     const settings = await ctx.db

@@ -21,11 +21,13 @@ function activityTransaction(overrides: Partial<ActivityTransaction> = {}): Acti
 }
 
 describe('plan activity policy', () => {
-  test('builds UTC periods and the following-month exclusive end date', () => {
+  test('builds periods in the given zone and the following-month exclusive end date', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-31T23:59:59.000Z'));
     try {
-      expect(currentPeriod()).toBe('2026-12');
+      expect(currentPeriod('UTC')).toBe('2026-12');
+      expect(currentPeriod('Europe/Rome')).toBe('2027-01');
+      expect(currentPeriod('America/Los_Angeles')).toBe('2026-12');
       expect(periodStartDate('2026-12')).toBe('2026-12-01');
       expect(periodEndDate('2026-12')).toBe('2027-01-01');
       expect(periodEndDate('2026-07')).toBe('2026-08-01');

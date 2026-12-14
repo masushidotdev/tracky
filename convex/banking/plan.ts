@@ -9,6 +9,7 @@ import {
   persistOnboardingMilestones,
   shouldEmitFirstMilestone,
 } from '../lib/onboardingMilestones';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { currentDate, currentPeriod } from './planActivity';
 import { underfundedPriority } from './planMath';
 import { activePlanForUser, computePlanMonthState } from './planRead';
@@ -390,7 +391,7 @@ export async function reconcileCardPaymentBuckets(
 }
 
 async function schedulePlanSnapshots(ctx: MutationCtx, plan: Doc<'plans'>, fromPeriod: string) {
-  if (fromPeriod > currentPeriod()) return;
+  if (fromPeriod > currentPeriod(await getUserTimeZone(ctx, plan.userId))) return;
   await ctx.scheduler.runAfter(0, internal.banking.planRead.recomputePlanSnapshots, {
     planId: plan._id,
     fromPeriod: fromPeriod < plan.startPeriod ? plan.startPeriod : fromPeriod,
@@ -706,8 +707,9 @@ export const createPlan = mutation({
       'categories',
     );
     const eligibleCategories = categories.filter((category) => category.budgetEligible);
-    const startPeriod = currentPeriod();
-    const startDate = currentDate();
+    const timeZone = await getUserTimeZone(ctx, user.id);
+    const startPeriod = currentPeriod(timeZone);
+    const startDate = currentDate(timeZone);
     const now = Date.now();
     const planId = await ctx.db.insert('plans', {
       userId: user.id,
@@ -815,10 +817,11 @@ export const restartPlanFromToday = mutation({
     if (args.startDate !== undefined && !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(args.startDate)) {
       throw new ConvexError('Start date must use YYYY-MM-DD format');
     }
-    if (args.startDate !== undefined && args.startDate > currentDate()) {
+    const today = currentDate(await getUserTimeZone(ctx, user.id));
+    if (args.startDate !== undefined && args.startDate > today) {
       throw new ConvexError('A plan cannot start in the future');
     }
-    const startDate = args.startDate ?? currentDate();
+    const startDate = args.startDate ?? today;
     const startPeriod = startDate.slice(0, 7);
     const deletedSnapshots = await invalidatePlanSnapshotsByPlanId(ctx, plan._id);
     await ctx.db.patch('plans', plan._id, {
@@ -1492,7 +1495,7 @@ export const setOverdraftTargetDate = mutation({
     const plan = await requireOwnedPlan(ctx, user.id, args.planId);
     if (args.targetDate !== undefined) {
       assertIsoDate(args.targetDate, 'Overdraft target date');
-      if (args.targetDate < currentDate()) {
+      if (args.targetDate < currentDate(await getUserTimeZone(ctx, user.id))) {
         throw new ConvexError('Overdraft target date cannot be in the past');
       }
     }

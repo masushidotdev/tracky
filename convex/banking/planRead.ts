@@ -3,6 +3,7 @@ import { internal } from '../_generated/api';
 import { internalMutation, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
 import { isAccountDeletionStarted } from '../lib/accountDeletionGuard';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import {
   currentPeriod,
   isPlanActivityEligible,
@@ -147,8 +148,8 @@ function addMonths(period: string, months: number) {
   return date.toISOString().slice(0, 7);
 }
 
-function newestStableSnapshotPeriod() {
-  return addMonths(currentPeriod(), -SNAPSHOT_STABILITY_MONTHS);
+function newestStableSnapshotPeriod(timeZone: string) {
+  return addMonths(currentPeriod(timeZone), -SNAPSHOT_STABILITY_MONTHS);
 }
 
 function laterPeriod(left: string, right: string) {
@@ -161,7 +162,8 @@ function assertBounded<T>(rows: Array<T>, label: string, maxRows = MAX_PLAN_ROWS
 }
 
 async function loadPlanRows(ctx: ReadCtx, plan: Doc<'plans'>) {
-  const [groups, buckets, mappings, categories, targets] = await Promise.all([
+  const [timeZone, groups, buckets, mappings, categories, targets] = await Promise.all([
+    getUserTimeZone(ctx, plan.userId),
     ctx.db
       .query('planGroups')
       .withIndex('by_planId_and_sortOrder', (q) => q.eq('planId', plan._id))
@@ -195,6 +197,7 @@ async function loadPlanRows(ctx: ReadCtx, plan: Doc<'plans'>) {
     categories: assertBounded(categories, 'categories'),
     targets: assertBounded(targets, 'plan targets'),
     unplanned,
+    timeZone,
   };
 }
 
@@ -501,7 +504,12 @@ function currentOverdraft(
   };
 }
 
-async function loadCardPaymentDueDates(ctx: ReadCtx, plan: Doc<'plans'>, cardAccountIds: Set<Id<'financialAccounts'>>) {
+async function loadCardPaymentDueDates(
+  ctx: ReadCtx,
+  plan: Doc<'plans'>,
+  cardAccountIds: Set<Id<'financialAccounts'>>,
+  timeZone: string,
+) {
   if (cardAccountIds.size === 0) return new Map<Id<'financialAccounts'>, string>();
   const [facilities, scheduledCycles] = await Promise.all([
     ctx.db
@@ -534,7 +542,7 @@ async function loadCardPaymentDueDates(ctx: ReadCtx, plan: Doc<'plans'>, cardAcc
     if (!accountId || dueDateByAccountId.has(accountId) || !isCardBackedCreditFacilityType(facility.facilityType)) {
       continue;
     }
-    dueDateByAccountId.set(accountId, defaultUsageCycleDueDate(facility, currentPeriod()));
+    dueDateByAccountId.set(accountId, defaultUsageCycleDueDate(facility, currentPeriod(timeZone)));
   }
   return dueDateByAccountId;
 }
@@ -961,7 +969,7 @@ async function computeMonth(
   const assignedByBucket = new Map(
     boundedAssignments.map((assignment) => [assignment.bucketId, assignment.assignedMinor]),
   );
-  const includesCurrentMoneyBoxStock = period >= currentPeriod();
+  const includesCurrentMoneyBoxStock = period >= currentPeriod(rows.timeZone);
   const baseEntries = rows.buckets.map((bucket) => {
     const carryInMinor = carryIn(previousAvailable.get(bucket._id) ?? 0n);
     const assignedMinor = assignedByBucket.get(bucket._id) ?? 0n;
@@ -1106,8 +1114,8 @@ async function computeMonth(
   };
 }
 
-async function findSeedSnapshot(ctx: ReadCtx, planId: Id<'plans'>, period: string) {
-  const newestStablePeriod = newestStableSnapshotPeriod();
+async function findSeedSnapshot(ctx: ReadCtx, planId: Id<'plans'>, period: string, timeZone: string) {
+  const newestStablePeriod = newestStableSnapshotPeriod(timeZone);
   let candidatePeriod = addMonths(period, -1);
   for (let step = 0; step < MAX_CARRY_MONTHS; step += 1) {
     if (candidatePeriod <= newestStablePeriod) {
@@ -1125,7 +1133,7 @@ async function findSeedSnapshot(ctx: ReadCtx, planId: Id<'plans'>, period: strin
 async function computeThroughPeriod(ctx: ReadCtx, plan: Doc<'plans'>, rows: PlanRows, period: string) {
   const [seedSnapshot, currentLiquidity, cardAccountIdBySettlementTransactionId, installmentContext, moneyBoxContext] =
     await Promise.all([
-      findSeedSnapshot(ctx, plan._id, period),
+      findSeedSnapshot(ctx, plan._id, period, rows.timeZone),
       loadCurrentLiquidity(ctx, plan),
       cardStatementSettlementCardAccountIds(ctx, plan.userId),
       loadInstallmentPlanContext(ctx, plan, rows),
@@ -1134,7 +1142,7 @@ async function computeThroughPeriod(ctx: ReadCtx, plan: Doc<'plans'>, rows: Plan
   const excludedMovementTransactionIds = currentLiquidity.moneyBoxTransactionIds;
   const liquidity: LiquidityContext = {
     currentMinor: currentLiquidity.minor,
-    currentPeriod: currentPeriod(),
+    currentPeriod: currentPeriod(rows.timeZone),
     cardAccountIds: currentLiquidity.cardAccountIds,
     excludedMovementTransactionIds,
     transactionsByPeriod: new Map(),
@@ -1196,7 +1204,11 @@ async function computeThroughPeriod(ctx: ReadCtx, plan: Doc<'plans'>, rows: Plan
         progressMinor: result.overdraftProgressMinor,
         targetDate: plan.overdraftTargetDate ?? null,
         monthlyStepMinor: plan.overdraftTargetDate
-          ? overdraftMonthlyStepMinor(currentLiquidity.overdraft.amountMinor, currentPeriod(), plan.overdraftTargetDate)
+          ? overdraftMonthlyStepMinor(
+            currentLiquidity.overdraft.amountMinor,
+            currentPeriod(rows.timeZone),
+            plan.overdraftTargetDate,
+          )
           : null,
       }
     : null;
@@ -1218,6 +1230,7 @@ export async function computePlanMonthState(ctx: ReadCtx, plan: Doc<'plans'>, pe
     ctx,
     plan,
     new Set(rows.buckets.flatMap((bucket) => (bucket.cardAccountId ? [bucket.cardAccountId] : []))),
+    rows.timeZone,
   );
   const targetByBucket = new Map(rows.targets.map((target) => [target.bucketId, target]));
   const bucketById = new Map(rows.buckets.map((bucket) => [bucket._id, bucket]));
@@ -1237,7 +1250,7 @@ export async function computePlanMonthState(ctx: ReadCtx, plan: Doc<'plans'>, pe
     // would call the card funded in exactly the month the money leaves. What is already set aside
     // carries forward, so funding it once settles every month after it too.
     const cardDebtMinor =
-      bucket.cardAccountId && period >= currentPeriod() && bookedBalanceMinor < 0n ? -bookedBalanceMinor : 0n;
+      bucket.cardAccountId && period >= currentPeriod(rows.timeZone) && bookedBalanceMinor < 0n ? -bookedBalanceMinor : 0n;
     const installmentOutstandingMinor = bucket.cardAccountId
       ? (month.installmentOutstandingMinorByLinkedAccountId.get(bucket.cardAccountId) ?? 0n)
       : 0n;
@@ -1391,7 +1404,7 @@ export const getPlanMonth = query({
   args: { planId: v.optional(v.id('plans')), period: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    const period = args.period ?? currentPeriod();
+    const period = args.period ?? currentPeriod(await getUserTimeZone(ctx, user.id));
     assertPeriod(period);
     const plan = await requirePlanForUser(ctx, user.id, args.planId);
     const { rows, month, bucketStates } = await computePlanMonthState(ctx, plan, period);
@@ -1766,7 +1779,7 @@ export const recomputePlanSnapshots = internalMutation({
     const plan = await ctx.db.get('plans', args.planId);
     if (!plan) return null;
     if (await isAccountDeletionStarted(ctx, plan.userId)) return null;
-    const throughPeriod = newestStableSnapshotPeriod();
+    const throughPeriod = newestStableSnapshotPeriod(await getUserTimeZone(ctx, plan.userId));
     await deleteUnstableSnapshots(ctx, plan._id, throughPeriod);
     if (args.fromPeriod > throughPeriod) return null;
     const requestedLimit = Math.floor(args.limit ?? DEFAULT_SNAPSHOT_BATCH_SIZE);

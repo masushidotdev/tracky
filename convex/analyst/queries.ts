@@ -3,6 +3,7 @@ import { internalQuery } from '../_generated/server';
 import { latestBookedBalance } from '../banking/balances';
 import { effectiveFacilityUsedAmount } from '../banking/overdraft';
 import { currentPeriod, periodEndDate } from '../banking/planActivity';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { activePlanForUser, computePlanMonthState } from '../banking/planRead';
 import { buildMoneyBoxFundingPlan } from '../banking/planningMath';
 import { absoluteMinorUnits, decimalNumberToMinorUnits } from '../lib/money';
@@ -131,7 +132,7 @@ export const spendingByCategoryForUser = internalQuery({
   },
   handler: async (ctx, args): Promise<unknown> => {
     const monthsBack = Math.min(Math.max(Math.floor(args.monthsBack ?? 1), 1), 6);
-    const endPeriod = args.period ?? currentPeriod();
+    const endPeriod = args.period ?? currentPeriod(await getUserTimeZone(ctx, args.userId));
     const startPeriod = addMonths(endPeriod, -(monthsBack - 1));
     const startDate = `${startPeriod}-01`;
     const endDate = periodEndDate(endPeriod);
@@ -212,7 +213,7 @@ export const spendingByCategoryForUser = internalQuery({
 export const planWithProgressForUser = internalQuery({
   args: { userId: v.string(), period: v.optional(v.string()) },
   handler: async (ctx, args): Promise<unknown> => {
-    const period = args.period ?? currentPeriod();
+    const period = args.period ?? currentPeriod(await getUserTimeZone(ctx, args.userId));
     const plan = await activePlanForUser(ctx, args.userId);
     if (!plan) return null;
     const { rows, month, bucketStates } = await computePlanMonthState(ctx, plan, period);

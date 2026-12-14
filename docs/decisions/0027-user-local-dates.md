@@ -331,3 +331,8 @@ Each row is one merged PR. The env override `TRACKY_DEFAULT_TIME_ZONE` from the 
 1. Foundation: `convex/lib/localDate.ts` (`localDate`, `localPeriod`, `isValidTimeZone`, `resolveTimeZone`),
    `userSettings.timeZone` (optional, reads as `UTC`), `userSettings.setTimeZone`, `userSettings.seedTimeZone` (fills a
    missing zone only), `convex/lib/userTimeZone.ts` (`getUserTimeZone`). No caller uses them yet, so no behaviour changes.
+2. Plan period and date: `currentPeriod(timeZone)` and `currentDate(timeZone)` in `planActivity.ts` take the user's zone (no default, so the
+   compiler finds every caller). Their 19 callers read the zone with `getUserTimeZone`: Plan reads and snapshots (the zone is loaded
+   once per `loadPlanRows`), plan create/restart/overdraft target, spending by category, Analyst reads and writes, notifications.
+   The Plan screen still sends its `period` from the browser clock, which changes in the client step. Server cases of
+   `utc-midnight.repro.test.ts` for the period and date now pass; the manual-transaction cases stay skipped until their step.

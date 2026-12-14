@@ -13,10 +13,8 @@ process.env.WORKOS_WEBHOOK_SECRET ??= 'whsec_test';
 // UTC, so between 00:00 local and the UTC midnight they still get yesterday's date and, on
 // the last day of a month, last month's period.
 //
-// The suite is skipped on purpose: it describes the behaviour the fix must reach, and it
-// fails today. Un-skip it in the PR that implements the fix, and change the calls to the
-// time-zone-aware helpers that PR introduces (the helpers below take no zone yet, which is
-// exactly the defect).
+// The Plan period and date helpers take the user's zone now and are covered below. The manual
+// transaction cases stay skipped until the manualTransactions step of decision 0027 lands.
 
 function localParts(timeZone: string, instant: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -39,7 +37,7 @@ const MIDNIGHT_CASES: Array<[string, string, string]> = [
   ['ordinary day, winter time', '2026-12-14T23:30:00.000Z', '2026-12-15 00:30'],
 ];
 
-describe.skip('UTC midnight: a Europe/Rome user between local midnight and UTC midnight', () => {
+describe('UTC midnight: a Europe/Rome user between local midnight and UTC midnight', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -49,17 +47,21 @@ describe.skip('UTC midnight: a Europe/Rome user between local midnight and UTC m
 
     test('server: the current period is the local month', () => {
       vi.useFakeTimers({ now: new Date(instant) });
-      expect(currentPeriod()).toBe(expected.period);
+      expect(currentPeriod(ZONE)).toBe(expected.period);
     });
 
-    test('server: the current date is the local day', async () => {
+    test('server: the current date is the local day', () => {
+      vi.useFakeTimers({ now: new Date(instant) });
+      expect(currentDate(ZONE)).toBe(expected.date);
+    });
+
+    test.skip('server (manualTransactions step): the manual default date is the local day', async () => {
       const { todayIsoDate } = await import('./banking/manualTransactions');
       vi.useFakeTimers({ now: new Date(instant) });
-      expect(currentDate()).toBe(expected.date);
       expect(todayIsoDate()).toBe(expected.date);
     });
 
-    test('server: a purchase booked today (local) is not treated as a future scheduled row', async () => {
+    test.skip('server (manualTransactions step): a purchase booked today (local) is not treated as a future scheduled row', async () => {
       const { manualStatusForBookingDate } = await import('./banking/manualTransactions');
       vi.useFakeTimers({ now: new Date(instant) });
       expect(manualStatusForBookingDate(expected.date)).toBe('BOOK');

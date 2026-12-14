@@ -5,6 +5,7 @@ import { internalMutation, internalQuery, mutation, query } from '../_generated/
 import schema from '../schema';
 import { requireAuthUser } from '../auth';
 import { absoluteMinorUnits } from '../lib/money';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import {
   classificationKindValidator,
   classificationSourceValidator,
@@ -1089,7 +1090,7 @@ export const getSpendingByCategory = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    const period = args.period ?? currentPeriod();
+    const period = args.period ?? currentPeriod(await getUserTimeZone(ctx, user.id));
     const limit = Math.min(args.limit ?? 8, 12);
     if (args.accountId) {
       const account = await ctx.db.get('financialAccounts', args.accountId);

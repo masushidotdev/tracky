@@ -3669,3 +3669,38 @@ describe('plan month read model', () => {
     expect(snapshotPeriods.every((period) => period <= '2026-07')).toBe(true);
   });
 });
+
+describe('plan in the user time zone (decision 0027)', () => {
+  async function setTimeZone(t: TestHarness, userId: string, timeZone: string) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert('userSettings', { userId, timeZone, createdAtMs: 1, updatedAtMs: 1 });
+    });
+  }
+
+  test.each([
+    ['Europe/Rome', '2027-01', '2027-01-01'],
+    ['UTC', '2026-12', '2026-12-31'],
+    ['America/Los_Angeles', '2026-12', '2026-12-31'],
+  ])('at 23:30 UTC on 31 Dec a %s user opens the plan on %s', async (timeZone, period, date) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T23:30:00.000Z'));
+    const t = createTest();
+    const userId = `plan_tz_${timeZone.replace('/', '_')}`;
+    await seedAuthKitUser(t, userId);
+    await setTimeZone(t, userId, timeZone);
+    const accountId = await seedAccount(t, userId, 'Acme Bank');
+    await seedBalance(t, userId, accountId, 10_000n);
+    const asUser = t.withIdentity({ subject: userId });
+
+    const { planId } = await asUser.mutation(api.banking.plan.createPlan, {
+      name: 'Main plan',
+      currency: 'EUR',
+      accountIds: [accountId],
+    });
+    const plan = await t.run(async (ctx) => await ctx.db.get('plans', planId));
+    expect(plan).toMatchObject({ startPeriod: period, startDate: date });
+
+    const month = await asUser.query(api.banking.planRead.getPlanMonth, { planId });
+    expect(month.period).toBe(period);
+  });
+});
