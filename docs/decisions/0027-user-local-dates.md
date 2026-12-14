@@ -1,8 +1,8 @@
 # 0027: "Today" and "this month" in the user's time zone (the UTC midnight bug)
 
-Status: proposed
+Status: accepted
 
-Date: 2026-12-14. Design only: this PR changes no behaviour. The reproduction lives in
+Date: 2026-12-14. Accepted by the owner the same day (see Decisions). This PR changes no behaviour. The reproduction lives in
 `convex/utc-midnight.repro.test.ts` (server) and `src/lib/format.utc-midnight.repro.test.ts`
 (client), both skipped until the fix lands.
 
@@ -252,7 +252,7 @@ Each step is its own small PR, each green on CI before the next:
 3. **Crons.** Per-user local day in `promoteDueScheduledTransactions` with paging, auto-close
    cycles, proactive jobs.
 4. **Client.** `src/lib/format.ts` takes the stored zone; the 21 UTC producers use it; align the three
-   local-time modules; silent seeding mutation; fix `create-sub-form.tsx:302` (can ship first,
+   local-time modules; silent seeding mutation plus the settings selector (decision 3); fix `create-sub-form.tsx:302` (can ship first,
    independently).
 5. **Close.** Allowlist empty, invariant test strict. Update `docs/architecture.md`, the user docs in
    `src/content/user-docs/en` and `it`, and `docs/self-hosting.md` (and `.it.md`) with
@@ -306,16 +306,19 @@ Existing data:
 - No dates are rewritten, so there is nothing to undo in user data. Rows written under local-day
   semantics are valid calendar strings under the UTC semantics too.
 
-## Open questions
+## Decisions
 
-1. **Direction**: is B (stored zone, seeded by the browser) approved? A alone cannot fix the
-   crons, sync and Analyst.
-2. **UI**: should users get a control to see and change the zone? That is a new row in the
-   authenticated `/app` settings. The rule is that `/app` design does not change, so step 4 stays
-   silent seeding only until the owner says otherwise.
-3. **Default zone** for users who never report one: `UTC` (neutral, today's behaviour) or
-   `Europe/Rome` (where the first users are)? Proposed: `UTC`.
-4. **Old rows**: offer the optional read-only report of rows probably misdated in the midnight
-   window, or leave history alone?
-5. `create-sub-form.tsx:302` is a bug today, regardless of this design. OK to fix it first as its own
-   small PR?
+Taken by the owner on 2026-12-14, in chat, after the first version of this document:
+
+1. **Direction**: option B is approved. The time zone is stored per user and seeded by the browser's zone.
+2. **Default zone** for users who have none: `UTC` (today's behaviour).
+3. **UI**: a time zone selector is added to the authenticated `/app` settings. This is an explicit exception
+   to the rule that the `/app` design does not change, limited to this one control, and it follows the
+   existing settings UI style. No other `/app` screen changes.
+4. **No rewrite of existing data.** The optional read-only report of probably misdated rows is not part of the
+   work; history stays as it is.
+5. `create-sub-form.tsx:302` (date picker, the day before east of Greenwich) is fixed first, as its own small
+   PR, independent of this design.
+
+Implementation follows the migration plan above in small PRs, test first: the two `*.repro.test.ts` files stop
+being skipped and must pass.
