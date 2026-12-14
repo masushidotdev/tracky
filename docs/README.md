@@ -35,6 +35,7 @@ resume from source-controlled context instead of chat history.
 - `decisions/0022-posthog-tracking.md` - opt-in EU PostHog analytics: client-only capture, single project with app_env separation, managed proxy, replay masks, and no-PII event rules.
 - `decisions/0023-self-hosted-geist-fonts.md` - Geist Variable self-hosted from public/fonts; no bare fontsource import in app.css.
 - `decisions/0024-account-erasure-immediate-wipe.md` - immediate account wipe, provider and WorkOS ordering, retries, tombstone, and component residue.
+- `decisions/0027-user-local-dates.md` - proposed design for the UTC midnight bug: today and this month in the user's time zone (client-sent date vs stored IANA zone), affected code, migration, tests, and rollback.
 - `decisions/plan-effective-origin.md` - effective plan origin and pre-origin liquidity reconciliation.
 - `execution-plans/banking-mvp.md` - active execution plan and verification checklist.
 - `execution-plans/new-user-auth-sync.md` - first sign-in AuthKit sync race, app bootstrap gate, and verification.
