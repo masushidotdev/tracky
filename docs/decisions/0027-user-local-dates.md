@@ -349,5 +349,9 @@ Each row is one merged PR. The env override `TRACKY_DEFAULT_TIME_ZONE` from the 
    `hasStoredTimeZone`, so the UTC default is not mistaken for a choice), seeds the browser zone with `seedTimeZone` the first time
    when none is stored, and keys its subtree by the zone so a change remounts the screens. The client repro test is un-skipped, and
    `src/lib/no-utc-clock.test.ts` fails if a UTC clock read comes back into `src`. No analytics property carries the zone (decision 0022).
-   Still open: the selector in settings, and the server producers of the remaining modules (credit, loans, bank sync windows, CSV import,
+   Still open: the server producers of the remaining modules (credit, loans, bank sync windows, CSV import,
    planning, subscriptions, Analyst jobs).
+5. Selector: a "Time zone" card in `/app/settings` (`src/components/settings/time-zone-card.tsx`), same card and field style as the other
+   settings cards, a native select of the zones the browser knows (plus UTC and the current value). It saves with `setTimeZone` as soon as
+   the choice changes; while no zone is stored it shows the browser's, not the UTC default. EN and IT strings. Changing it remounts the app
+   subtree (step 4), so every screen recomputes today. Existing data is not rewritten.
