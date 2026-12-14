@@ -19,6 +19,7 @@ import { accountLabel } from '@/lib/accounts';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { todayIso } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { pickerDateToIsoDate } from '@/lib/picker-date';
 
 const currencies = [
   { value: 'EUR', label: 'EUR' },
@@ -299,7 +300,7 @@ export function CreateSubForm() {
                     onBlur={field.handleBlur}
                     onChange={(date) => {
                       if (date) {
-                        field.handleChange(date.toISOString().slice(0, 10));
+                        field.handleChange(pickerDateToIsoDate(date));
                       }
                     }}
                     aria-invalid={isInvalid}
