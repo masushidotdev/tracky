@@ -322,3 +322,12 @@ Taken by the owner on 2026-12-14, in chat, after the first version of this docum
 
 Implementation follows the migration plan above in small PRs, test first: the two `*.repro.test.ts` files stop
 being skipped and must pass.
+
+## Implementation log
+
+Each row is one merged PR. The env override `TRACKY_DEFAULT_TIME_ZONE` from the options table is not built: the owner chose
+`UTC` as the default, and a self-hoster can pick a zone in settings once the selector ships.
+
+1. Foundation: `convex/lib/localDate.ts` (`localDate`, `localPeriod`, `isValidTimeZone`, `resolveTimeZone`),
+   `userSettings.timeZone` (optional, reads as `UTC`), `userSettings.setTimeZone`, `userSettings.seedTimeZone` (fills a
+   missing zone only), `convex/lib/userTimeZone.ts` (`getUserTimeZone`). No caller uses them yet, so no behaviour changes.
