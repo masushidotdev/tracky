@@ -10,6 +10,7 @@ import { DataExportCard } from '@/components/settings/data-export-card';
 import { MemoriesCard } from '@/components/settings/memories-card';
 import { NotificationPreferencesCard } from '@/components/settings/notification-preferences-card';
 import { PlanCard } from '@/components/settings/plan-card';
+import { TimeZoneCard } from '@/components/settings/time-zone-card';
 import { TrackingCard } from '@/components/settings/tracking-card';
 import { ProfileCard } from '@/components/settings/profile-card';
 
@@ -24,6 +25,7 @@ function RouteComponent() {
         <ProfileCard />
         <PlanCard />
         <TrackingCard />
+        <TimeZoneCard />
         <NotificationPreferencesCard />
         <CategoriesCard />
         <CategoryRulesCard />
