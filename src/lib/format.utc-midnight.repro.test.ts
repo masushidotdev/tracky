@@ -4,10 +4,9 @@ import { currentPeriod, todayIso } from './format';
 // Client half of the "UTC midnight" reproduction, see docs/decisions/0027-user-local-dates.md
 // and convex/utc-midnight.repro.test.ts for the server half.
 //
-// The forms default their date with `todayIso()` and the Plan opens on `currentPeriod()`. Both
-// read the UTC clock, so a user in Europe/Rome sees yesterday (and, on the first of a month, the
-// previous month) until UTC midnight. Skipped on purpose: it fails today. Un-skip it in the PR that
-// makes these helpers time-zone aware and pass the zone explicitly.
+// The forms default their date with `todayIso(zone)` and the Plan opens on `currentPeriod(zone)`. Before decision
+// 0027 both read the UTC clock, so a user in Europe/Rome saw yesterday (and, on the first of a month, the
+// previous month) until UTC midnight.
 
 const ZONE = 'Europe/Rome';
 
@@ -29,7 +28,7 @@ const MIDNIGHT_CASES: Array<[string, string, string]> = [
   ['ordinary day, winter time', '2026-12-14T23:30:00.000Z', '2026-12-15 00:30'],
 ];
 
-describe.skip('UTC midnight (client): a Europe/Rome user between local midnight and UTC midnight', () => {
+describe('UTC midnight (client): a Europe/Rome user between local midnight and UTC midnight', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -39,12 +38,12 @@ describe.skip('UTC midnight (client): a Europe/Rome user between local midnight 
 
     test('the default date of the forms is the local day', () => {
       vi.useFakeTimers({ now: new Date(instant) });
-      expect(todayIso()).toBe(expected.date);
+      expect(todayIso(ZONE)).toBe(expected.date);
     });
 
     test('the current period is the local month', () => {
       vi.useFakeTimers({ now: new Date(instant) });
-      expect(currentPeriod()).toBe(expected.period);
+      expect(currentPeriod(ZONE)).toBe(expected.period);
     });
   });
 });

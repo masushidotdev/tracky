@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getClientTimeZone, setClientTimeZone } from './user-time-zone';
+
 import {
   compactMoney,
   currentPeriod,
@@ -21,22 +23,35 @@ function money(amountMinor: bigint, currency: string) {
 describe('todayIso and currentPeriod', () => {
   afterEach(() => {
     vi.useRealTimers();
+    setClientTimeZone(undefined);
   });
 
-  it('returns the UTC calendar day and month of the current time', () => {
+  it('returns the calendar day and month of the current time in the given zone', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-16T12:00:00Z'));
-    expect(todayIso()).toBe('2026-07-16');
-    expect(currentPeriod()).toBe('2026-07');
+    expect(todayIso('UTC')).toBe('2026-07-16');
+    expect(currentPeriod('UTC')).toBe('2026-07');
   });
 
-  it('rolls over at the UTC month boundary', () => {
+  it('rolls over at the month boundary of the zone, not of UTC', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-31T12:00:00Z'));
-    expect(currentPeriod()).toBe('2026-12');
-    vi.setSystemTime(new Date('2027-01-01T12:00:00Z'));
+    expect(currentPeriod('Europe/Rome')).toBe('2026-12');
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+    expect(currentPeriod('UTC')).toBe('2026-12');
+    expect(todayIso('Europe/Rome')).toBe('2027-01-01');
+    expect(currentPeriod('Europe/Rome')).toBe('2027-01');
+    expect(todayIso('America/Los_Angeles')).toBe('2026-12-31');
+  });
+
+  it('defaults to the zone the app stored for the user', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+    setClientTimeZone('Europe/Rome');
     expect(todayIso()).toBe('2027-01-01');
     expect(currentPeriod()).toBe('2027-01');
+    setClientTimeZone('Mars/Olympus_Mons');
+    expect(getClientTimeZone()).not.toBe('Mars/Olympus_Mons');
   });
 });
 

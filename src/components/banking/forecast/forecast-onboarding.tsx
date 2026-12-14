@@ -2,6 +2,7 @@ import * as React from 'react';
 import { LandmarkIcon, PiggyBankIcon, PlusIcon, Trash2Icon, WalletCardsIcon } from 'lucide-react';
 
 import type { ForecastSeeds, OnboardingDraft } from './forecast-utils';
+import { currentPeriod } from '@/lib/format';
 import { Amount } from '@/components/app/amount';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ export function ForecastOnboarding({
   seeds: ForecastSeeds;
 }) {
   const { intlLocale, t } = useI18n();
-  const currentYear = new Date().getUTCFullYear();
+  const currentYear = Number(currentPeriod().slice(0, 4));
   const [step, setStep] = React.useState(0);
   const [birthYear, setBirthYear] = React.useState(currentYear - 35);
   const [retirementAge, setRetirementAge] = React.useState(67);

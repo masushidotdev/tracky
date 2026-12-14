@@ -23,6 +23,7 @@ type SettingsView = {
     telegramEnabled: boolean;
   };
   timeZone?: string;
+  hasStoredTimeZone?: boolean;
   createdAtMs?: number;
   updatedAtMs?: number;
 };
@@ -176,7 +177,7 @@ describe('user settings', () => {
       const t = createTest();
       await seedAuthUser(t, 'user_tz_default');
       const settings = await t.withIdentity({ subject: 'user_tz_default' }).query(getMySettings, {});
-      expect(settings).toMatchObject({ timeZone: 'UTC' });
+      expect(settings).toMatchObject({ timeZone: 'UTC', hasStoredTimeZone: false });
       await t.run(async (ctx) => {
         expect(await ctx.db.query('userSettings').withIndex('by_userId').take(10)).toHaveLength(0);
         expect(await getUserTimeZone(ctx, 'user_tz_default')).toBe('UTC');
@@ -191,6 +192,7 @@ describe('user settings', () => {
 
       expect(await asUser.mutation(setTimeZone, { timeZone: 'Europe/Rome' })).toMatchObject({
         timeZone: 'Europe/Rome',
+        hasStoredTimeZone: true,
         planTier: 'free',
       });
       await asUser.mutation(updateNotificationPreferences, {

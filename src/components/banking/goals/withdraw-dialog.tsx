@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/lib/i18n';
 import { parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function WithdrawDialog({
   moneyBox,
@@ -38,7 +39,7 @@ export function WithdrawDialog({
   React.useEffect(() => {
     if (!open) return;
     setAmount('');
-    setWithdrawalDate(new Date().toISOString().slice(0, 10));
+    setWithdrawalDate(todayIso());
     setError(null);
   }, [moneyBox?._id, open]);
 

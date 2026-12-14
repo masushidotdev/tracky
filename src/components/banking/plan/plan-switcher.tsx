@@ -34,6 +34,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/lib/i18n';
+import { todayIso } from '@/lib/format';
 
 export function PlanSwitcher({
   activePlanId,
@@ -67,7 +68,7 @@ export function PlanSwitcher({
   const [renameValue, setRenameValue] = React.useState(name);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [restartOpen, setRestartOpen] = React.useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const [restartDate, setRestartDate] = React.useState(today);
 
   return (

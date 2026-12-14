@@ -18,6 +18,7 @@ import { usePendingAction } from '@/hooks/use-pending-action';
 import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 import { parseMoneyMinor } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function CreatePlannedTransferForm({
   accounts,
@@ -42,7 +43,7 @@ export function CreatePlannedTransferForm({
   const [name, setName] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [amount, setAmount] = React.useState('');
-  const [scheduledDate, setScheduledDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [scheduledDate, setScheduledDate] = React.useState(todayIso());
   const [source, setSource] = React.useState<TransferSource | undefined>(
     initialAccountId ? { kind: 'account', id: initialAccountId } : undefined,
   );

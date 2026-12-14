@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/lib/i18n';
+import { todayIso } from '@/lib/format';
 import { parseMoneyMinor } from '@/lib/money';
 
 export type InlineEntryDraft = {
@@ -138,7 +139,7 @@ export type InlineEntryValidation = {
 };
 
 export function todayIsoDate(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+  return todayIso(undefined, now.getTime());
 }
 
 export function nextIsoDate(date: string) {

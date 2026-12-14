@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import type { ForecastLifeEvent, StoredForecastLifeEvent } from './forecast-utils';
+import { currentPeriod } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { DetailSheet } from '@/components/app/detail-sheet';
 import { Input } from '@/components/ui/input';
@@ -221,7 +222,7 @@ export function LifeEventSheet({
   open: boolean;
 }) {
   const { intlLocale, t } = useI18n();
-  const currentYear = new Date().getUTCFullYear();
+  const currentYear = Number(currentPeriod().slice(0, 4));
   const [state, setState] = React.useState(() => stateFromEvent(event, currentAge, currentYear, intlLocale));
 
   React.useEffect(() => {

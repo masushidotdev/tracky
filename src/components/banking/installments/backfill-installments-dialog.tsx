@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
+import { todayIso } from '@/lib/format';
 
 export function BackfillInstallmentsDialog({
   onOpenChange,
@@ -40,7 +41,7 @@ export function BackfillInstallmentsDialog({
 
   React.useEffect(() => {
     if (open && plan) {
-      setThroughScheduledDueDate(new Date().toISOString().slice(0, 10));
+      setThroughScheduledDueDate(todayIso());
       setNotes(t('credit.installments.backfillDefaultNote'));
     }
   }, [open, plan, t]);

@@ -46,6 +46,7 @@ import { analyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { categoryDisplayName } from '@/lib/categories';
 import { useAuthedQuery } from '@/hooks/use-authed-query';
 import { useI18n } from '@/lib/i18n';
+import { todayIso } from '@/lib/format';
 
 type Transaction = Doc<'transactions'>;
 type TransactionPageRow = FunctionReturnType<typeof api.banking.transactions.listTransactionsPage>['rows'][number];
@@ -222,7 +223,7 @@ export function TransactionsView({
       payees: [],
       locale: intlLocale,
       currency: accountList.at(0)?.currency ?? 'EUR',
-      today: new Date().toISOString().slice(0, 10),
+      today: todayIso(),
       labels: filterLabels,
     }),
     [accountList, categoryList, filterLabels, intlLocale, scopeAccountId, t],

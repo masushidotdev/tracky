@@ -1,4 +1,5 @@
 import type { Doc, Id } from '../../../../convex/_generated/dataModel';
+import { currentPeriod } from '@/lib/format';
 
 export const RATE_SCALE = 1_000_000_000_000n;
 export const EXTRA_SAVINGS_ACCOUNT_ID = 'extraSavings';
@@ -214,8 +215,8 @@ export function retirementAgeFromEvents(
 }
 
 export function calendarYearFromMonthIndex(monthIndex: number) {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthIndex, 1)).getUTCFullYear();
+  const [year, month] = currentPeriod().split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1 + monthIndex, 1)).getUTCFullYear();
 }
 
 export function depletionCalendarYear(monthIndex: number | undefined) {

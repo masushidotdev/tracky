@@ -342,3 +342,12 @@ Each row is one merged PR. The env override `TRACKY_DEFAULT_TIME_ZONE` from the 
    (up to UTC-12's today) are promoted without a zone lookup; the one to three dates in between are walked by creation time, page by page,
    and each row is checked against its owner's today, so not-yet-due rows at the head cannot starve due ones. Both
    `*.repro.test.ts` server cases now run; the client half stays skipped until the client step.
+4. Client: `todayIso()` and `currentPeriod()` in `src/lib/format.ts` take the user's zone (default: the one the app stored, see
+   `src/lib/user-time-zone.ts`; browser zone, then UTC, until it is known). The 15 components and helpers that read
+   `new Date().toISOString().slice(0, 10|7)`, the forecast's current year, the transactions inline entry and the report date presets
+   now go through them. `UserTimeZoneBoundary` (mounted in `/app`) stores the zone from `getMySettings` (new field
+   `hasStoredTimeZone`, so the UTC default is not mistaken for a choice), seeds the browser zone with `seedTimeZone` the first time
+   when none is stored, and keys its subtree by the zone so a change remounts the screens. The client repro test is un-skipped, and
+   `src/lib/no-utc-clock.test.ts` fails if a UTC clock read comes back into `src`. No analytics property carries the zone (decision 0022).
+   Still open: the selector in settings, and the server producers of the remaining modules (credit, loans, bank sync windows, CSV import,
+   planning, subscriptions, Analyst jobs).
