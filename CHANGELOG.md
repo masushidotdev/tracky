@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Notes
 
-- **Self-hosting**: `docker-compose.yml`, `docker/entrypoint.sh`, `docker/convex-deploy.sh`, and `.env.selfhost.example` now support optional MCP runtime variables (`MCP_ENABLED`, `MCP_WRITES_ENABLED`, `WORKOS_AUTHKIT_DOMAIN`, `MCP_RESOURCE_URL`, `MCP_ALLOWED_ORIGINS`, `CONVEX_SITE_ORIGIN`); MCP remains off by default (`MCP_ENABLED=false`, `MCP_WRITES_ENABLED=false`) with no required changes for existing installs.
+- **Self-hosting**: `docker-compose.yml`, `docker/entrypoint.sh`, and `docker/convex-deploy.sh` now support optional MCP runtime variables (`MCP_ENABLED`, `MCP_WRITES_ENABLED`, `WORKOS_AUTHKIT_DOMAIN`, `MCP_RESOURCE_URL`, `MCP_ALLOWED_ORIGINS`, `CONVEX_SITE_ORIGIN`); MCP remains off by default (`MCP_ENABLED=false`, `MCP_WRITES_ENABLED=false`) with no required changes for existing installs.
 
 **Full changelog**: https://github.com/masushidotdev/tracky/compare/v0.5.0...v0.6.0
 

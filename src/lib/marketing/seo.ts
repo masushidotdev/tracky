@@ -174,6 +174,7 @@ const OG_FILES: Record<string, string> = {
   'blog-tracky-vs-actual-budget': 'og-blog-tracky-vs-actual-budget.jpg',
   'blog-tracky-vs-ynab': 'og-blog-tracky-vs-ynab.jpg',
   'blog-tracky-vs-firefly-iii': 'og-blog-tracky-vs-firefly-iii.png',
+  'blog-connect-ai-assistant-mcp': 'og-blog-connect-ai-assistant-mcp.png',
 };
 
 export function ogImageFor(key: string): string {

@@ -151,10 +151,17 @@ export const marketingPages: Array<MarketingPage> = [
     priority: 0.8,
     changefreq: 'monthly',
   },
+  {
+    key: 'blog-connect-ai-assistant-mcp',
+    en: '/blog/connect-ai-assistant-mcp',
+    it: '/it/blog/connect-ai-assistant-mcp',
+    priority: 0.8,
+    changefreq: 'monthly',
+  },
 ];
 
 /** Bump when marketing copy changes; used as sitemap lastmod. */
-export const MARKETING_LASTMOD = '2026-12-07';
+export const MARKETING_LASTMOD = '2026-12-18';
 
 export function alternateFor(path: string): { en: string; it: string } | null {
   const page = marketingPages.find((entry) => entry.en === path || entry.it === path);
