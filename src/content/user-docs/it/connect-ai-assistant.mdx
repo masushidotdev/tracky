@@ -1,0 +1,73 @@
+---
+title: Collegare un assistente AI (MCP)
+description: Collega il tuo assistente AI a Tracky tramite MCP, rivedi le proposte di scrittura nell'app, gestisci gli Assistenti connessi e annulla gli import CSV.
+section: Assistenza
+order: 132
+locale: it
+updatedAt: 2026-12-18
+keywords: [MCP, assistente AI, assistenti connessi, proposta di scrittura, approvazione, revoca, annulla import, cronologia import CSV]
+related: [analyst-notifications-automations, settings-and-privacy, csv-import, security-and-glossary]
+draft: true
+---
+
+# Collegare un assistente AI (MCP)
+
+Tracky può funzionare come server [Model Context Protocol](https://modelcontextprotocol.io/) (MCP). Quando la funzione è attiva sulla tua istanza di Tracky, puoi collegare un assistente personale compatibile con MCP, fargli domande sul tuo budget e lasciargli preparare modifiche che approvi tu stesso in Tracky.
+
+<Callout title="Disponibilità">
+  MCP è spento a meno che chi gestisce la tua istanza di Tracky non lo attivi. Se è spento, il collegamento di un
+  assistente non riesce e la scheda **Assistenti connessi** nelle Impostazioni resta vuota.
+</Callout>
+
+## Collegare un assistente
+
+1. Nel tuo assistente, aggiungi un server MCP remoto con l'URL MCP di Tracky: `https://www.trytracky.app/mcp` sull'app cloud, oppure `https://<tuo-dominio>/mcp` su un'istanza self-hosted.
+2. L'assistente ti porta all'accesso di Tracky. Accedi con il tuo solito account Tracky e approva l'accesso nella schermata di consenso.
+3. L'assistente compare in **Impostazioni -> Assistenti connessi**.
+
+Non incollare mai password, token o credenziali bancarie in un assistente. Il collegamento usa il normale accesso dal browser.
+
+## Cosa può leggere un assistente
+
+Ogni nuova connessione parte in **sola lettura**. Con l'accesso in lettura, un assistente può usare:
+
+| Tool | Cosa restituisce |
+| --- | --- |
+| `list_accounts` | I tuoi conti visibili e i loro ultimi saldi contabilizzati |
+| `get_budget` | Il tuo budget zero-based del mese corrente o di un mese indicato |
+| `search_transactions` | Movimenti filtrati per data, conto, categoria, importo, stato o testo |
+| `get_cash_forecast` | La previsione di cassa a breve termine (tutti i piani) |
+| `get_long_term_projection` | La proiezione pluriennale (solo piano Pro) |
+| `get_profile` | Solo il tuo piano, fuso orario e lingua |
+| `list_categories` | Le tue categorie di spesa e di entrata |
+| `get_proposal` | Lo stato di una proposta di scrittura creata dall'assistente |
+
+Tramite MCP un assistente non vede mai il tuo nome o la tua email, e non può eliminare dati, esportarli, collegare banche o modificare le impostazioni.
+
+## Proposte di scrittura e approvazione nell'app
+
+Un assistente può preparare tre tipi di modifica, e solo dopo che gli hai consentito le proposte di scrittura:
+
+- `add_manual_transaction`: aggiunge una spesa o un'entrata a un conto manuale.
+- `assign_to_category`: imposta l'importo assegnato a una categoria di budget per un mese (`0` lo azzera).
+- `propose_csv_import`: importa fino a 100 movimenti in un conto manuale. I duplicati vengono riconosciuti come nell'import CSV dal web.
+
+Nessuno di questi tool modifica direttamente il budget. Ognuno crea una **proposta** che scade dopo 15 minuti e restituisce un link di approvazione verso `/app/mcp/approve/...`. Apri il link dopo aver effettuato l'accesso a Tracky. La pagina **Rivedi proposta dell'assistente** mostra i valori esatti salvati da Tracky, non quelli del link. Scegli **Approva e applica** per eseguire la modifica, oppure **Rifiuta** per scartarla. Aprire il link non applica mai nulla da solo.
+
+L'assistente può controllare l'esito con `get_proposal`: `pending`, `executed`, `rejected` o `expired`. Se una proposta è scaduta, chiedi all'assistente di crearne una nuova.
+
+## Assistenti connessi
+
+Apri **Impostazioni -> Assistenti connessi** per gestire ogni assistente collegato. Per ognuno vedi l'accesso (**Lettura** o **Proposte di scrittura**), l'ultimo utilizzo e l'attività recente.
+
+- **Consenti proposte di scrittura** permette a quell'assistente di creare proposte. Ogni proposta richiede comunque la tua approvazione in Tracky.
+- **Passa a sola lettura** toglie questo permesso.
+- **Revoca** blocca subito la lettura del budget e la creazione di proposte da parte dell'assistente, e fa scadere le sue proposte in sospeso.
+
+Se la scheda indica "Le proposte di scrittura sono attualmente disabilitate dall'amministratore del server", gli assistenti possono ancora leggere, ma nessuna proposta può essere creata o approvata.
+
+## Annullare un import CSV
+
+Gli import CSV, dalla procedura guidata web o da una proposta approvata di un assistente, sono elencati in **Impostazioni -> Cronologia import**, nella sezione **Importazioni CSV**. Ogni voce mostra l'origine (**Web** o **Assistente (MCP)**), il conto e quante righe sono state importate.
+
+Scegli **Annulla importazione** per rimuovere esattamente i movimenti aggiunti da quell'import e ripristinare il saldo del conto. L'annullamento viene rifiutato se l'import è ancora in corso, se un movimento di quell'import è stato modificato, riclassificato, eliminato, abbinato come trasferimento o collegato a un abbonamento, oppure se il saldo del conto manuale è stato reimpostato dopo l'import. Gli import CSV più vecchi, creati senza un ID batch, non possono essere annullati. Gli assistenti non possono annullare un import: puoi farlo solo tu, in Tracky.

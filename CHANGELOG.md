@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **MCP server for personal assistants (decision 0028), off by default**: read-only tools, user-confirmed write proposals with an in-app approval page, "Connected assistants" in Settings, CSV import proposals, and "Undo import" in the import history. Gated by `MCP_ENABLED` and `MCP_WRITES_ENABLED` (both `false` by default). Self-hosting setup is documented in `docs/self-hosting.md` / `docs/self-hosting.it.md`. `/llms.txt` and the assistant guide are not published yet.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

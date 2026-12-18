@@ -137,6 +137,90 @@ For a public domain (for example `https://tracky.example.com`, `https://convex.e
    docker compose up -d --build
    ```
 
+## AI assistants (MCP server)
+
+Tracky ships an optional [Model Context Protocol](https://modelcontextprotocol.io/) server so users can connect their own AI assistant to their budget. It is **off by default**: with `MCP_ENABLED` unset or anything other than `true`, `/mcp`, `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` answer `404`, exactly as if the routes did not exist.
+
+How a request flows: the assistant calls `https://<your-domain>/mcp` -> the built-in edge proxy (`docker/edge.mjs`, port `3000`) forwards it to the Worker -> the Worker route passes it to your Convex HTTP actions at `CONVEX_SITE_ORIGIN` (default `http://127.0.0.1:3211`) -> `convex/mcp/http.ts` verifies the WorkOS token and runs the tool. Assistants never talk to port `3211` directly, and `/cdn-cgi/*` stays blocked by the edge proxy.
+
+The server exposes 11 tools. Seven read tools (`list_accounts`, `get_budget`, `search_transactions`, `get_cash_forecast`, `get_long_term_projection` (Pro only), `get_profile`, `list_categories`) plus `get_proposal` (read). Three write tools (`add_manual_transaction`, `assign_to_category`, `propose_csv_import`) never write directly: they create a proposal that expires after 15 minutes, and the user must approve it on `/app/mcp/approve/<proposalId>` while signed in. Every new connection is read-only; the user allows write proposals per assistant in **Settings -> Connected assistants**, where they can also revoke access.
+
+### 1. WorkOS dashboard (your own WorkOS environment)
+
+Assistants sign in through your WorkOS AuthKit environment with OAuth 2.1. In [dashboard.workos.com](https://dashboard.workos.com/), for the environment whose `WORKOS_CLIENT_ID` this instance uses:
+
+1. **Resource Indicator:** add the exact public MCP URL, for example `https://tracky.example.com/mcp`. It must match `MCP_RESOURCE_URL` character for character (scheme, host, `/mcp`, no trailing slash). Tokens are accepted only when their audience is this URL.
+2. **AuthKit domain:** copy the environment's AuthKit domain (for example `your-env.authkit.app`). It is the token issuer and goes into `WORKOS_AUTHKIT_DOMAIN`.
+3. **Client registration:** enable **Client ID Metadata Document (CIMD)**. Enable **Dynamic Client Registration (DCR)** only if an assistant you want to support needs it (MCP Inspector v2.20.0 did).
+4. **Scopes:** nothing is required. Tracky decides permissions itself: new connections start read-only, and write proposals are enabled by the user in Tracky. Leave the MCP default scopes unchanged.
+
+Changing WorkOS settings affects everyone who signs in to that environment, so review them before enabling MCP for real users.
+
+### 2. Environment variables (`.env`)
+
+| Variable | Where it is read | Default | Meaning |
+| --- | --- | --- | --- |
+| `MCP_ENABLED` | `app` and Convex backend | `false` | Master switch. Only the exact value `true` enables `/mcp` and the metadata routes. |
+| `MCP_WRITES_ENABLED` | `app` and Convex backend | `false` | Write proposals. Effective only when `MCP_ENABLED=true` too. When off, only the read tools are listed and write tools return `writes_disabled`. |
+| `WORKOS_AUTHKIT_DOMAIN` | Convex backend | empty | AuthKit domain of your WorkOS environment, with or without `https://`. Required when MCP is enabled. |
+| `MCP_RESOURCE_URL` | Convex backend | empty | Canonical MCP URL, for example `https://tracky.example.com/mcp`. Must equal the WorkOS Resource Indicator. Required when MCP is enabled. |
+| `MCP_ALLOWED_ORIGINS` | Convex backend | empty | Optional comma-separated list of browser `Origin` values allowed to call `/mcp`. Requests with an `Origin` header outside the list get `403`; clients that send no `Origin` are unaffected. |
+| `CONVEX_SITE_ORIGIN` | `app` | `http://127.0.0.1:3211` | Where the Worker forwards MCP requests. The default works because `app` shares the `backend` network namespace. |
+
+`docker-compose.yml` passes the MCP variables with `${MCP_ENABLED:-false}` and `${MCP_WRITES_ENABLED:-false}`, and `convex-deploy` syncs the backend variables on every start. Add them to `.env` (they are not in `.env.selfhost.example` yet):
+
+```env
+MCP_ENABLED=true
+MCP_WRITES_ENABLED=false
+WORKOS_AUTHKIT_DOMAIN=your-env.authkit.app
+MCP_RESOURCE_URL=https://tracky.example.com/mcp
+MCP_ALLOWED_ORIGINS=
+```
+
+Then recreate the services so `convex-deploy` re-syncs the backend and `app` rewrites its runtime variables:
+
+```bash
+docker compose up -d --force-recreate convex-deploy app
+```
+
+No image rebuild is needed: all MCP variables are runtime variables.
+
+### 3. Verify
+
+Replace the host with your public URL when running behind a reverse proxy.
+
+```bash
+# MCP off: all three routes answer 404
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/mcp
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/.well-known/oauth-protected-resource
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/.well-known/oauth-protected-resource/mcp
+
+# MCP on: metadata answers 200 and names your resource and AuthKit domain
+curl -s http://localhost:3000/.well-known/oauth-protected-resource/mcp
+# {"resource":"https://tracky.example.com/mcp","authorization_servers":["https://your-env.authkit.app"],"bearer_methods_supported":["header"]}
+
+# MCP on, no token: 401 with a WWW-Authenticate challenge pointing at the metadata
+curl -s -i -X POST http://localhost:3000/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | head -n 12
+
+# The edge proxy still blocks Wrangler local tooling
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/cdn-cgi/  # 404
+
+# Variables seen by the backend deployment (self-hosted admin access stays inside the container)
+docker compose logs convex-deploy | grep 'Syncing Convex env vars'
+```
+
+If the metadata shows an empty `resource` or `authorization_servers`, `MCP_RESOURCE_URL` or `WORKOS_AUTHKIT_DOMAIN` did not reach the backend: check `.env` and recreate `convex-deploy`.
+
+For internet-facing installs, serve `/mcp` and `/.well-known/oauth-protected-resource*` over HTTPS through the same reverse proxy as the app (port `3000`). The edge proxy has no rate limiter, so add request limits for `/mcp` in your reverse proxy if the instance is public.
+
+### 4. Kill switch and rollback
+
+- **Stop write proposals only:** set `MCP_WRITES_ENABLED=false` in `.env`, then `docker compose up -d --force-recreate convex-deploy app`. Read tools keep working; pending proposals cannot be approved while writes are off.
+- **Turn MCP off completely:** set `MCP_ENABLED=false` (keep the value explicit, do not just delete the line if it was synced before), then recreate the same services. All MCP routes return `404` again and existing tokens stop working.
+- **Revoke one assistant:** the user opens **Settings -> Connected assistants** and chooses **Revoke**. The block is immediate.
+- **Roll back code:** check out the previous release tag and run `docker compose up -d --build`. Back up `convex-data` first (see [Backups and restore](#backups-and-restore)).
+
 ## Upgrading
 
 1. Back up the `convex-data` volume first (see below).

@@ -1,8 +1,8 @@
 # 0028: MCP server for personal assistants (read and confirmed-write access to a user's own budget)
 
-Status: accepted (Phase 1 read-only MCP server implemented behind `MCP_ENABLED=false`; Phases 2–4 pending).
+Status: accepted (Phases 0–3 implemented and merged behind `MCP_ENABLED=false` and `MCP_WRITES_ENABLED=false`; Phase 4 engineering, self-hosting docs and EN/IT user docs implemented. Still pending owner approval: publishing `/llms.txt` and `/assistant/tracky/SKILL.md`, and any WorkOS Production change. MCP stays off in production until then).
 
-Date: 2026-12-14 (updated 2026-12-18 with Phase 0 verification and Phase 1 implementation). Historical file:line references below refer to `df10be3` unless noted otherwise.
+Date: 2026-12-14 (updated 2026-12-18 with Phase 0 verification and the Phase 1–4 implementation). Historical file:line references below refer to `df10be3` unless noted otherwise.
 
 ## Phase 0 Empirical Findings (Verified 2026-12-18 on staging)
 
@@ -14,6 +14,24 @@ All Phase 0 unknowns were empirically settled against `https://staging.tracky-oo
 - **Well-known metadata**: Serve both `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` behind `MCP_ENABLED` (default `false`).
 - **Worker passthrough & logging**: Bypass `authkitMiddleware()` on MCP and well-known paths to keep cookie/session logic off bearer routes. Verified via `wrangler tail` that `Authorization` values are redacted and never logged.
 - **Client registration**: MCP Inspector v2.20.0 required DCR; CIMD vs DCR support for Grok, Muse, and Dot will be confirmed before production enablement.
+
+## Implementation notes (2026-12-18)
+
+| Phase | Status | PR |
+| --- | --- | --- |
+| 0 spike | done on staging | none (spike only) |
+| 1 read-only server | merged, behind `MCP_ENABLED=false` | #134, review fixes #135 |
+| 2 confirmed writes, approval page, Connected assistants | merged, behind `MCP_WRITES_ENABLED=false` | #136 |
+| 3 CSV import proposal and Undo import | merged | #137 |
+| 4 self-hosting docs, EN/IT user docs, test-plan gaps | implemented in this PR | this PR |
+
+Phase 4 details:
+
+- `docs/self-hosting.md` and `docs/self-hosting.it.md` gained an "AI assistants (MCP server)" section: WorkOS dashboard steps (Resource Indicator, AuthKit domain, CIMD/DCR, scopes), the env vars, verification commands, and kill-switch/rollback steps.
+- EN/IT user docs `src/content/user-docs/{en,it}/connect-ai-assistant.mdx` are committed with `draft: true`, so they are not listed in `/app/docs` until the owner approves publishing them (same rule as `/llms.txt` and the guide).
+- Tests added for the remaining test-plan items: `src/lib/docker-edge-mcp.test.ts` (edge proxy forwards `/mcp` and both well-known paths and still blocks `/cdn-cgi/*`), `convex/mcp-phase4-test-plan.test.ts` (11-tool `tools/list` snapshot, excluded names, Convex auth issuers, wire format: JSON-serializable, decimal-string money, no cursor keys, <= 64 KB), and `src/lib/analytics/mcp-events-consent.test.ts` (MCP events only with consent accepted and PostHog configured).
+- `/llms.txt` and `/assistant/tracky/SKILL.md` are **not** in the repo. Their drafts stay local until the owner approves the exact English text.
+- WorkOS Production is unchanged. Enabling MCP in production needs a separate yes from the owner.
 
 ## Problem
 
