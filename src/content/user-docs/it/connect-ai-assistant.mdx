@@ -1,36 +1,33 @@
 ---
 title: Collegare un assistente AI (MCP)
-description: Collega il tuo assistente AI a Tracky tramite MCP, rivedi le proposte di scrittura nell'app, gestisci gli Assistenti connessi e annulla gli import CSV.
+description: Collega il tuo assistente AI a Tracky tramite MCP, scegli Sola lettura, Proposte di scrittura o Scritture dirette, crea conti manuali, rivedi le proposte nell'app e annulla gli import CSV.
 section: Assistenza
 order: 132
 locale: it
 updatedAt: 2026-12-18
-keywords: [MCP, assistente AI, assistenti connessi, proposta di scrittura, approvazione, revoca, annulla import, cronologia import CSV]
+keywords: [MCP, assistente AI, assistenti connessi, livelli di accesso, proposta di scrittura, scritture dirette, conto manuale, approvazione, revoca, annulla import, cronologia import CSV]
 related: [analyst-notifications-automations, settings-and-privacy, csv-import, security-and-glossary]
-draft: true
 ---
 
 # Collegare un assistente AI (MCP)
 
-Tracky può funzionare come server [Model Context Protocol](https://modelcontextprotocol.io/) (MCP). Quando la funzione è attiva sulla tua istanza di Tracky, puoi collegare un assistente personale compatibile con MCP, fargli domande sul tuo budget e lasciargli preparare modifiche che approvi tu stesso in Tracky.
+Tracky può funzionare come server [Model Context Protocol](https://modelcontextprotocol.io/) (MCP). Quando la funzione è attiva sulla tua istanza di Tracky, puoi collegare un assistente personale compatibile con MCP di cui ti fidi per consultare il tuo budget, preparare modifiche da approvare in Tracky oppure — se lo attivi per quell'assistente — applicare direttamente le modifiche supportate.
 
 <Callout title="Disponibilità">
-  MCP è spento a meno che chi gestisce la tua istanza di Tracky non lo attivi. Se è spento, il collegamento di un
-  assistente non riesce. Le connessioni fatte in precedenza restano elencate in
-  **Assistenti connessi**, dove puoi ancora revocarle.
+  MCP è spento a meno che chi gestisce la tua istanza di Tracky non lo attivi, e le scritture sono controllate da un'impostazione separata del server. Se MCP è spento, il collegamento di un assistente non riesce. Le connessioni fatte in precedenza restano elencate in **Assistenti connessi**, dove puoi ancora revocarle.
 </Callout>
 
 ## Collegare un assistente
 
 1. Nel tuo assistente, aggiungi un server MCP remoto con l'URL MCP di Tracky: `https://www.trytracky.app/mcp` sull'app cloud, oppure `https://<tuo-dominio>/mcp` su un'istanza self-hosted.
 2. L'assistente ti porta all'accesso di Tracky. Accedi con il tuo solito account Tracky e approva l'accesso nella schermata di consenso.
-3. L'assistente compare in **Impostazioni -> Assistenti connessi**.
+3. Non appena l'assistente contatta Tracky con la propria autorizzazione, compare in **Impostazioni -> Assistenti connessi**.
 
 Non incollare mai password, token o credenziali bancarie in un assistente. Il collegamento usa il normale accesso dal browser.
 
 ## Cosa può leggere un assistente
 
-Ogni nuova connessione parte in **sola lettura**. Con l'accesso in lettura, un assistente può usare:
+Ogni nuova connessione parte in **Sola lettura**. Con l'accesso in lettura, un assistente può usare (in base alla configurazione del server):
 
 | Tool | Cosa restituisce |
 | --- | --- |
@@ -41,34 +38,38 @@ Ogni nuova connessione parte in **sola lettura**. Con l'accesso in lettura, un a
 | `get_long_term_projection` | La proiezione pluriennale (solo piano Pro) |
 | `get_profile` | Solo il tuo piano, fuso orario e lingua |
 | `list_categories` | Le tue categorie di spesa e di entrata |
-| `get_proposal` | Lo stato di una proposta di scrittura creata dall'assistente |
+| `get_proposal` | Lo stato di una proposta di scrittura creata dall'assistente (visibile solo quando le scritture sono abilitate sul server) |
 
-`get_profile` restituisce solo il tuo piano, fuso orario e lingua, mai il tuo nome o la tua email. Gli altri tool restituiscono però il testo dei tuoi dati finanziari, come nomi dei conti, alias, descrizioni e controparti, e quel testo può contenere dati personali come il tuo nome o la tua email. Tracky non ha un tool per esportare i tuoi dati, ma un assistente che può usare altri strumenti o siti potrebbe trasmettere ciò che legge: tieni questi assistenti in sola lettura se non ti fidi ad affidare loro quei dati. Un assistente non può eliminare dati, collegare banche o modificare le impostazioni.
+`get_profile` restituisce solo il tuo piano, fuso orario e lingua, mai il tuo nome o la tua email. Gli altri tool restituiscono però il testo dei tuoi dati finanziari, come nomi dei conti, alias, descrizioni e controparti, e quel testo può contenere dati personali come il tuo nome o la tua email. Tracky non ha un tool per esportare i tuoi dati, ma un assistente che può usare altri strumenti o siti potrebbe trasmettere ciò che legge. La sola lettura impedisce le modifiche tramite Tracky MCP, ma non impedisce all'assistente di condividere i dati che legge: collega quindi solo assistenti a cui affideresti i tuoi dati finanziari, tienili in sola lettura se non ti fidi anche a far loro proporre o applicare modifiche e revoca l'accesso se non ti fidi più. Un assistente non può eliminare dati, collegare banche o modificare le impostazioni.
 
-## Proposte di scrittura e approvazione nell'app
+## Cosa può modificare un assistente
 
-Un assistente può preparare tre tipi di modifica, e solo dopo che gli hai consentito le proposte di scrittura:
+Quando le scritture sono abilitate sul server, sono elencati quattro tool di scrittura (insieme a `get_proposal`). Un assistente può eseguire quattro tipi di modifica, e solo dopo che gli hai consentito **Proposte di scrittura** o **Scritture dirette** in **Impostazioni -> Assistenti connessi**:
 
+- `create_manual_account`: crea un conto manuale con nome, tipo di conto (`CASH`, `CARD`, `CACC`, `SVGS`, `INVS` o `ASST`), valuta, alias facoltativo e saldo iniziale facoltativo con segno (predefinito `0`). Non collega una banca.
 - `add_manual_transaction`: aggiunge una spesa o un'entrata a un conto manuale.
-- `assign_to_category`: imposta l'importo assegnato a una categoria di budget per un mese (`0` lo azzera).
-- `propose_csv_import`: importa fino a 100 movimenti in un conto manuale. I duplicati vengono riconosciuti come nell'import CSV dal web.
+- `assign_to_category`: imposta l'importo assegnato a un bucket del piano per un mese (`0` lo azzera).
+- `propose_csv_import`: importa fino a 100 movimenti in un conto manuale. I duplicati vengono riconosciuti come nell'import CSV dal web (inclusi i movimenti manuali già presenti).
 
-Nessuno di questi tool modifica direttamente il budget. Ognuno crea una **proposta** che scade dopo 15 minuti e restituisce un link di approvazione verso `/app/mcp/approve/...`. Apri il link dopo aver effettuato l'accesso a Tracky. La pagina **Rivedi proposta dell'assistente** mostra i valori esatti salvati da Tracky, non quelli del link. Scegli **Approva e applica** per eseguire la modifica, oppure **Rifiuta** per scartarla. Aprire il link non applica mai nulla da solo.
+Con **Proposte di scrittura**, nessuno di questi tool applica modifiche direttamente. Ogni chiamata crea una **proposta** che scade dopo 15 minuti e restituisce un link di approvazione verso `/app/mcp/approve/...`. Apri il link dopo aver effettuato l'accesso a Tracky. La pagina **Rivedi proposta dell'assistente** mostra i valori esatti salvati da Tracky, non quelli del link. Scegli **Approva e applica** per eseguire la modifica, oppure **Rifiuta** per scartarla. Aprire il link non applica mai nulla da solo. L'assistente può controllare l'esito con `get_proposal`: `pending`, `executed`, `rejected` o `expired`. Se una proposta è scaduta, chiedi all'assistente di crearne una nuova.
 
-L'assistente può controllare l'esito con `get_proposal`: `pending`, `executed`, `rejected` o `expired`. Se una proposta è scaduta, chiedi all'assistente di crearne una nuova.
+Con **Scritture dirette** (attivabile per singolo assistente), i quattro tool di scrittura eseguono subito la modifica senza creare un link di approvazione e restituiscono `executed`. Attiva **Scritture dirette** solo per un assistente di cui ti fidi a modificare il budget per tuo conto. Ogni azione resta registrata nell'audit log e gli import CSV idonei restano annullabili in **Impostazioni -> Cronologia import**.
+
+Se il token OAuth dell'assistente contiene scope `tracky:*` espliciti, questi possono restringere il livello di accesso scelto in **Impostazioni -> Assistenti connessi** (per esempio, un assistente impostato su **Scritture dirette** con un token limitato a `tracky:write` crea comunque una proposta in attesa di approvazione, e un token limitato a `tracky:read` non può scrivere).
 
 ## Assistenti connessi
 
-Apri **Impostazioni -> Assistenti connessi** per gestire gli assistenti collegati. Ogni connessione è elencata separatamente, comprese quelle revocate, fino a 50 connessioni. Per ognuna vedi l'accesso (**Lettura** o **Proposte di scrittura**) e l'ultimo utilizzo.
+Apri **Impostazioni -> Assistenti connessi** per gestire gli assistenti collegati. Ogni connessione è elencata separatamente, comprese quelle revocate, fino a 50 connessioni. Per ogni connessione attiva vedi il badge del livello di accesso (**Sola lettura**, **Proposte di scrittura** o **Scritture dirette**) e l'ultimo utilizzo; le connessioni revocate mostrano invece il badge **Revocato**.
 
-- **Consenti proposte di scrittura** permette a quell'assistente di creare proposte. Ogni proposta richiede comunque la tua approvazione in Tracky.
-- **Passa a sola lettura** toglie questo permesso.
-- **Revoca** blocca subito quella connessione: non può più leggere il budget né creare proposte. Le sue proposte in sospeso non possono più essere approvate. Le altre connessioni restano attive finché non le revochi anch'esse.
+- **Sola lettura**: il livello predefinito per ogni nuova connessione. L'assistente può leggere i tuoi dati finanziari, ma non può creare proposte né applicare modifiche. Riportare un assistente su **Sola lettura** impedisce anche di approvare le sue proposte in sospeso.
+- **Proposte di scrittura**: permette all'assistente di preparare modifiche come proposte che scadono dopo 15 minuti e richiedono la tua approvazione in Tracky.
+- **Scritture dirette**: permette all'assistente di applicare subito i quattro tool di scrittura senza link di approvazione. Tracky mostra un avviso sotto quella connessione finché **Scritture dirette** è attivo.
+- **Revoca**: blocca subito quella connessione, impedendole di leggere il budget o di applicare modifiche (sia proposte sia scritture dirette). Le sue proposte in sospeso non possono più essere approvate. Le altre connessioni restano attive finché non le revochi anch'esse.
 
-Se la scheda indica "Le proposte di scrittura sono attualmente disabilitate dall'amministratore del server", gli assistenti possono ancora leggere, ma nessuna proposta può essere creata o approvata.
+Se la scheda indica "Le scritture MCP sono attualmente disabilitate dall'amministratore del server.", non possono essere eseguite né proposte né scritture dirette e nessuna proposta in sospeso può essere approvata. La lettura resta disponibile solo se MCP stesso è abilitato sul server.
 
 ## Annullare un import CSV
 
-Gli import CSV, dalla procedura guidata web o da una proposta approvata di un assistente, sono elencati in **Impostazioni -> Cronologia import**, nella sezione **Importazioni CSV**. Ogni voce mostra l'origine (**Web** o **Assistente (MCP)**), il conto e quante righe sono state importate.
+Gli import CSV — dalla procedura guidata web o da un assistente (tramite proposta approvata oppure **Scritture dirette**) — sono elencati in **Impostazioni -> Cronologia import**, nella sezione **Importazioni CSV**. Ogni voce mostra l'origine (**Web** o **Assistente (MCP)**), il conto e quante righe sono state importate.
 
-Scegli **Annulla importazione** per rimuovere esattamente i movimenti aggiunti da quell'import e ripristinare il saldo del conto. L'annullamento viene rifiutato se l'import è ancora in corso, se un movimento di quell'import è stato modificato, riclassificato, eliminato, abbinato come trasferimento o collegato a un abbonamento, oppure se il saldo del conto manuale è stato reimpostato dopo l'import. Gli import CSV più vecchi, creati senza un ID batch, non possono essere annullati. Gli assistenti non possono annullare un import: puoi farlo solo tu, in Tracky.
+Scegli **Annulla importazione** su un batch attivo per rimuovere esattamente i movimenti aggiunti da quell'import e annullare l'effetto di quel batch sul saldo del conto. L'annullamento viene rifiutato se l'import è ancora in corso, se un movimento importato è stato modificato, riclassificato, eliminato, abbinato come trasferimento o collegato a un abbonamento, una voce pianificata, un salvadanaio, una rata o un estratto conto carta, se il saldo del conto manuale è stato reimpostato dopo l'import, oppure se Tracky non può verificare in modo atomico i record collegati al batch. Gli import CSV più vecchi, creati senza un ID batch, non possono essere annullati. Gli assistenti non possono annullare un import: puoi farlo solo tu, in Tracky.

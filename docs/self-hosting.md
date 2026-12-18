@@ -143,7 +143,7 @@ Tracky ships an optional [Model Context Protocol](https://modelcontextprotocol.i
 
 How a request flows: the assistant calls `https://<your-domain>/mcp` -> the built-in edge proxy (`docker/edge.mjs`, port `3000`) forwards it to the Worker -> the Worker route passes it to your Convex HTTP actions at `CONVEX_SITE_ORIGIN` (default `http://127.0.0.1:3211`) -> `convex/mcp/http.ts` verifies the WorkOS token and runs the tool. `/cdn-cgi/*` stays blocked by the edge proxy. Note that the Convex HTTP actions port (`3211`) registers the same `/mcp` and metadata routes: if you publish `3211` or `convex-site.example.com`, those routes are reachable there too, without the Worker's apex-host and query-token checks (token verification and rate limits inside Convex still apply). Apply the same request limits there, or keep `3211` reachable only by your webhook providers.
 
-The server has 11 tools. With writes disabled, `tools/list` shows the seven read tools (`list_accounts`, `get_budget`, `search_transactions`, `get_cash_forecast`, `get_long_term_projection` (Pro only), `get_profile`, `list_categories`); with writes enabled it also shows `get_proposal` (read) and the three write tools. Three write tools (`add_manual_transaction`, `assign_to_category`, `propose_csv_import`) never write directly: they create a proposal that expires after 15 minutes, and the user must approve it on `/app/mcp/approve/<proposalId>` while signed in. Every new connection is read-only; the user allows write proposals per assistant in **Settings -> Connected assistants**, where they can also revoke access.
+The server has 12 tools. With writes disabled, `tools/list` shows the seven read tools (`list_accounts`, `get_budget`, `search_transactions`, `get_cash_forecast`, `get_long_term_projection` (Pro only), `get_profile`, `list_categories`); with writes enabled it also shows `get_proposal` (read) and the four write tools (`create_manual_account`, `add_manual_transaction`, `assign_to_category`, `propose_csv_import`). Every new connection starts **Read-only**. In **Settings -> Connected assistants**, the user chooses one of three access levels per assistant — **Read-only**, **Write proposals**, or **Direct writes** — or revokes access. Under **Write proposals** (the default write mode), the four write tools create a proposal that expires after 15 minutes and must be approved on `/app/mcp/approve/<proposalId>` while signed in; they execute directly only if the user opted that assistant into **Direct writes** (and the token scopes do not narrow it).
 
 ### 1. WorkOS dashboard (your own WorkOS environment)
 
@@ -152,7 +152,7 @@ Assistants sign in through your WorkOS AuthKit environment with OAuth 2.1. In [d
 1. **Resource Indicator:** add the exact public MCP URL, for example `https://tracky.example.com/mcp`. It must match `MCP_RESOURCE_URL` character for character (scheme, host, `/mcp`, no trailing slash). Tokens are accepted only when their audience is this URL.
 2. **AuthKit domain:** copy the environment's AuthKit domain (for example `your-env.authkit.app`). It is the token issuer and goes into `WORKOS_AUTHKIT_DOMAIN`.
 3. **Client registration:** enable **Client ID Metadata Document (CIMD)**. Enable **Dynamic Client Registration (DCR)** only if an assistant you want to support needs it (MCP Inspector v2.20.0 did).
-4. **Scopes:** nothing is required. Tracky decides permissions itself: new connections start read-only, and write proposals are enabled by the user in Tracky. Leave the MCP default scopes unchanged.
+4. **Scopes:** nothing is required. Tracky decides permissions itself: new connections start **Read-only**, and **Write proposals** or **Direct writes** are enabled per assistant by the user in Tracky. Leave the MCP default scopes unchanged.
 
 Changing WorkOS settings affects everyone who signs in to that environment, so review them before enabling MCP for real users.
 
@@ -161,7 +161,7 @@ Changing WorkOS settings affects everyone who signs in to that environment, so r
 | Variable | Where it is read | Default | Meaning |
 | --- | --- | --- | --- |
 | `MCP_ENABLED` | `app` and Convex backend | `false` | Master switch. Only the exact value `true` enables `/mcp` and the metadata routes. |
-| `MCP_WRITES_ENABLED` | `app` and Convex backend | `false` | Write proposals. Effective only when `MCP_ENABLED=true` too. When off, only the read tools are listed and write tools return `writes_disabled`. |
+| `MCP_WRITES_ENABLED` | `app` and Convex backend | `false` | MCP writes (both **Write proposals** and **Direct writes**). Effective only when `MCP_ENABLED=true` too. When off, only the seven core read tools are listed, write tools return `writes_disabled`, and pending proposals cannot be approved. |
 | `WORKOS_AUTHKIT_DOMAIN` | Convex backend | empty | AuthKit domain of your WorkOS environment, with or without `https://`. Required when MCP is enabled. |
 | `MCP_RESOURCE_URL` | Convex backend | empty | Canonical MCP URL, for example `https://tracky.example.com/mcp`. Must equal the WorkOS Resource Indicator. Required when MCP is enabled. |
 | `MCP_ALLOWED_ORIGINS` | Convex backend | empty | Optional comma-separated list of browser `Origin` values allowed to call `/mcp`. A request-origin security check on `/mcp` and the metadata routes: requests with an `Origin` header outside the list get `403`; clients that send no `Origin` are unaffected. It does not add CORS support: browser preflight (`OPTIONS`) is not answered with CORS headers, so browser-based cross-origin clients are not supported. |
@@ -216,7 +216,7 @@ For internet-facing installs, serve `/mcp` and `/.well-known/oauth-protected-res
 
 ### 4. Kill switch and rollback
 
-- **Stop write proposals only:** set `MCP_WRITES_ENABLED=false` in `.env`, then `docker compose up -d --force-recreate convex-deploy app`. Read tools keep working; pending proposals cannot be approved while writes are off.
+- **Stop writes only:** set `MCP_WRITES_ENABLED=false` in `.env`, then `docker compose up -d --force-recreate convex-deploy app`. Read tools keep working; neither proposals nor direct writes can run, and pending proposals cannot be approved while writes are off.
 - **Turn MCP off completely:** set `MCP_ENABLED=false` (keep the value explicit, do not just delete the line if it was synced before), then recreate the same services. All MCP routes return `404` again and existing tokens stop working.
 - **Revoke one connection:** the user opens **Settings -> Connected assistants** and chooses **Revoke** on that connection. Its next request is rejected immediately, and its pending proposals can no longer be approved. Other connections of the same assistant stay active until revoked too.
 - **Roll back code:** prefer the kill switches above. Older releases can refuse to start on data written by a newer one: for example, `v0.5.0` rejects documents that contain the MCP fields `mcpFirstAssistantConnected` or `importBatchId`. To go back to such a release, restore the `convex-data` backup taken before the upgrade (see [Backups and restore](#backups-and-restore)); data written after that backup is lost.

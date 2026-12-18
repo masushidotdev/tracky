@@ -1,35 +1,33 @@
 ---
 title: Connect an AI assistant (MCP)
-description: Connect your own AI assistant to Tracky over MCP, review write proposals in the app, manage Connected assistants, and undo CSV imports.
+description: Connect your own AI assistant to Tracky over MCP, choose Read-only, Write proposals, or Direct writes, create manual accounts, review proposals in the app, and undo CSV imports.
 section: Assistance
 order: 132
 locale: en
 updatedAt: 2026-12-18
-keywords: [MCP, AI assistant, connected assistants, write proposal, approval, revoke, undo import, CSV import history]
+keywords: [MCP, AI assistant, connected assistants, access levels, write proposal, direct writes, manual account, approval, revoke, undo import, CSV import history]
 related: [analyst-notifications-automations, settings-and-privacy, csv-import, security-and-glossary]
-draft: true
 ---
 
 # Connect an AI assistant (MCP)
 
-Tracky can act as a [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server. When the feature is enabled on your Tracky instance, you can connect an MCP-compatible personal assistant, ask it about your budget, and let it prepare changes that you approve yourself in Tracky.
+Tracky can act as a [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server. When the feature is enabled on your Tracky instance, you can connect an MCP-compatible personal assistant you trust to ask questions about your budget, prepare changes that you approve in Tracky, or — if you opt in for that assistant — apply supported changes directly.
 
 <Callout title="Availability">
-  MCP is off unless the operator of your Tracky instance enables it. If it is off, connecting an assistant fails. Connections made earlier stay listed in
-  **Connected assistants**, where you can still revoke them.
+  MCP is off unless the operator of your Tracky instance enables it, and writes are controlled by a separate server setting. If MCP is off, connecting an assistant fails. Connections made earlier stay listed in **Connected assistants**, where you can still revoke them.
 </Callout>
 
 ## Connect an assistant
 
 1. In your assistant, add a remote MCP server with your Tracky MCP URL: `https://www.trytracky.app/mcp` on the cloud app, or `https://<your-domain>/mcp` on a self-hosted instance.
 2. The assistant sends you to Tracky's sign-in. Sign in with your usual Tracky account and approve access on the consent screen.
-3. The assistant appears in **Settings -> Connected assistants**.
+3. Once the assistant contacts Tracky with its authorization, it appears in **Settings -> Connected assistants**.
 
 Never paste passwords, tokens, or bank credentials into an assistant. The connection uses the normal browser sign-in.
 
 ## What an assistant can read
 
-Every new connection starts **read-only**. With read access, an assistant can use:
+Every new connection starts **Read-only**. With read access, an assistant can use (depending on server configuration):
 
 | Tool | What it returns |
 | --- | --- |
@@ -40,34 +38,38 @@ Every new connection starts **read-only**. With read access, an assistant can us
 | `get_long_term_projection` | The multi-year projection (Pro plan only) |
 | `get_profile` | Only your plan, time zone, and locale |
 | `list_categories` | Your expense and income categories |
-| `get_proposal` | The status of a write proposal the assistant created |
+| `get_proposal` | The status of a write proposal the assistant created (listed only when server writes are enabled) |
 
-`get_profile` returns only your plan, time zone, and locale, never your name or email. Other tools do return your financial text, such as account names, aliases, descriptions, and counterparties, and that text can contain personal details such as your name or email. Tracky has no tool that exports your data, but an assistant that can use other tools or websites could pass what it reads to them, so keep such assistants read-only unless you trust them with that data. An assistant cannot delete data, link banks, or change settings.
+`get_profile` returns only your plan, time zone, and locale, never your name or email. Other tools do return your financial text, such as account names, aliases, descriptions, and counterparties, and that text can contain personal details such as your name or email. Tracky has no tool that exports your data, but an assistant that can use other tools or websites could pass on what it reads. Read-only access prevents changes through Tracky MCP, not sharing of data the assistant can read — so connect only assistants you trust with your financial data, keep them read-only unless you also trust them to propose or make changes, and revoke access if you no longer trust them. An assistant cannot delete data, link banks, or change settings.
 
-## Write proposals and in-app approval
+## What an assistant can change
 
-An assistant can prepare three kinds of change, and only after you allow write proposals for it:
+When server writes are enabled, four write tools (together with `get_proposal`) are listed. An assistant can make four kinds of change, and only after you allow **Write proposals** or **Direct writes** for it in **Settings -> Connected assistants**:
 
+- `create_manual_account`: create a manual account with a name, account type (`CASH`, `CARD`, `CACC`, `SVGS`, `INVS`, or `ASST`), currency, optional alias, and optional signed opening balance (defaults to `0`). It does not connect a bank.
 - `add_manual_transaction`: add an expense or income to a manual account.
 - `assign_to_category`: set the amount assigned to one budget bucket for one month (`0` clears it).
-- `propose_csv_import`: import up to 100 transactions into a manual account. Duplicates are detected the same way as in the web CSV import.
+- `propose_csv_import`: import up to 100 transactions into a manual account. Duplicates are detected the same way as in the web CSV import (including existing manual transactions).
 
-None of these tools changes your budget directly. Each one creates a **proposal** that expires after 15 minutes and returns an approval link to `/app/mcp/approve/...`. Open the link while signed in to Tracky. The page **Review assistant proposal** shows the exact values Tracky stored, not values from the link. Choose **Approve & apply** to make the change, or **Reject** to discard it. Opening the link never applies anything by itself.
+Under **Write proposals**, none of these tools applies changes directly. Each call creates a **proposal** that expires after 15 minutes and returns an approval link to `/app/mcp/approve/...`. Open the link while signed in to Tracky. The page **Review assistant proposal** shows the exact values Tracky stored, not values from the link. Choose **Approve & apply** to make the change, or **Reject** to discard it. Opening the link never applies anything by itself. The assistant can check the result with `get_proposal`: `pending`, `executed`, `rejected`, or `expired`. If a proposal expired, ask the assistant to create a new one.
 
-The assistant can check the result with `get_proposal`: `pending`, `executed`, `rejected`, or `expired`. If a proposal expired, ask the assistant to create a new one.
+Under **Direct writes** (opt-in per assistant), the four write tools execute immediately without creating an approval link and return `executed`. Enable **Direct writes** only for an assistant you trust to make changes on your behalf. Every action is still audit-logged, and eligible CSV imports remain undoable under **Settings -> Import history**.
+
+If the assistant's OAuth token carries explicit `tracky:*` scopes, those scopes can narrow the access level chosen in **Settings -> Connected assistants** (for example, an assistant set to **Direct writes** with a token limited to `tracky:write` still creates a pending proposal for approval, and a token limited to `tracky:read` cannot write).
 
 ## Connected assistants
 
-Open **Settings -> Connected assistants** to manage the assistants you connected. Each connection is listed separately, including revoked ones, up to 50 connections. For each one you see its access (**Read** or **Write proposals**) and when it was last used.
+Open **Settings -> Connected assistants** to manage the assistants you connected. Each connection is listed separately, including revoked ones, up to 50 connections. For each active connection you see its access level badge (**Read-only**, **Write proposals**, or **Direct writes**) and when it was last used; revoked connections show a **Revoked** badge instead.
 
-- **Allow write proposals** lets that assistant create proposals. Each proposal still needs your approval in Tracky.
-- **Switch to read-only** removes that permission.
-- **Revoke** immediately blocks that connection from reading your budget or creating proposals. Its pending proposals can no longer be approved. Other connections stay active until you revoke them too.
+- **Read-only**: the default for new connections. The assistant can read your financial data, but cannot create proposals or apply changes. Switching an assistant back to **Read-only** also prevents its pending proposals from being approved.
+- **Write proposals**: lets the assistant prepare changes as proposals that expire after 15 minutes and require your approval in Tracky.
+- **Direct writes**: lets the assistant apply the four write tools immediately without an approval link. Tracky shows a reminder under that connection while **Direct writes** is active.
+- **Revoke**: immediately blocks that connection from reading your budget or making changes (both proposals and direct writes). Its pending proposals can no longer be approved. Other connections stay active until you revoke them too.
 
-If the card says "Write proposals are currently disabled by the server administrator", assistants can still read, but no proposal can be created or approved.
+If the card says "MCP writes are currently disabled by the server administrator.", neither proposals nor direct writes can run, and no pending proposal can be approved. Reading continues only if MCP itself is enabled on the server.
 
 ## Undo a CSV import
 
-CSV imports, from the web wizard or from an approved assistant proposal, are listed under **Settings -> Import history**, in the **CSV imports** section. Each entry shows its source (**Web** or **Assistant (MCP)**), the account, and how many rows were imported.
+CSV imports — from the web wizard or from an assistant (whether approved as a proposal or applied via **Direct writes**) — are listed under **Settings -> Import history**, in the **CSV imports** section. Each entry shows its source (**Web** or **Assistant (MCP)**), the account, and how many rows were imported.
 
-Choose **Undo import** to remove exactly the transactions that import added and restore the account balance. Undo is refused if the import is still running, if a transaction of that import was edited, reclassified, deleted, matched as a transfer, or linked to a subscription since, or if the manual account balance was reset after the import. Older CSV imports created without a batch ID cannot be undone. Assistants cannot undo an import; only you can, in Tracky.
+Choose **Undo import** on an active batch to remove exactly the transactions that import added and reverse that batch's effect on the account balance. Undo is refused if the import is still running, if an imported transaction was edited, reclassified, deleted, matched as a transfer, or linked to a subscription, planned item, money box, instalment, or card statement, if the manual account balance was reset after the import, or if Tracky cannot verify the batch's linked records atomically. Older CSV imports created without a batch ID cannot be undone. Assistants cannot undo an import; only you can, in Tracky.
