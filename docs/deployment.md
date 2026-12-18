@@ -11,8 +11,8 @@ Two environments exist: staging (gated) and production (public). Production is d
 
 | Piece    | Staging                                                     | Production                               |
 | -------- | ----------------------------------------------------------- | ---------------------------------------- |
-| Frontend | Worker `tracky-oos-staging`                                 | Top-level Worker `tracky-oos`            |
-| URL      | `https://tracky-oos-staging.masushi.workers.dev`            | `https://trytracky.app`                  |
+| Frontend | Worker `staging` (Cloudflare account "Tracky OOS")          | Top-level Worker `tracky-oos`            |
+| URL      | `https://staging.tracky-oos.workers.dev`                    | `https://trytracky.app`                  |
 | Backend  | Convex dev `dev:woozy-antelope-583` (shared with local dev) | Convex production deployment             |
 | Auth     | WorkOS dev env (`authKit.dev` profile)                      | WorkOS prod env (`authKit.prod` profile) |
 | Gate     | Cloudflare Access, one-time PIN, allowed-email policy       | Public                                   |
@@ -91,10 +91,11 @@ Manual deploys from a checkout: `npm run deploy` (staging),
 
 Worker secrets:
 
-- staging (`CLOUDFLARE_ENV=staging wrangler secret put`):
-  `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI`
-  (`https://tracky-oos-staging.masushi.workers.dev/callback`),
-  `WORKOS_COOKIE_PASSWORD`.
+- staging (`CLOUDFLARE_ENV=staging wrangler secret put`): `WORKOS_CLIENT_ID`,
+  `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`. `WORKOS_REDIRECT_URI`
+  (`https://staging.tracky-oos.workers.dev/callback`) is a plain var in
+  `env.staging.vars` of `wrangler.jsonc`, as it is in production, so do not
+  also set it as a secret.
 - production (`wrangler secret put`, no env flag):
   same keys, `WORKOS_REDIRECT_URI=https://trytracky.app/callback`,
   a different cookie password.

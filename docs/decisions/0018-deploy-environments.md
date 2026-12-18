@@ -12,14 +12,14 @@ Convex production deployment for prod:
 - dev+staging share `dev:woozy-antelope-583` (team `tracky`, project `tracky`).
   No separate Convex staging deployment. WorkOS `authKit.dev.configure` covers
   both `http://localhost:3000` and
-  `https://tracky-oos-staging.masushi.workers.dev`.
+  `https://staging.tracky-oos.workers.dev`.
 - prod uses the project's production deployment plus the
   `authKit.prod.configure` profile pinned to `https://trytracky.app`
   (`environmentType: production`, so Convex provisions a production WorkOS
   environment).
-- Cloudflare: staging is the named env `tracky-oos-staging` on
-  `tracky-oos-staging.masushi.workers.dev` behind Cloudflare Access;
-  production is the top-level Worker `tracky-oos` serving `trytracky.app`,
+- Cloudflare: staging lives in the Cloudflare account "Tracky OOS" as the
+  named env Worker `staging` on `staging.tracky-oos.workers.dev`, behind
+  Cloudflare Access; production is the top-level Worker `tracky-oos` serving `trytracky.app`,
   public.
 - `wrangler.jsonc` is tracked with the actual Worker configuration. Credentials remain in environment/secret stores. The older local-only/template decision no longer describes the repository.
 
