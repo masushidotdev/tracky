@@ -4,6 +4,8 @@ import { internal } from '../_generated/api';
 import { internalMutation } from '../_generated/server';
 import { entitlementsForTier, resolveTier } from '../lib/entitlements';
 import { JEV_IMPORT } from '../lib/jevThresholds';
+import { localDate, resolveTimeZone } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { absoluteMinorUnits, decimalStringToMinorUnits } from '../lib/money';
 import {
   getUserSettingsByUserId,
@@ -150,8 +152,8 @@ async function assertImportJobTarget(
     }
   }
 }
-function nowIsoDate(offsetDays = 0) {
-  const date = new Date();
+function addIsoDays(isoDate: string, offsetDays: number) {
+  const date = new Date(`${isoDate}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + offsetDays);
   return date.toISOString().slice(0, 10);
 }
@@ -752,6 +754,7 @@ export const completeEnableBankingSession = internalMutation({
       .take(500);
     const hadPriorBankAccount = userAccounts.some((account) => account.provider !== 'manual');
     const initialSettings = await getUserSettingsByUserId(ctx, request.userId);
+    const userTimeZone = resolveTimeZone(initialSettings);
     const alreadyMarkedBankAccount = Boolean(initialSettings?.onboardingMilestones?.firstBankAccountAtMs);
     let insertedBankAccounts = 0;
     const identityCandidates = userAccounts.filter((account) => account.provider === 'enableBanking');
@@ -852,7 +855,7 @@ export const completeEnableBankingSession = internalMutation({
           providerConnectionId: connectionId,
           accountId,
           provider: 'enableBanking',
-          backfillFromDate: nowIsoDate(-INITIAL_BACKFILL_DAYS),
+          backfillFromDate: addIsoDays(localDate(userTimeZone, now), -INITIAL_BACKFILL_DAYS),
           syncCadenceHours: DEFAULT_ACCOUNT_SYNC_CADENCE_HOURS,
           ...syncStatePatch,
         });
@@ -934,6 +937,7 @@ export const upsertAccountBalances = internalMutation({
     }
 
     const now = Date.now();
+    const today = localDate(await getUserTimeZone(ctx, account.userId), now);
     const balanceDates: Array<string> = [];
     let inserted = 0;
 
@@ -954,7 +958,7 @@ export const upsertAccountBalances = internalMutation({
         ...(balance.referenceDate ? { referenceDate: balance.referenceDate } : {}),
         fetchedAtMs: now,
       });
-      balanceDates.push(balance.referenceDate ?? new Date(now).toISOString().slice(0, 10));
+      balanceDates.push(balance.referenceDate ?? today);
       inserted += 1;
     }
     if (inserted > 0 && account.accountType?.toUpperCase() === 'CARD') {
@@ -989,7 +993,7 @@ export const upsertTransactions = internalMutation({
     if (connection.status === 'disconnected') throw new ConvexError('deletion_in_progress');
 
     const now = Date.now();
-    const today = new Date(now).toISOString().slice(0, 10);
+    const today = localDate(await getUserTimeZone(ctx, account.userId), now);
     let imported = 0;
     let latestBookedDate = syncState.lastBookedDate;
     const affectedDates: Array<string | undefined> = [];
@@ -1014,7 +1018,7 @@ export const upsertTransactions = internalMutation({
       const amountMinor = absoluteMinorUnits(decimalStringToMinorUnits(rawAmount?.amount ?? '0', currency));
       const transactionDedupeKey = dedupeKey(rawTransaction, amountMinor, currency);
       const bookingDate =
-        rawTransaction.booking_date ?? rawTransaction.value_date ?? rawTransaction.transaction_date ?? nowIsoDate();
+        rawTransaction.booking_date ?? rawTransaction.value_date ?? rawTransaction.transaction_date ?? today;
       const normalizedStatus = normalizeTransactionStatus(rawTransaction.status, args.transactionStatus);
       const direction = rawTransaction.credit_debit_indicator ?? 'DBIT';
       const description = enableBankingTransactionDescription(rawTransaction);

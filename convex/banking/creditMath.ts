@@ -212,14 +212,14 @@ export function buildInstallmentPaymentSchedule(input: {
   startDate: string;
   nextPaymentDate?: string;
   remainingInstallments: number;
-  asOfDate?: string;
+  asOfDate: string;
   monthsAhead?: number;
 }): Array<InstallmentPaymentScheduleItem> {
   if (!Number.isInteger(input.remainingInstallments) || input.remainingInstallments <= 0) {
     return [];
   }
 
-  const asOfDate = input.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = input.asOfDate;
   const monthsAhead = input.monthsAhead ?? 6;
   if (!Number.isInteger(monthsAhead) || monthsAhead < 0) {
     throw new Error('Months ahead must be a non-negative integer');

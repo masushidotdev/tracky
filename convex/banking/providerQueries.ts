@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values';
 import { internalQuery } from '../_generated/server';
+import { getUserTimeZone } from '../lib/userTimeZone';
 
 export const getAuthRequestByState = internalQuery({
   args: {
@@ -71,10 +72,12 @@ export const getSyncBundle = internalQuery({
       .withIndex('by_userId', (q) => q.eq('userId', syncState.userId)).unique();
     if (deletion) return null;
 
+    const timeZone = await getUserTimeZone(ctx, syncState.userId);
     return {
       syncState,
       account,
       connection,
+      timeZone,
     };
   },
 });

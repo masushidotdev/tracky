@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { accountGroupForType, isSpendableAccountType } from '../lib/accountTypes';
 import { isLoanFacilityType } from '../lib/validators';
 import { latestBookedBalance, preferredBookedBalance } from './balances';
@@ -41,15 +43,15 @@ function sidebarRowsTotal(rows: Array<SidebarRow>) {
   };
 }
 
-function balanceHistoryDate(balance: Doc<'accountBalances'>) {
-  return balance.referenceDate ?? new Date(balance.fetchedAtMs).toISOString().slice(0, 10);
+function balanceHistoryDate(balance: Doc<'accountBalances'>, timeZone: string) {
+  return balance.referenceDate ?? localDate(timeZone, balance.fetchedAtMs);
 }
 
-function bookedBalanceByDate(balances: Array<Doc<'accountBalances'>>) {
+function bookedBalanceByDate(balances: Array<Doc<'accountBalances'>>, timeZone: string) {
   const byDate = new Map<string, Array<Doc<'accountBalances'>>>();
 
   for (const balance of balances) {
-    const date = balanceHistoryDate(balance);
+    const date = balanceHistoryDate(balance, timeZone);
     byDate.set(date, [...(byDate.get(date) ?? []), balance]);
   }
 
@@ -397,6 +399,7 @@ export const getBalanceHistory = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
+    const timeZone = await getUserTimeZone(ctx, user.id);
     const limit = Math.min(args.limit ?? 180, 500);
 
     if (args.accountId) {
@@ -411,7 +414,7 @@ export const getBalanceHistory = query({
         .order('desc')
         .take(limit);
 
-      return bookedBalanceByDate(balances)
+      return bookedBalanceByDate(balances, timeZone)
         .sort((left, right) => left.date.localeCompare(right.date))
         .map(({ balance, date }) => ({
           date,
@@ -435,7 +438,7 @@ export const getBalanceHistory = query({
       if (hiddenAccountIds.has(balance.accountId)) {
         continue;
       }
-      const date = balanceHistoryDate(balance);
+      const date = balanceHistoryDate(balance, timeZone);
       const key = `${balance.accountId}:${date}`;
       const existing = balancesByAccountAndDate.get(key);
       if (existing) {

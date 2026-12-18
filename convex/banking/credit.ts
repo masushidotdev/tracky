@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { internalMutation, internalQuery, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate, localPeriod } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { absoluteMinorUnits } from '../lib/money';
 import {
   bankProviderValidator,
@@ -191,14 +193,6 @@ async function getOwnedUsageCycle(ctx: DbCtx, userId: string, cycleId: Id<'credi
     throw new ConvexError('Credit usage cycle not found');
   }
   return cycle;
-}
-
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function currentCycleMonth() {
-  return todayIsoDate().slice(0, 7);
 }
 
 function assertCycleMonth(value: string) {
@@ -1060,7 +1054,7 @@ export const listInstallmentPlanPayments = query({
       startDate: plan.startDate,
       nextPaymentDate: plan.nextPaymentDate,
       remainingInstallments: Math.min(plan.remainingInstallments, 500),
-      asOfDate: plan.nextPaymentDate ?? todayIsoDate(),
+      asOfDate: plan.nextPaymentDate ?? localDate(await getUserTimeZone(ctx, user.id)),
       monthsAhead: Math.min(plan.remainingInstallments, 500),
     });
     const paymentsByDueDate = new Map<
@@ -1225,7 +1219,7 @@ export const listUpcomingInstallmentPayments = query({
       throw new ConvexError('Months ahead must be a non-negative integer');
     }
     const monthsAhead = Math.min(requestedMonthsAhead, 24);
-    const asOfDate = args.asOfDate ?? new Date().toISOString().slice(0, 10);
+    const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, user.id));
     const plans = await ctx.db
       .query('creditFacilityInstallmentPlans')
       .withIndex('by_userId_and_status', (q) => q.eq('userId', user.id).eq('status', 'active'))
@@ -1285,7 +1279,7 @@ export const listUpcomingInstallmentPaymentGroups = query({
       throw new ConvexError('Months ahead must be a non-negative integer');
     }
     const monthsAhead = Math.min(requestedMonthsAhead, 24);
-    const asOfDate = args.asOfDate ?? new Date().toISOString().slice(0, 10);
+    const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, user.id));
     const plans = await ctx.db
       .query('creditFacilityInstallmentPlans')
       .withIndex('by_userId_and_status', (q) => q.eq('userId', user.id).eq('status', 'active'))
@@ -1408,7 +1402,7 @@ export const listInstallmentPaymentCandidates = query({
       throw new ConvexError('Days window must be a non-negative integer');
     }
     const daysWindow = Math.min(requestedDaysWindow, 45);
-    const asOfDate = args.asOfDate ?? todayIsoDate();
+    const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, user.id));
 
     const activePlans = await ctx.db
       .query('creditFacilityInstallmentPlans')
@@ -2554,7 +2548,9 @@ export const closeCreditFacilityUsageCycle = mutation({
       throw new ConvexError('Only card credit lines have monthly statement cycles');
     }
     const cycleMonth =
-      args.cycleMonth ?? (await earliestOpenUsageCycle(ctx, facility._id))?.cycleMonth ?? currentCycleMonth();
+      args.cycleMonth ??
+      (await earliestOpenUsageCycle(ctx, facility._id))?.cycleMonth ??
+      localPeriod(await getUserTimeZone(ctx, user.id));
     const closeInputs = await usageCycleCloseInputs(ctx, facility);
     const cycleId = await closeUsageCycleCore(ctx, {
       facility,
@@ -2574,7 +2570,7 @@ export const autoCloseDueUsageCycles = internalMutation({
       .query('creditFacilities')
       .withIndex('by_status', (q) => q.eq('status', 'active'))
       .take(Math.min(args.limit ?? 200, 200));
-    const today = todayIsoDate();
+    const timeZoneByUserId = new Map<string, string>();
     let closed = 0;
 
     for (const facility of facilities) {
@@ -2583,6 +2579,12 @@ export const autoCloseDueUsageCycles = internalMutation({
       if (facility.facilityType !== 'cardCreditLine') {
         continue;
       }
+      let timeZone = timeZoneByUserId.get(facility.userId);
+      if (timeZone === undefined) {
+        timeZone = await getUserTimeZone(ctx, facility.userId);
+        timeZoneByUserId.set(facility.userId, timeZone);
+      }
+      const today = localDate(timeZone);
       const openCycles = await ctx.db
         .query('creditFacilityUsageCycles')
         .withIndex('by_creditFacilityId_and_status', (q) => q.eq('creditFacilityId', facility._id).eq('status', 'open'))
@@ -2590,7 +2592,7 @@ export const autoCloseDueUsageCycles = internalMutation({
       const openCycle: Doc<'creditFacilityUsageCycles'> | undefined = openCycles
         .sort((left, right) => left.cycleMonth.localeCompare(right.cycleMonth))
         .at(0);
-      const cycleMonth = openCycle?.cycleMonth ?? currentCycleMonth();
+      const cycleMonth = openCycle?.cycleMonth ?? localPeriod(timeZone);
       const existingCycle = await getUsageCycleForFacilityMonth(ctx, {
         userId: facility.userId,
         creditFacilityId: facility._id,
@@ -2732,7 +2734,7 @@ export const listUsageCyclePaymentCandidates = query({
       throw new ConvexError('Days window must be a non-negative integer');
     }
     const daysWindow = Math.min(requestedDaysWindow, 45);
-    const asOfDate = args.asOfDate ?? todayIsoDate();
+    const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, user.id));
 
     const scheduledCycles = await ctx.db
       .query('creditFacilityUsageCycles')
@@ -2945,7 +2947,7 @@ export const recordInstallmentPayment = mutation({
     const plan = await getOwnedInstallmentPlan(ctx, user.id, args.installmentPlanId);
     const facility = await getOwnedFacility(ctx, user.id, plan.creditFacilityId);
 
-    const paymentDate = args.paymentDate ?? todayIsoDate();
+    const paymentDate = args.paymentDate ?? localDate(await getUserTimeZone(ctx, user.id));
     const scheduledDueDate = args.scheduledDueDate ?? plan.nextPaymentDate ?? paymentDate;
     const paymentId = await applyInstallmentPayment(ctx, {
       userId: user.id,
@@ -2980,7 +2982,7 @@ async function recordExpectedInstallmentPaymentForUserCore(
   const facility = await getOwnedFacility(ctx, args.userId, plan.creditFacilityId);
   const amount = expectedInstallmentPaymentAmount(plan);
   const defaultBreakdown = expectedInstallmentPaymentBreakdown(plan, amount);
-  const scheduledDueDate = args.scheduledDueDate ?? plan.nextPaymentDate ?? todayIsoDate();
+  const scheduledDueDate = args.scheduledDueDate ?? plan.nextPaymentDate ?? localDate(await getUserTimeZone(ctx, args.userId));
 
   const paymentDate = args.paymentDate ?? scheduledDueDate;
   const paymentId = await applyInstallmentPayment(ctx, {

@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { moneyAmountValidator } from '../lib/validators';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import type { Id } from '../_generated/dataModel';
@@ -72,6 +74,7 @@ export async function createManualAccountCore(
     updatedAtMs: now,
   });
 
+  const timeZone = await getUserTimeZone(ctx, args.userId);
   // Opening zero snapshot so balance readers (dashboard/planning/accounts)
   // never see a missing balance for a manual account.
   await ctx.db.insert('accountBalances', {
@@ -81,7 +84,7 @@ export async function createManualAccountCore(
     provider: 'manual',
     balanceType: 'closingBooked',
     amount: { amountMinor: 0n, currency },
-    referenceDate: new Date(now).toISOString().slice(0, 10),
+    referenceDate: localDate(timeZone, now),
     fetchedAtMs: now,
   });
 
@@ -131,7 +134,7 @@ export const setManualAccountBalance = mutation({
     }
 
     const now = Date.now();
-    const referenceDate = args.referenceDate ?? new Date(now).toISOString().slice(0, 10);
+    const referenceDate = args.referenceDate ?? localDate(await getUserTimeZone(ctx, user.id), now);
     const balanceId = await ctx.db.insert('accountBalances', {
       userId: user.id,
       accountId: account._id,

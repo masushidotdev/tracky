@@ -5,6 +5,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { parsePickerDate } from '@/lib/picker-date';
 
 function formatDate(date: Date | undefined, locale: string) {
   if (!date) {
@@ -18,7 +19,7 @@ function formatDate(date: Date | undefined, locale: string) {
   });
 }
 
-function isValidDate(date: Date | undefined) {
+function isValidDate(date: Date | undefined): date is Date {
   if (!date) {
     return false;
   }
@@ -38,7 +39,7 @@ export function DatePickerInput(
 ) {
   const locale = props.locale ?? 'en-US';
   const [open, setOpen] = React.useState(false);
-  const [date, setDate] = React.useState<Date | undefined>(props.value ? new Date(props.value) : undefined);
+  const [date, setDate] = React.useState<Date | undefined>(() => parsePickerDate(props.value));
   const [month, setMonth] = React.useState<Date | undefined>(date);
   const [_value, setValue] = React.useState(formatDate(date, locale));
 
@@ -56,7 +57,7 @@ export function DatePickerInput(
           value={_value}
           placeholder={props.placeholder}
           onChange={(e) => {
-            const parsedDate = new Date(e.target.value);
+            const parsedDate = parsePickerDate(e.target.value);
             setValue(e.target.value);
             if (isValidDate(parsedDate)) {
               setDate(parsedDate);

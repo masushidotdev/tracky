@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { computePayoffPlan } from '../analyst/proactive/debtPayoffCore';
 import { addMonthsToIsoDate } from './creditMath';
 import type { Debt, PayoffStrategy } from '../analyst/proactive/debtPayoffCore';
@@ -26,10 +28,6 @@ type NeedsSetupFacility = {
   currency: string;
   missing: Array<'rate' | 'payment'>;
 };
-
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function debtFreeDate(asOfDate: string, payoffMonths: number) {
   return addMonthsToIsoDate(asOfDate, payoffMonths);
@@ -144,7 +142,7 @@ export const getPayDownOverview = query({
   handler: async (ctx) => {
     const user = await requireAuthUser(ctx);
     const { configured, needsSetup } = await loadPayDownInputs(ctx, user.id);
-    const asOfDate = todayIsoDate();
+    const asOfDate = localDate(await getUserTimeZone(ctx, user.id));
     const facilities = configured.map((entry) => {
       const plan = computePayoffPlan({ debts: entry.debts, extraPaymentMinor: 0n, strategy: 'avalanche' });
       return {
@@ -235,7 +233,7 @@ export const simulatePayoff = query({
       debtsByCurrency.set(entry.currency, debts);
     }
 
-    const asOfDate = todayIsoDate();
+    const asOfDate = localDate(await getUserTimeZone(ctx, user.id));
     const strategy = engineStrategy(args.strategy);
     const currencies = [...debtsByCurrency.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
