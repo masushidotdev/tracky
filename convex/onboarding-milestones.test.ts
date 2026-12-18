@@ -754,9 +754,9 @@ describe('first_bank_account_connected and first_transaction_created (bank)', ()
 
     // Claiming returns the bank account milestone once, then clears it.
     const claimedBank = await asUser.mutation(api.userSettings.claimPendingOnboardingMilestones, {});
-    expect(claimedBank).toEqual({ firstBankAccountConnected: true, firstTransactionBank: false });
+    expect(claimedBank).toEqual({ firstBankAccountConnected: true, firstTransactionBank: false, mcpFirstAssistantConnected: false });
     const claimedAgain = await asUser.mutation(api.userSettings.claimPendingOnboardingMilestones, {});
-    expect(claimedAgain).toEqual({ firstBankAccountConnected: false, firstTransactionBank: false });
+    expect(claimedAgain).toEqual({ firstBankAccountConnected: false, firstTransactionBank: false, mcpFirstAssistantConnected: false });
 
     // Now sync the bank account's first transaction.
     const { accountId, syncStateId } = await t.run(async (ctx) => {
@@ -793,7 +793,7 @@ describe('first_bank_account_connected and first_transaction_created (bank)', ()
     });
 
     const claimedTx = await asUser.mutation(api.userSettings.claimPendingOnboardingMilestones, {});
-    expect(claimedTx).toEqual({ firstBankAccountConnected: false, firstTransactionBank: true });
+    expect(claimedTx).toEqual({ firstBankAccountConnected: false, firstTransactionBank: true, mcpFirstAssistantConnected: false });
 
     // A second bank transaction does not re-queue.
     await t.mutation(internal.banking.providerMutations.upsertTransactions, {
@@ -818,6 +818,7 @@ describe('first_bank_account_connected and first_transaction_created (bank)', ()
     expect(await asUser.mutation(api.userSettings.claimPendingOnboardingMilestones, {})).toEqual({
       firstBankAccountConnected: false,
       firstTransactionBank: false,
+      mcpFirstAssistantConnected: false,
     });
   });
 
@@ -849,6 +850,7 @@ describe('first_bank_account_connected and first_transaction_created (bank)', ()
     expect(await asEmpty.mutation(api.userSettings.claimPendingOnboardingMilestones, {})).toEqual({
       firstBankAccountConnected: false,
       firstTransactionBank: false,
+      mcpFirstAssistantConnected: false,
     });
 
     // Legacy user with a prior bank account and no onboardingMilestones gets silent backfill.
@@ -912,6 +914,7 @@ describe('first_bank_account_connected and first_transaction_created (bank)', ()
     expect(await asLegacy.mutation(api.userSettings.claimPendingOnboardingMilestones, {})).toEqual({
       firstBankAccountConnected: false,
       firstTransactionBank: false,
+      mcpFirstAssistantConnected: false,
     });
     const legacySettings = await t.run(async (ctx) =>
       ctx.db

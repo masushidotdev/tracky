@@ -40,6 +40,7 @@ const exportTableValidator = v.union(
   v.literal('agentMemories'),
   v.literal('userSettings'),
   v.literal('mcpGrants'),
+  v.literal('mcpProposals'),
   v.literal('mcpAuditLog'),
 );
 
@@ -66,6 +67,7 @@ type ExportTable =
   | 'agentMemories'
   | 'userSettings'
   | 'mcpGrants'
+  | 'mcpProposals'
   | 'mcpAuditLog';
 
 const EXPORT_TABLES: ReadonlyArray<ExportTable> = [
@@ -93,6 +95,7 @@ const EXPORT_TABLES: ReadonlyArray<ExportTable> = [
   'agentMemories',
   'userSettings',
   'mcpGrants',
+  'mcpProposals',
   'mcpAuditLog',
 ];
 
@@ -419,6 +422,11 @@ export const collectExportPage = internalQuery({
       case 'mcpGrants':
         return await ctx.db
           .query('mcpGrants')
+          .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+          .paginate(args.paginationOpts);
+      case 'mcpProposals':
+        return await ctx.db
+          .query('mcpProposals')
           .withIndex('by_userId', (q) => q.eq('userId', args.userId))
           .paginate(args.paginationOpts);
       case 'mcpAuditLog':

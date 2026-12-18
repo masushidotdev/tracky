@@ -2,6 +2,7 @@ import { ConvexError } from 'convex/values';
 import { z } from 'zod';
 import { internal } from '../_generated/api';
 import { localDate } from '../lib/localDate';
+import { MAX_INT64, sha256Hex } from './proposalHelpers';
 import {
   formatWireMoney,
   sanitizeRequiredText,
@@ -65,20 +66,36 @@ export const MCP_PHASE1_TOOL_NAMES = [
   'list_categories',
 ] as const;
 
-export type McpToolName = (typeof MCP_PHASE1_TOOL_NAMES)[number];
+export const MCP_PHASE2_TOOL_NAMES = [
+  'add_manual_transaction',
+  'assign_to_category',
+  'get_proposal',
+] as const;
+
+export const MCP_ALL_TOOL_NAMES = [...MCP_PHASE1_TOOL_NAMES, ...MCP_PHASE2_TOOL_NAMES] as const;
+
+export type McpToolName = (typeof MCP_ALL_TOOL_NAMES)[number];
 
 export type McpToolDescriptor = {
   name: McpToolName;
   title: string;
   description: string;
   scope: McpScope;
+  phase: 1 | 2;
   inputSchema: Record<string, unknown>;
   annotations: {
-    readOnlyHint: true;
+    readOnlyHint: boolean;
     destructiveHint: false;
     idempotentHint: true;
     openWorldHint: false;
   };
+};
+
+export type McpToolExecutionContext = {
+  grantId: string;
+  clientId: string;
+  clientName?: string;
+  resourceOrigin: string;
 };
 
 export type McpToolCallResult =
@@ -87,8 +104,13 @@ export type McpToolCallResult =
       data: Record<string, unknown>;
       listKey?: string;
       onTrim?: (candidate: Record<string, unknown>) => Record<string, unknown>;
+      auditMeta?: { entityId?: string; amountMinor?: bigint; currency?: string };
     }
-  | { ok: false; code: 'invalid_arguments' | 'not_found' | 'internal_error'; message: string };
+  | {
+      ok: false;
+      code: 'invalid_arguments' | 'not_found' | 'idempotency_conflict' | 'writes_disabled' | 'internal_error';
+      message: string;
+    };
 
 export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
   {
@@ -96,6 +118,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'List accounts',
     description: `List the user's visible financial accounts with latest booked balances and currency totals. Amounts are decimal minor-unit strings. ${UNTRUSTED_DATA_NOTE}`,
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {},
@@ -108,6 +131,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'Get monthly budget',
     description: `Get the user's zero-based budget for the current local month or a given YYYY-MM period, including bucket assigned, activity, and available amounts in minor units. ${UNTRUSTED_DATA_NOTE}`,
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {
@@ -122,6 +146,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'Search transactions',
     description: `Search and paginate the user's transactions by date, account, category, direction/amount, status, or text (over exposed fields only). Uses offset pagination (no opaque cursors). ${UNTRUSTED_DATA_NOTE}`,
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {
@@ -170,6 +195,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'Get short-term cash forecast',
     description: `Get the short-term cashflow forecast for the current planning cycle (or unpaid upcoming commitments up to a horizonDate, max 24 months ahead). Available on all plans. ${UNTRUSTED_DATA_NOTE}`,
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {
@@ -186,6 +212,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'Get long-term financial projection',
     description: `Get the multi-year net-worth and retirement projection (Pro plan only; returns status upgrade_required on Free). ${UNTRUSTED_DATA_NOTE}`,
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {
@@ -200,6 +227,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'Get user profile summary',
     description: 'Get the user plan tier, IANA time zone, and locale. Returns only plan, timeZone, and locale.',
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {},
@@ -212,6 +240,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     title: 'List categories',
     description: `List the user's expense and income categories. ${UNTRUSTED_DATA_NOTE}`,
     scope: 'tracky:read',
+    phase: 1,
     inputSchema: {
       type: 'object',
       properties: {
@@ -223,10 +252,106 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: 'add_manual_transaction',
+    title: 'Propose manual transaction',
+    description:
+      'Create a 15-minute write proposal to add a manual transaction (expense or income) on a manual account. Does not execute immediately; returns an approval URL the user must confirm in Tracky. ' +
+      UNTRUSTED_DATA_NOTE,
+    scope: 'tracky:write',
+    phase: 2,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['idempotencyKey', 'accountId', 'direction', 'amountMinor', 'currency', 'bookingDate', 'description'],
+      properties: {
+        idempotencyKey: {
+          type: 'string',
+          minLength: 16,
+          maxLength: 64,
+          pattern: '^[A-Za-z0-9._:-]+$',
+          description: 'Client-generated UUID or unique idempotency key (16-64 chars).',
+        },
+        accountId: { type: 'string', minLength: 1, description: 'Target manual account ID from list_accounts.' },
+        direction: { type: 'string', enum: ['DBIT', 'CRDT'], description: 'DBIT for expense, CRDT for income.' },
+        amountMinor: {
+          type: 'string',
+          pattern: '^[0-9]{1,19}$',
+          description: 'Positive integer minor units as a decimal string (e.g. "1250" for 12.50).',
+        },
+        currency: { type: 'string', pattern: '^[A-Z]{3}$', description: '3-letter ISO currency code matching the account.' },
+        bookingDate: {
+          type: 'string',
+          pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+          description: 'Booking date YYYY-MM-DD (within 366 days past to 31 days future).',
+        },
+        description: { type: 'string', minLength: 1, maxLength: 140 },
+        counterpartyName: { type: 'string', minLength: 1, maxLength: 120 },
+        categoryId: { type: 'string', minLength: 1 },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'assign_to_category',
+    title: 'Propose budget assignment',
+    description:
+      'Create a 15-minute write proposal to set the absolute monthly assigned amount for one budget bucket (0 clears the month). Does not execute immediately; returns an approval URL the user must confirm in Tracky. ' +
+      UNTRUSTED_DATA_NOTE,
+    scope: 'tracky:write',
+    phase: 2,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['idempotencyKey', 'bucketId', 'period', 'amountMinor'],
+      properties: {
+        idempotencyKey: {
+          type: 'string',
+          minLength: 16,
+          maxLength: 64,
+          pattern: '^[A-Za-z0-9._:-]+$',
+          description: 'Client-generated UUID or unique idempotency key (16-64 chars).',
+        },
+        bucketId: { type: 'string', minLength: 1, description: 'Budget bucket ID from get_budget.' },
+        planId: { type: 'string', minLength: 1, description: 'Optional plan ID; defaults to the active plan and pins it.' },
+        period: {
+          type: 'string',
+          pattern: '^\\d{4}-\\d{2}$',
+          description: 'Target month YYYY-MM (1 month back to 12 months forward).',
+        },
+        amountMinor: {
+          type: 'string',
+          pattern: '^[0-9]{1,19}$',
+          description: 'Non-negative integer minor units as a decimal string ("0" clears the month).',
+        },
+        currency: { type: 'string', pattern: '^[A-Z]{3}$', description: 'Optional 3-letter ISO currency code matching the plan.' },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_proposal',
+    title: 'Get write proposal status',
+    description:
+      'Check the status (pending, executed, rejected, expired) and result of a write proposal created by this user. ' +
+      UNTRUSTED_DATA_NOTE,
+    scope: 'tracky:read',
+    phase: 2,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['proposalId'],
+      properties: {
+        proposalId: { type: 'string', minLength: 1 },
+      },
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 export const MCP_SERVER_INSTRUCTIONS = [
-  'Tracky read-only personal budget MCP server.',
+  'Tracky personal budget MCP server (read access and user-confirmed write proposals).',
+  'Write tools (add_manual_transaction, assign_to_category) never execute immediately: they create a 15-minute proposal with an approvalUrl that the user must confirm in Tracky. Use get_proposal to check status.',
   `Available tools: ${MCP_TOOLS.map((tool) => tool.name).join(', ')}.`,
   'All money amounts are encoded as { amountMinor: "<decimal integer string>", currency: "<ISO 4217>" }.',
   UNTRUSTED_DATA_NOTE,
@@ -307,6 +432,57 @@ const listCategoriesArgsSchema = z
   })
   .strict();
 
+const idempotencyKeySchema = z
+  .string()
+  .min(16)
+  .max(64)
+  .regex(/^[A-Za-z0-9._:-]+$/, 'Expected 16-64 char idempotency key');
+
+const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/, 'Expected 3-letter uppercase ISO currency code');
+
+const positiveMinorUnitsSchema = z
+  .string()
+  .regex(/^\d{1,19}$/, 'Expected positive integer minor units as decimal string')
+  .transform((value) => BigInt(value))
+  .refine((value) => value > 0n && value <= MAX_INT64, 'amountMinor must be > 0 and within int64 range');
+
+const nonNegativeMinorUnitsSchema = z
+  .string()
+  .regex(/^\d{1,19}$/, 'Expected non-negative integer minor units as decimal string')
+  .transform((value) => BigInt(value))
+  .refine((value) => value <= MAX_INT64, 'amountMinor exceeds int64 range');
+
+const addManualTransactionArgsSchema = z
+  .object({
+    idempotencyKey: idempotencyKeySchema,
+    accountId: z.string().min(1).max(128),
+    direction: z.enum(['DBIT', 'CRDT']),
+    amountMinor: positiveMinorUnitsSchema,
+    currency: currencyCodeSchema,
+    bookingDate: isoDateSchema,
+    description: z.string().trim().min(1).max(140),
+    counterpartyName: z.string().trim().min(1).max(120).optional(),
+    categoryId: z.string().min(1).max(128).optional(),
+  })
+  .strict();
+
+const assignToCategoryArgsSchema = z
+  .object({
+    idempotencyKey: idempotencyKeySchema,
+    bucketId: z.string().min(1).max(128),
+    planId: z.string().min(1).max(128).optional(),
+    period: periodSchema,
+    amountMinor: nonNegativeMinorUnitsSchema,
+    currency: currencyCodeSchema.optional(),
+  })
+  .strict();
+
+const getProposalArgsSchema = z
+  .object({
+    proposalId: z.string().min(1).max(128),
+  })
+  .strict();
+
 type AccountsOverviewRow = {
   account: Doc<'financialAccounts'>;
   latestBalance: Doc<'accountBalances'> | null;
@@ -362,6 +538,7 @@ export async function executeMcpTool(
   userId: string,
   toolName: McpToolName,
   rawArgs: unknown,
+  executionContext?: McpToolExecutionContext,
 ): Promise<McpToolCallResult> {
   const argsInput = rawArgs === undefined ? {} : rawArgs;
   try {
@@ -677,6 +854,140 @@ export async function executeMcpTool(
           truncated,
         };
         return { ok: true, data: payload, listKey: 'categories' };
+      }
+
+      case 'add_manual_transaction': {
+        const parsed = addManualTransactionArgsSchema.safeParse(argsInput);
+        if (!parsed.success) {
+          return {
+            ok: false,
+            code: 'invalid_arguments',
+            message: 'Invalid arguments for add_manual_transaction',
+          };
+        }
+        if (!executionContext) {
+          return { ok: false, code: 'internal_error', message: 'Missing execution context' };
+        }
+        const argsHash = await sha256Hex(
+          JSON.stringify({
+            kind: 'add_manual_transaction',
+            accountId: parsed.data.accountId,
+            direction: parsed.data.direction,
+            amountMinor: parsed.data.amountMinor.toString(),
+            currency: parsed.data.currency,
+            bookingDate: parsed.data.bookingDate,
+            description: parsed.data.description,
+            counterpartyName: parsed.data.counterpartyName ?? null,
+            categoryId: parsed.data.categoryId ?? null,
+          }),
+        );
+        const created = await ctx.runMutation(internal.mcp.proposals.createTransactionProposal, {
+          userId,
+          grantId: executionContext.grantId,
+          clientId: executionContext.clientId,
+          ...(executionContext.clientName ? { clientName: executionContext.clientName } : {}),
+          resourceOrigin: executionContext.resourceOrigin,
+          idempotencyKey: parsed.data.idempotencyKey,
+          argsHash,
+          accountId: parsed.data.accountId,
+          direction: parsed.data.direction,
+          amountMinor: parsed.data.amountMinor,
+          currency: parsed.data.currency,
+          bookingDate: parsed.data.bookingDate,
+          description: parsed.data.description,
+          ...(parsed.data.counterpartyName ? { counterpartyName: parsed.data.counterpartyName } : {}),
+          ...(parsed.data.categoryId ? { categoryId: parsed.data.categoryId } : {}),
+        });
+        if (!created.ok) {
+          const code = created.code === 'account_deleted' ? 'not_found' : created.code;
+          return { ok: false, code, message: created.message };
+        }
+        return {
+          ok: true,
+          data: {
+            ...created.proposal,
+            requiresUserApproval: true,
+          },
+          auditMeta: {
+            entityId: created.proposal.proposalId,
+            amountMinor: parsed.data.amountMinor,
+            currency: parsed.data.currency,
+          },
+        };
+      }
+
+      case 'assign_to_category': {
+        const parsed = assignToCategoryArgsSchema.safeParse(argsInput);
+        if (!parsed.success) {
+          return {
+            ok: false,
+            code: 'invalid_arguments',
+            message: 'Invalid arguments for assign_to_category',
+          };
+        }
+        if (!executionContext) {
+          return { ok: false, code: 'internal_error', message: 'Missing execution context' };
+        }
+        const argsHash = await sha256Hex(
+          JSON.stringify({
+            kind: 'assign_to_category',
+            planId: parsed.data.planId ?? null,
+            bucketId: parsed.data.bucketId,
+            period: parsed.data.period,
+            amountMinor: parsed.data.amountMinor.toString(),
+            currency: parsed.data.currency ?? null,
+          }),
+        );
+        const created = await ctx.runMutation(internal.mcp.proposals.createAssignmentProposal, {
+          userId,
+          grantId: executionContext.grantId,
+          clientId: executionContext.clientId,
+          ...(executionContext.clientName ? { clientName: executionContext.clientName } : {}),
+          resourceOrigin: executionContext.resourceOrigin,
+          idempotencyKey: parsed.data.idempotencyKey,
+          argsHash,
+          ...(parsed.data.planId ? { planId: parsed.data.planId } : {}),
+          bucketId: parsed.data.bucketId,
+          period: parsed.data.period,
+          amountMinor: parsed.data.amountMinor,
+          ...(parsed.data.currency ? { currency: parsed.data.currency } : {}),
+        });
+        if (!created.ok) {
+          const code = created.code === 'account_deleted' ? 'not_found' : created.code;
+          return { ok: false, code, message: created.message };
+        }
+        return {
+          ok: true,
+          data: {
+            ...created.proposal,
+            requiresUserApproval: true,
+          },
+          auditMeta: {
+            entityId: created.proposal.proposalId,
+            amountMinor: parsed.data.amountMinor,
+            ...(parsed.data.currency ? { currency: parsed.data.currency } : {}),
+          },
+        };
+      }
+
+      case 'get_proposal': {
+        const parsed = getProposalArgsSchema.safeParse(argsInput);
+        if (!parsed.success) {
+          return { ok: false, code: 'invalid_arguments', message: 'Invalid arguments for get_proposal' };
+        }
+        const proposal = await ctx.runQuery(internal.mcp.proposals.getProposalForUser, {
+          userId,
+          proposalId: parsed.data.proposalId,
+          resourceOrigin: executionContext?.resourceOrigin ?? '',
+        });
+        if (!proposal) {
+          return { ok: false, code: 'not_found', message: 'Proposal not found' };
+        }
+        return {
+          ok: true,
+          data: proposal,
+          auditMeta: { entityId: proposal.proposalId },
+        };
       }
     }
   } catch (error) {

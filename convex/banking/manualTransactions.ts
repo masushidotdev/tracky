@@ -159,6 +159,9 @@ export async function insertManualTransactionLeg(
     classificationSource: Doc<'transactions'>['classificationSource'];
     transactionPatch?: Record<string, unknown>;
     updateBalance?: boolean;
+    dedupeKey?: string;
+    manualAccountOnly?: boolean;
+    strictApprovedWrite?: boolean;
   },
 ) {
   assertBookingDate(args.bookingDate);
@@ -166,7 +169,9 @@ export async function insertManualTransactionLeg(
     args.bookingDate,
     currentDate(await getUserTimeZone(ctx, args.userId)),
   );
-  const account = await getOwnedTransactionAccount(ctx, args.userId, args.accountId, status);
+  const account = args.manualAccountOnly
+    ? await getOwnedManualAccount(ctx, args.userId, args.accountId)
+    : await getOwnedTransactionAccount(ctx, args.userId, args.accountId, status);
 
   const description = args.description.trim();
   if (!description) {
@@ -185,13 +190,29 @@ export async function insertManualTransactionLeg(
     throw new ConvexError('Amount currency must match the account currency');
   }
 
+  const dedupeKey = args.dedupeKey ?? `manual|${crypto.randomUUID()}`;
+  if (args.dedupeKey) {
+    const existing = await ctx.db
+      .query('transactions')
+      .withIndex('by_accountId_and_dedupeKey', (q) =>
+        q.eq('accountId', account._id).eq('dedupeKey', dedupeKey),
+      )
+      .first();
+    if (existing) {
+      if (existing.userId !== args.userId) {
+        throw new ConvexError('Transaction conflict');
+      }
+      return { transactionId: existing._id, account, status: existing.status, deduplicated: true };
+    }
+  }
+
   const now = Date.now();
   const transactionId = await ctx.db.insert('transactions', {
     userId: args.userId,
     accountId: account._id,
     providerConnectionId: account.providerConnectionId!,
     provider: 'manual',
-    dedupeKey: `manual|${crypto.randomUUID()}`,
+    dedupeKey,
     status,
     direction: args.direction,
     amount: args.amount,
@@ -213,7 +234,7 @@ export async function insertManualTransactionLeg(
     await applyManualBalanceDelta(ctx, account, balanceEffectMinor(args.direction, args.amount.amountMinor));
   }
 
-  return { transactionId, account, status };
+  return { transactionId, account, status, deduplicated: false };
 }
 
 export async function resolveManualClassification(
@@ -243,6 +264,103 @@ export async function resolveManualClassification(
   return { classificationKind, categoryId: category?._id };
 }
 
+export async function createManualTransactionCore(
+  ctx: MutationCtx,
+  args: {
+    userId: string;
+    accountId: Id<'financialAccounts'>;
+    direction: 'CRDT' | 'DBIT';
+    amount: MoneyAmount;
+    bookingDate: string;
+    description: string;
+    counterpartyName?: string;
+    note?: string;
+    categoryId?: Id<'categories'>;
+    classificationKind?: 'expense' | 'income' | 'transfer' | 'internal';
+    dedupeKey?: string;
+    manualAccountOnly?: boolean;
+    strictApprovedWrite?: boolean;
+  },
+) {
+  const initialSettings = await getUserSettingsByUserId(ctx, args.userId);
+  const alreadyMarkedTx = Boolean(initialSettings?.onboardingMilestones?.firstTransactionAtMs);
+  const hadPriorTx = alreadyMarkedTx ? false : await hasPriorUserTransaction(ctx, args.userId);
+
+  const description = args.description.trim();
+  const counterpartyName = args.counterpartyName?.trim() || undefined;
+  const matchingRule =
+    !args.strictApprovedWrite && !args.categoryId && args.classificationKind === undefined && args.direction === 'DBIT'
+      ? findFirstMatchingCategoryRule(
+          await ctx.db
+            .query('categoryRules')
+            .withIndex('by_userId_and_priority', (q) => q.eq('userId', args.userId))
+            .take(200),
+          { description, counterpartyName },
+        )
+      : null;
+  const { classificationKind, categoryId } = await resolveManualClassification(ctx, {
+    userId: args.userId,
+    direction: args.direction,
+    categoryId: args.categoryId ?? matchingRule?.categoryId,
+    classificationKind: args.classificationKind,
+  });
+
+  const { transactionId, status, deduplicated } = await insertManualTransactionLeg(ctx, {
+    userId: args.userId,
+    accountId: args.accountId,
+    direction: args.direction,
+    amount: args.amount,
+    bookingDate: args.bookingDate,
+    description: args.description,
+    counterpartyName: args.counterpartyName,
+    note: args.note,
+    categoryId,
+    classificationKind,
+    classificationSource: matchingRule ? 'rule' : 'user',
+    transactionPatch: matchingRule?.transactionPatch,
+    dedupeKey: args.dedupeKey,
+    manualAccountOnly: args.manualAccountOnly,
+  });
+
+  if (deduplicated) {
+    return {
+      transactionId,
+      status,
+      deduplicated: true,
+      milestonesEmitted: {
+        firstTransaction: false,
+      },
+    };
+  }
+
+  if (!args.strictApprovedWrite) {
+    await reconcileImportedTransactionWithPlannedExpenses(ctx, transactionId);
+    await createTransferCandidateForTransaction(ctx, { userId: args.userId, transactionId });
+  }
+  await invalidatePlanSnapshots(ctx, args.userId, [args.bookingDate]);
+
+  const txDecision = shouldEmitFirstMilestone({
+    alreadyMarked: alreadyMarkedTx,
+    hadPriorData: hadPriorTx,
+  });
+  await persistOnboardingMilestones(ctx, {
+    userId: args.userId,
+    nowMs: Date.now(),
+    decisions: {
+      firstTransaction: txDecision,
+    },
+  });
+
+  return {
+    transactionId,
+    status,
+    deduplicated: false,
+    milestonesEmitted: {
+      firstTransaction: txDecision === 'emit',
+    },
+  };
+}
+
 export const createManualTransaction = mutation({
   args: {
     accountId: v.id('financialAccounts'),
@@ -257,65 +375,13 @@ export const createManualTransaction = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    const initialSettings = await getUserSettingsByUserId(ctx, user.id);
-    const alreadyMarkedTx = Boolean(initialSettings?.onboardingMilestones?.firstTransactionAtMs);
-    const hadPriorTx = alreadyMarkedTx ? false : await hasPriorUserTransaction(ctx, user.id);
-
-    const description = args.description.trim();
-    const counterpartyName = args.counterpartyName?.trim() || undefined;
-    const matchingRule =
-      !args.categoryId && args.classificationKind === undefined && args.direction === 'DBIT'
-        ? findFirstMatchingCategoryRule(
-            await ctx.db
-              .query('categoryRules')
-              .withIndex('by_userId_and_priority', (q) => q.eq('userId', user.id))
-              .take(200),
-            { description, counterpartyName },
-          )
-        : null;
-    const { classificationKind, categoryId } = await resolveManualClassification(ctx, {
+    const { transactionId, milestonesEmitted } = await createManualTransactionCore(ctx, {
       userId: user.id,
-      direction: args.direction,
-      categoryId: args.categoryId ?? matchingRule?.categoryId,
-      classificationKind: args.classificationKind,
+      ...args,
     });
-
-    const { transactionId } = await insertManualTransactionLeg(ctx, {
-      userId: user.id,
-      accountId: args.accountId,
-      direction: args.direction,
-      amount: args.amount,
-      bookingDate: args.bookingDate,
-      description: args.description,
-      counterpartyName: args.counterpartyName,
-      note: args.note,
-      categoryId,
-      classificationKind,
-      classificationSource: matchingRule ? 'rule' : 'user',
-      transactionPatch: matchingRule?.transactionPatch,
-    });
-
-    await reconcileImportedTransactionWithPlannedExpenses(ctx, transactionId);
-    await createTransferCandidateForTransaction(ctx, { userId: user.id, transactionId });
-    await invalidatePlanSnapshots(ctx, user.id, [args.bookingDate]);
-
-    const txDecision = shouldEmitFirstMilestone({
-      alreadyMarked: alreadyMarkedTx,
-      hadPriorData: hadPriorTx,
-    });
-    await persistOnboardingMilestones(ctx, {
-      userId: user.id,
-      nowMs: Date.now(),
-      decisions: {
-        firstTransaction: txDecision,
-      },
-    });
-
     return {
       transactionId,
-      milestonesEmitted: {
-        firstTransaction: txDecision === 'emit',
-      },
+      milestonesEmitted,
     };
   },
 });

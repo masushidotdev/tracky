@@ -83,10 +83,12 @@ export default defineSchema({
         firstPlanAtMs: v.optional(v.number()),
         firstTransactionAtMs: v.optional(v.number()),
         firstBankAccountAtMs: v.optional(v.number()),
+        firstMcpAssistantAtMs: v.optional(v.number()),
         pendingClientEvents: v.optional(
           v.object({
             firstBankAccountConnected: v.optional(v.boolean()),
             firstTransactionBank: v.optional(v.boolean()),
+            mcpFirstAssistantConnected: v.optional(v.boolean()),
           }),
         ),
       }),
@@ -1116,11 +1118,64 @@ export default defineSchema({
       v.literal('rate_limited'),
       v.literal('error'),
     ),
+    entityId: v.optional(v.string()),
+    amountMinor: v.optional(v.int64()),
+    currency: v.optional(v.string()),
     jti: v.optional(v.string()),
     requestId: v.string(),
     createdAtMs: v.number(),
   })
     .index('by_userId', ['userId'])
     .index('by_userId_and_createdAtMs', ['userId', 'createdAtMs'])
+    .index('by_userId_and_grantId_and_createdAtMs', ['userId', 'grantId', 'createdAtMs']),
+
+  mcpProposals: defineTable({
+    userId: v.string(),
+    grantId: v.string(),
+    clientId: v.string(),
+    clientName: v.optional(v.string()),
+    idempotencyKey: v.string(),
+    argsHash: v.string(),
+    kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category')),
+    status: v.union(
+      v.literal('pending'),
+      v.literal('executed'),
+      v.literal('rejected'),
+      v.literal('expired'),
+    ),
+    preview: v.string(),
+    transactionArgs: v.optional(
+      v.object({
+        accountId: v.id('financialAccounts'),
+        accountName: v.string(),
+        direction: v.union(v.literal('CRDT'), v.literal('DBIT')),
+        amountMinor: v.int64(),
+        currency: v.string(),
+        bookingDate: v.string(),
+        description: v.string(),
+        counterpartyName: v.optional(v.string()),
+        categoryId: v.optional(v.id('categories')),
+        categoryName: v.optional(v.string()),
+      }),
+    ),
+    assignmentArgs: v.optional(
+      v.object({
+        planId: v.id('plans'),
+        planName: v.string(),
+        bucketId: v.id('planBuckets'),
+        bucketName: v.string(),
+        period: v.string(),
+        amountMinor: v.int64(),
+        currency: v.string(),
+      }),
+    ),
+    resultEntityId: v.optional(v.string()),
+    resultSummary: v.optional(v.string()),
+    createdAtMs: v.number(),
+    expiresAtMs: v.number(),
+    decidedAtMs: v.optional(v.number()),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_userId_and_idempotencyKey', ['userId', 'idempotencyKey'])
     .index('by_userId_and_grantId_and_createdAtMs', ['userId', 'grantId', 'createdAtMs']),
 });

@@ -7,6 +7,7 @@ import { CategoriesCard } from '@/components/settings/categories-card';
 import { CategoryRulesCard } from '@/components/settings/category-rules-card';
 import { DangerZoneCard } from '@/components/settings/danger-zone-card';
 import { DataExportCard } from '@/components/settings/data-export-card';
+import { ConnectedAssistantsCard } from '@/components/settings/connected-assistants-card';
 import { MemoriesCard } from '@/components/settings/memories-card';
 import { NotificationPreferencesCard } from '@/components/settings/notification-preferences-card';
 import { PlanCard } from '@/components/settings/plan-card';
@@ -32,6 +33,7 @@ function RouteComponent() {
         <Card className="gap-0 py-0">
           <TelegramLinkCard />
         </Card>
+        <ConnectedAssistantsCard />
         <MemoriesCard />
         <DataExportCard />
         <DangerZoneCard />

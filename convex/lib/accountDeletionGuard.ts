@@ -1,7 +1,7 @@
-import type { MutationCtx } from '../_generated/server';
+import type { QueryCtx } from '../_generated/server';
 
 /** Check the deletion fence in the same transaction as a background write. */
-export async function isAccountDeletionStarted(ctx: Pick<MutationCtx, 'db'>, userId: string): Promise<boolean> {
+export async function isAccountDeletionStarted(ctx: Pick<QueryCtx, 'db'>, userId: string): Promise<boolean> {
   const active = await ctx.db.query('accountDeletions')
     .withIndex('by_userId', (q) => q.eq('userId', userId)).unique();
   if (active) return true;

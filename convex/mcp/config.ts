@@ -1,5 +1,6 @@
 export type McpConfig = {
   enabled: boolean;
+  writesEnabled: boolean;
   issuer: string;
   resourceUrl: string;
   resourceOrigin: string;
@@ -23,8 +24,13 @@ export function isMcpEnabled(envVars: Record<string, string | undefined>): boole
   return envVars.MCP_ENABLED === 'true';
 }
 
+export function isMcpWritesEnabled(envVars: Record<string, string | undefined>): boolean {
+  return envVars.MCP_ENABLED === 'true' && envVars.MCP_WRITES_ENABLED === 'true';
+}
+
 export function readMcpConfig(envVars: Record<string, string | undefined>): McpConfig {
   const enabled = isMcpEnabled(envVars);
+  const writesEnabled = isMcpWritesEnabled(envVars);
   const issuer = normalizeIssuer(envVars.WORKOS_AUTHKIT_DOMAIN);
   const resourceUrl = normalizeOriginOrUrl(envVars.MCP_RESOURCE_URL);
   let resourceOrigin = '';
@@ -44,6 +50,7 @@ export function readMcpConfig(envVars: Record<string, string | undefined>): McpC
 
   return {
     enabled,
+    writesEnabled,
     issuer,
     resourceUrl,
     resourceOrigin,

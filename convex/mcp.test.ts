@@ -642,7 +642,7 @@ describe('MCP Phase 1: architectural invariant', () => {
     const calls = [...source.matchAll(/ctx\.(runQuery|runMutation|runAction)\(\s*([^,]+),\s*\{([\s\S]*?)\}\s*\)/g)];
     expect(calls.length).toBeGreaterThanOrEqual(7);
 
-    const allowedTargets = new Set([
+    const allowedReadQueries = new Set([
       'internal.analyst.queries.accountsOverviewForUser',
       'internal.analyst.queries.userTimeZoneForUser',
       'internal.analyst.queries.planWithProgressForUser',
@@ -652,12 +652,23 @@ describe('MCP Phase 1: architectural invariant', () => {
       'internal.forecast.projection.getProjectionForUser',
       'internal.mcp.grants.getProfileForUser',
       'internal.banking.categories.listCategoriesForUser',
+      'internal.mcp.proposals.getProposalForUser',
+    ]);
+    const allowedProposalMutations = new Set([
+      'internal.mcp.proposals.createTransactionProposal',
+      'internal.mcp.proposals.createAssignmentProposal',
     ]);
 
     for (const [, kind, rawTarget, argsBlock] of calls) {
-      expect(kind).toBe('runQuery');
       const target = rawTarget.trim();
-      expect(allowedTargets.has(target)).toBe(true);
+      if (kind === 'runQuery') {
+        expect(allowedReadQueries.has(target)).toBe(true);
+      } else if (kind === 'runMutation') {
+        // Phase 2: only proposal-creation mutations are reachable from MCP tools — never direct financial writes.
+        expect(allowedProposalMutations.has(target)).toBe(true);
+      } else {
+        throw new Error(`Unexpected Convex call kind in tools.ts: ${kind}`);
+      }
       expect(argsBlock).toMatch(/\buserId\b/);
     }
   });

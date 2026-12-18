@@ -52,7 +52,7 @@ export const wipePlanningBatch = internalMutation({
       return { done: true };
     }
 
-    const tables = ['proactiveJobs', 'analystTurnLocks', 'mcpAuditLog'] as const;
+    const tables = ['proactiveJobs', 'analystTurnLocks', 'mcpProposals', 'mcpAuditLog'] as const;
     for (const table of tables) {
       const rows = await ctx.db.query(table).withIndex('by_userId', (q) => q.eq('userId', userId)).take(100);
       if (rows.length === 0) continue;
@@ -66,6 +66,7 @@ export const wipePlanningBatch = internalMutation({
         const legacyKey = `${userId}:${grant.grantId}`;
         await mcpRateLimiter.reset(ctx, 'mcpReadPerGrant', { key: tupleKey });
         await mcpRateLimiter.reset(ctx, 'mcpRequestPerGrant', { key: tupleKey });
+        await mcpRateLimiter.reset(ctx, 'mcpProposalPerGrant', { key: tupleKey });
         await mcpRateLimiter.reset(ctx, 'mcpReadPerGrant', { key: legacyKey });
         await ctx.db.delete('mcpGrants', grant._id);
       }
@@ -73,6 +74,7 @@ export const wipePlanningBatch = internalMutation({
     }
     await mcpRateLimiter.reset(ctx, 'mcpReadPerUser', { key: userId });
     await mcpRateLimiter.reset(ctx, 'mcpRequestPerUser', { key: userId });
+    await mcpRateLimiter.reset(ctx, 'mcpProposalPerUser', { key: userId });
     return { done: true };
   },
 });
