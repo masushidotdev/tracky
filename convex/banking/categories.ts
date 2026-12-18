@@ -1,12 +1,12 @@
 import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
-import { internalMutation, mutation, query } from '../_generated/server';
+import { internalMutation, internalQuery, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
 import { DEFAULT_CATEGORIES, categorySupportsKind, ensureDefaultCategoriesForUser } from './categoryTaxonomy';
 import { ensurePlanBucketForCategory } from './plan';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import type { Id } from '../_generated/dataModel';
-import type { MutationCtx } from '../_generated/server';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
 
 const categoryKindValidator = v.union(v.literal('expense'), v.literal('income'), v.literal('transfer'));
 const categoryInputValidator = {
@@ -78,6 +78,33 @@ async function assertUniqueCategoryName(
   }
 }
 
+async function listCategoriesForUserId(
+  ctx: Pick<QueryCtx, 'db'>,
+  userId: string,
+  args: { kind?: 'expense' | 'income'; limit?: number; includeArchived?: boolean },
+) {
+  const limit = Math.min(args.limit ?? 100, 200);
+  const categories = await ctx.db
+    .query('categories')
+    .withIndex('by_userId', (q) => q.eq('userId', userId))
+    .take(200);
+
+  return categories
+    .filter((category) => args.includeArchived || !category.archived)
+    .filter((category) => !args.kind || categorySupportsKind(category, args.kind))
+    .slice(0, limit);
+}
+
+export const listCategoriesForUser = internalQuery({
+  args: {
+    userId: v.string(),
+    kind: v.optional(v.union(v.literal('expense'), v.literal('income'))),
+    limit: v.optional(v.number()),
+    includeArchived: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => await listCategoriesForUserId(ctx, args.userId, args),
+});
+
 export const listCategories = query({
   args: {
     kind: v.optional(v.union(v.literal('expense'), v.literal('income'))),
@@ -86,16 +113,7 @@ export const listCategories = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    const limit = Math.min(args.limit ?? 100, 200);
-    const categories = await ctx.db
-      .query('categories')
-      .withIndex('by_userId', (q) => q.eq('userId', user.id))
-      .take(200);
-
-    return categories
-      .filter((category) => args.includeArchived || !category.archived)
-      .filter((category) => !args.kind || categorySupportsKind(category, args.kind))
-      .slice(0, limit);
+    return await listCategoriesForUserId(ctx, user.id, args);
   },
 });
 

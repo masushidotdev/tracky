@@ -1089,4 +1089,38 @@ export default defineSchema({
       dimensions: 1536,
       filterFields: ['userId', 'kind'],
     }),
+mcpGrants: defineTable({
+    userId: v.string(),
+    grantId: v.string(),
+    clientId: v.string(),
+    clientName: v.optional(v.string()),
+    scopes: v.array(v.union(v.literal('tracky:read'), v.literal('tracky:write'))),
+    createdAtMs: v.number(),
+    lastUsedAtMs: v.number(),
+    revokedAtMs: v.optional(v.number()),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_userId_and_grantId', ['userId', 'grantId'])
+    .index('by_userId_and_clientId_and_grantId', ['userId', 'clientId', 'grantId']),
+
+  mcpAuditLog: defineTable({
+    userId: v.string(),
+    grantId: v.string(),
+    clientId: v.string(),
+    tool: v.string(),
+    outcome: v.union(
+      v.literal('ok'),
+      v.literal('denied'),
+      v.literal('invalid'),
+      v.literal('rate_limited'),
+      v.literal('error'),
+    ),
+    jti: v.optional(v.string()),
+    requestId: v.string(),
+    createdAtMs: v.number(),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_userId_and_createdAtMs', ['userId', 'createdAtMs'])
+    .index('by_userId_and_grantId_and_createdAtMs', ['userId', 'grantId', 'createdAtMs']),
 });
+

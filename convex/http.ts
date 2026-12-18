@@ -3,12 +3,14 @@ import { Webhook } from 'svix';
 import { env, httpAction } from './_generated/server';
 import { internal } from './_generated/api';
 import { authKit } from './auth';
+import { registerMcpRoutes } from './mcp/http';
 import { resend } from './analyst/emails';
 import { isValidTelegramWebhookSecret, parseTelegramUpdate, safeSecretEqual, sha256Hex } from './analyst/telegramCore';
 import { telegramFunctionRefs } from './analyst/telegramRefs';
 
 const http = httpRouter();
 authKit.registerRoutes(http);
+registerMcpRoutes(http);
 
 // Webhook responses are machine-consumed JSON/plain-text: MIME-sniffing
 // protection is free, framing directives are irrelevant there.

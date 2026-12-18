@@ -16,11 +16,13 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as ForCouplesAndFamiliesRouteImport } from './routes/for-couples-and-families'
 import { Route as ForFreelancersRouteImport } from './routes/for-freelancers'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as OgRouteImport } from './routes/og'
 import { Route as OpenSourceRouteImport } from './routes/open-source'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as VsActualBudgetRouteImport } from './routes/vs-actual-budget'
 import { Route as VsSpreadsheetsRouteImport } from './routes/vs-spreadsheets'
+import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known.oauth-protected-resource'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSelfHostingTrackyDockerRouteImport } from './routes/blog/self-hosting-tracky-docker'
@@ -46,6 +48,7 @@ import { Route as ItPerFreelanceEPartitaIvaRouteImport } from './routes/it/per-f
 import { Route as ItPrezziRouteImport } from './routes/it/prezzi'
 import { Route as ItVsActualBudgetRouteImport } from './routes/it/vs-actual-budget'
 import { Route as ItVsFogliDiCalcoloRouteImport } from './routes/it/vs-fogli-di-calcolo'
+import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known.oauth-protected-resource.mcp'
 import { Route as ItBlogIndexRouteImport } from './routes/it/blog/index'
 import { Route as ItBlogSelfHostingTrackyDockerRouteImport } from './routes/it/blog/self-hosting-tracky-docker'
 import { Route as ItBlogTrackyV010RouteImport } from './routes/it/blog/tracky-v0-1-0'
@@ -120,6 +123,11 @@ const ForFreelancersRoute = ForFreelancersRouteImport.update({
   path: '/for-freelancers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OgRoute = OgRouteImport.update({
   id: '/og',
   path: '/og',
@@ -145,6 +153,12 @@ const VsSpreadsheetsRoute = VsSpreadsheetsRouteImport.update({
   path: '/vs-spreadsheets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownOauthProtectedResourceRoute =
+  DotwellKnownOauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/_app',
   getParentRoute: () => AuthenticatedRoute,
@@ -274,6 +288,12 @@ const ItVsFogliDiCalcoloRoute = ItVsFogliDiCalcoloRouteImport.update({
   path: '/it/vs-fogli-di-calcolo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownOauthProtectedResourceMcpRoute =
+  DotwellKnownOauthProtectedResourceMcpRouteImport.update({
+    id: '/mcp',
+    path: '/mcp',
+    getParentRoute: () => DotwellKnownOauthProtectedResourceRoute,
+  } as any)
 const ItBlogIndexRoute = ItBlogIndexRouteImport.update({
   id: '/it/blog/',
   path: '/it/blog/',
@@ -506,11 +526,13 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/for-couples-and-families': typeof ForCouplesAndFamiliesRoute
   '/for-freelancers': typeof ForFreelancersRoute
+  '/mcp': typeof McpRoute
   '/og': typeof OgRoute
   '/open-source': typeof OpenSourceRoute
   '/pricing': typeof PricingRoute
   '/vs-actual-budget': typeof VsActualBudgetRoute
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
@@ -535,6 +557,7 @@ export interface FileRoutesByFullPath {
   '/it/vs-fogli-di-calcolo': typeof ItVsFogliDiCalcoloRoute
   '/blog/': typeof BlogIndexRoute
   '/it/': typeof ItIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
@@ -582,11 +605,13 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/for-couples-and-families': typeof ForCouplesAndFamiliesRoute
   '/for-freelancers': typeof ForFreelancersRoute
+  '/mcp': typeof McpRoute
   '/og': typeof OgRoute
   '/open-source': typeof OpenSourceRoute
   '/pricing': typeof PricingRoute
   '/vs-actual-budget': typeof VsActualBudgetRoute
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
@@ -611,6 +636,7 @@ export interface FileRoutesByTo {
   '/it/vs-fogli-di-calcolo': typeof ItVsFogliDiCalcoloRoute
   '/blog': typeof BlogIndexRoute
   '/it': typeof ItIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
@@ -658,11 +684,13 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/for-couples-and-families': typeof ForCouplesAndFamiliesRoute
   '/for-freelancers': typeof ForFreelancersRoute
+  '/mcp': typeof McpRoute
   '/og': typeof OgRoute
   '/open-source': typeof OpenSourceRoute
   '/pricing': typeof PricingRoute
   '/vs-actual-budget': typeof VsActualBudgetRoute
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
@@ -688,6 +716,7 @@ export interface FileRoutesById {
   '/it/vs-fogli-di-calcolo': typeof ItVsFogliDiCalcoloRoute
   '/blog/': typeof BlogIndexRoute
   '/it/': typeof ItIndexRoute
+  '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
@@ -737,11 +766,13 @@ export interface FileRouteTypes {
     | '/faq'
     | '/for-couples-and-families'
     | '/for-freelancers'
+    | '/mcp'
     | '/og'
     | '/open-source'
     | '/pricing'
     | '/vs-actual-budget'
     | '/vs-spreadsheets'
+    | '/.well-known/oauth-protected-resource'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
@@ -766,6 +797,7 @@ export interface FileRouteTypes {
     | '/it/vs-fogli-di-calcolo'
     | '/blog/'
     | '/it/'
+    | '/.well-known/oauth-protected-resource/mcp'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
@@ -813,11 +845,13 @@ export interface FileRouteTypes {
     | '/faq'
     | '/for-couples-and-families'
     | '/for-freelancers'
+    | '/mcp'
     | '/og'
     | '/open-source'
     | '/pricing'
     | '/vs-actual-budget'
     | '/vs-spreadsheets'
+    | '/.well-known/oauth-protected-resource'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
@@ -842,6 +876,7 @@ export interface FileRouteTypes {
     | '/it/vs-fogli-di-calcolo'
     | '/blog'
     | '/it'
+    | '/.well-known/oauth-protected-resource/mcp'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
@@ -888,11 +923,13 @@ export interface FileRouteTypes {
     | '/faq'
     | '/for-couples-and-families'
     | '/for-freelancers'
+    | '/mcp'
     | '/og'
     | '/open-source'
     | '/pricing'
     | '/vs-actual-budget'
     | '/vs-spreadsheets'
+    | '/.well-known/oauth-protected-resource'
     | '/_authenticated/_app'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
@@ -918,6 +955,7 @@ export interface FileRouteTypes {
     | '/it/vs-fogli-di-calcolo'
     | '/blog/'
     | '/it/'
+    | '/.well-known/oauth-protected-resource/mcp'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
@@ -967,11 +1005,13 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   ForCouplesAndFamiliesRoute: typeof ForCouplesAndFamiliesRoute
   ForFreelancersRoute: typeof ForFreelancersRoute
+  McpRoute: typeof McpRoute
   OgRoute: typeof OgRoute
   OpenSourceRoute: typeof OpenSourceRoute
   PricingRoute: typeof PricingRoute
   VsActualBudgetRoute: typeof VsActualBudgetRoute
   VsSpreadsheetsRoute: typeof VsSpreadsheetsRoute
+  DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   BlogSelfHostingTrackyDockerRoute: typeof BlogSelfHostingTrackyDockerRoute
   BlogTrackyV010Route: typeof BlogTrackyV010Route
   BlogTrackyVsActualBudgetRoute: typeof BlogTrackyVsActualBudgetRoute
@@ -1064,6 +1104,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForFreelancersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/og': {
       id: '/og'
       path: '/og'
@@ -1097,6 +1144,13 @@ declare module '@tanstack/react-router' {
       path: '/vs-spreadsheets'
       fullPath: '/vs-spreadsheets'
       preLoaderRoute: typeof VsSpreadsheetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_app': {
@@ -1273,6 +1327,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/it/vs-fogli-di-calcolo'
       preLoaderRoute: typeof ItVsFogliDiCalcoloRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource/mcp': {
+      id: '/.well-known/oauth-protected-resource/mcp'
+      path: '/mcp'
+      fullPath: '/.well-known/oauth-protected-resource/mcp'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceMcpRouteImport
+      parentRoute: typeof DotwellKnownOauthProtectedResourceRoute
     }
     '/it/blog/': {
       id: '/it/blog/'
@@ -1654,6 +1715,21 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface DotwellKnownOauthProtectedResourceRouteChildren {
+  DotwellKnownOauthProtectedResourceMcpRoute: typeof DotwellKnownOauthProtectedResourceMcpRoute
+}
+
+const DotwellKnownOauthProtectedResourceRouteChildren: DotwellKnownOauthProtectedResourceRouteChildren =
+  {
+    DotwellKnownOauthProtectedResourceMcpRoute:
+      DotwellKnownOauthProtectedResourceMcpRoute,
+  }
+
+const DotwellKnownOauthProtectedResourceRouteWithChildren =
+  DotwellKnownOauthProtectedResourceRoute._addFileChildren(
+    DotwellKnownOauthProtectedResourceRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
@@ -1662,11 +1738,14 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   ForCouplesAndFamiliesRoute: ForCouplesAndFamiliesRoute,
   ForFreelancersRoute: ForFreelancersRoute,
+  McpRoute: McpRoute,
   OgRoute: OgRoute,
   OpenSourceRoute: OpenSourceRoute,
   PricingRoute: PricingRoute,
   VsActualBudgetRoute: VsActualBudgetRoute,
   VsSpreadsheetsRoute: VsSpreadsheetsRoute,
+  DotwellKnownOauthProtectedResourceRoute:
+    DotwellKnownOauthProtectedResourceRouteWithChildren,
   BlogSelfHostingTrackyDockerRoute: BlogSelfHostingTrackyDockerRoute,
   BlogTrackyV010Route: BlogTrackyV010Route,
   BlogTrackyVsActualBudgetRoute: BlogTrackyVsActualBudgetRoute,
