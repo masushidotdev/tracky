@@ -34,7 +34,16 @@ export async function getOrCreateManualConnection(
   });
 }
 
-type ManualAccountType = 'CASH' | 'CARD' | 'CACC' | 'SVGS' | 'INVS' | 'ASST';
+export type ManualAccountType = 'CASH' | 'CARD' | 'CACC' | 'SVGS' | 'INVS' | 'ASST';
+
+export const manualAccountTypeValidator = v.union(
+  v.literal('CASH'),
+  v.literal('CARD'),
+  v.literal('CACC'),
+  v.literal('SVGS'),
+  v.literal('INVS'),
+  v.literal('ASST'),
+);
 
 export async function createManualAccountCore(
   ctx: MutationCtx,
@@ -44,6 +53,7 @@ export async function createManualAccountCore(
     accountType: ManualAccountType;
     currency: string;
     alias?: string;
+    initialBalanceMinor?: bigint;
   },
 ) {
   const name = args.name.trim();
@@ -75,7 +85,9 @@ export async function createManualAccountCore(
   });
 
   const timeZone = await getUserTimeZone(ctx, args.userId);
-  // Opening zero snapshot so balance readers (dashboard/planning/accounts)
+  const referenceDate = localDate(timeZone, now);
+  const initialBalanceMinor = args.initialBalanceMinor ?? 0n;
+  // Opening balance snapshot so balance readers (dashboard/planning/accounts)
   // never see a missing balance for a manual account.
   await ctx.db.insert('accountBalances', {
     userId: args.userId,
@@ -83,10 +95,13 @@ export async function createManualAccountCore(
     providerConnectionId,
     provider: 'manual',
     balanceType: 'closingBooked',
-    amount: { amountMinor: 0n, currency },
-    referenceDate: localDate(timeZone, now),
+    amount: { amountMinor: initialBalanceMinor, currency },
+    referenceDate,
     fetchedAtMs: now,
   });
+  if (initialBalanceMinor !== 0n && args.accountType === 'CARD') {
+    await invalidatePlanSnapshots(ctx, args.userId, [referenceDate]);
+  }
 
   return accountId;
 }

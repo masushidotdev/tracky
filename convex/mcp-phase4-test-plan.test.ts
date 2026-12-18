@@ -324,7 +324,7 @@ async function seedPlan(t: ReturnType<typeof createTestEnv>, userId: string, acc
 }
 
 describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, Convex auth)', () => {
-  test('excluded surfaces: tools/list with writes enabled is exactly the 11 canonical tools, none excluded, no userId input', async () => {
+  test('excluded surfaces: tools/list with writes enabled is exactly the 12 canonical tools, none excluded, no userId input', async () => {
     const t = createTestEnv();
     await seedUserFixtures(t, 'user_a');
     const token = await mintWorkosToken({ sub: 'user_a' });
@@ -345,6 +345,7 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
         "get_long_term_projection",
         "get_profile",
         "list_categories",
+        "create_manual_account",
         "add_manual_transaction",
         "assign_to_category",
         "get_proposal",
@@ -446,6 +447,16 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
       { name: 'get_profile', args: {} },
       { name: 'list_categories', args: {} },
       {
+        name: 'create_manual_account',
+        args: {
+          idempotencyKey: 'p4-wire-account-0001',
+          name: 'Wire Test Wallet',
+          accountType: 'CASH',
+          currency: 'EUR',
+          initialBalanceMinor: '5000',
+        },
+      },
+      {
         name: 'add_manual_transaction',
         args: {
           idempotencyKey: 'p4-wire-manual-0001',
@@ -516,7 +527,7 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
     for (const call of calls) {
       await check(call.name, call.args);
     }
-    expect(proposalIds).toHaveLength(3);
+    expect(proposalIds).toHaveLength(4);
     await check('get_proposal', { proposalId: proposalIds[0] });
 
     // Populated monetary fields were actually exercised (not only empty lists).

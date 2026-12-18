@@ -673,16 +673,18 @@ export function buildMcpGrantRevokedProps(clientId: string) {
 }
 
 export function buildMcpProposalDecidedProps(
-  kind: 'add_manual_transaction' | 'assign_to_category' | 'propose_csv_import',
+  kind: 'create_manual_account' | 'add_manual_transaction' | 'assign_to_category' | 'propose_csv_import',
   outcome: 'approved' | 'rejected',
 ) {
   return {
     kind:
-      kind === 'add_manual_transaction'
-        ? ('transaction' as const)
-        : kind === 'propose_csv_import'
-          ? ('csv_import' as const)
-          : ('assignment' as const),
+      kind === 'create_manual_account'
+        ? ('account' as const)
+        : kind === 'add_manual_transaction'
+          ? ('transaction' as const)
+          : kind === 'propose_csv_import'
+            ? ('csv_import' as const)
+            : ('assignment' as const),
     outcome,
   } as const;
 }

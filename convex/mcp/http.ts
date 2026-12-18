@@ -427,6 +427,7 @@ export async function handleMcpRequest(
           clientId: verified.clientId,
           clientName: gate.clientName,
           resourceOrigin: config.resourceOrigin,
+          directWrite: gate.scopes.includes('tracky:direct_write'),
         },
       );
       await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
@@ -436,9 +437,11 @@ export async function handleMcpRequest(
         tool: descriptor.name,
         outcome: result.ok
           ? 'ok'
-          : result.code === 'invalid_arguments' || result.code === 'idempotency_conflict'
+          : result.code === 'invalid_arguments' ||
+              result.code === 'idempotency_conflict' ||
+              result.code === 'all_rows_duplicates'
             ? 'invalid'
-            : result.code === 'not_found' || result.code === 'writes_disabled'
+            : result.code === 'not_found' || result.code === 'writes_disabled' || result.code === 'denied'
               ? 'denied'
               : 'error',
         ...(result.ok && result.auditMeta?.entityId ? { entityId: result.auditMeta.entityId } : {}),

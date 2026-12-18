@@ -655,6 +655,7 @@ describe('MCP Phase 1: architectural invariant', () => {
       'internal.mcp.proposals.getProposalForUser',
     ]);
     const allowedProposalMutations = new Set([
+      'internal.mcp.proposals.createManualAccountProposal',
       'internal.mcp.proposals.createTransactionProposal',
       'internal.mcp.proposals.createAssignmentProposal',
       'internal.mcp.proposals.createCsvImportProposal',

@@ -2,12 +2,14 @@ import { ConvexError, v } from 'convex/values';
 import { env, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
 import { formatAccountDisplayLabel, importManualTransactionsBatchCore } from '../banking/csvImport';
+import { createManualAccountCore, manualAccountTypeValidator } from '../banking/manualAccounts';
 import { createManualTransactionCore, getOwnedManualAccount } from '../banking/manualTransactions';
 import { setAssignedForUser } from '../banking/plan';
 import { isMcpWritesEnabled } from './config';
-import { isUserDeletedOrDeleting } from './grants';
+import { isUserDeletedOrDeleting, scopeValidator } from './grants';
 import { formatMinorAmountForPreview } from './proposalHelpers';
 import { sanitizeRequiredText } from './sanitize';
+import type { McpScope } from './grants';
 
 function effectiveStatus(
   status: 'pending' | 'executed' | 'rejected' | 'expired',
@@ -27,7 +29,7 @@ export const listMyMcpGrants = query({
         grantId: v.string(),
         clientId: v.string(),
         clientName: v.optional(v.string()),
-        scopes: v.array(v.union(v.literal('tracky:read'), v.literal('tracky:write'))),
+        scopes: v.array(scopeValidator),
         createdAtMs: v.number(),
         lastUsedAtMs: v.number(),
         revokedAtMs: v.optional(v.number()),
@@ -93,15 +95,22 @@ export const listMyMcpGrants = query({
   },
 });
 
-export const setMcpGrantWriteAccess = mutation({
+export const mcpAccessLevelValidator = v.union(
+  v.literal('read_only'),
+  v.literal('write_proposals'),
+  v.literal('direct_writes'),
+);
+
+export const setMcpGrantAccessLevel = mutation({
   args: {
     grantDocId: v.id('mcpGrants'),
-    enableWrite: v.boolean(),
+    accessLevel: mcpAccessLevelValidator,
   },
   returns: v.object({
     grantDocId: v.id('mcpGrants'),
     clientId: v.string(),
-    scopes: v.array(v.union(v.literal('tracky:read'), v.literal('tracky:write'))),
+    accessLevel: mcpAccessLevelValidator,
+    scopes: v.array(scopeValidator),
   }),
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
@@ -116,7 +125,47 @@ export const setMcpGrantWriteAccess = mutation({
       throw new ConvexError('Revoked assistant grants cannot be modified');
     }
 
-    const nextScopes: Array<'tracky:read' | 'tracky:write'> = args.enableWrite
+    const nextScopes: Array<McpScope> =
+      args.accessLevel === 'direct_writes'
+        ? ['tracky:read', 'tracky:write', 'tracky:direct_write']
+        : args.accessLevel === 'write_proposals'
+          ? ['tracky:read', 'tracky:write']
+          : ['tracky:read'];
+    await ctx.db.patch('mcpGrants', grant._id, { scopes: nextScopes });
+
+    return {
+      grantDocId: grant._id,
+      clientId: grant.clientId,
+      accessLevel: args.accessLevel,
+      scopes: nextScopes,
+    };
+  },
+});
+
+export const setMcpGrantWriteAccess = mutation({
+  args: {
+    grantDocId: v.id('mcpGrants'),
+    enableWrite: v.boolean(),
+  },
+  returns: v.object({
+    grantDocId: v.id('mcpGrants'),
+    clientId: v.string(),
+    scopes: v.array(scopeValidator),
+  }),
+  handler: async (ctx, args) => {
+    const user = await requireAuthUser(ctx);
+    if (await isUserDeletedOrDeleting(ctx, user.id)) {
+      throw new ConvexError('Account is no longer active');
+    }
+    const grant = await ctx.db.get('mcpGrants', args.grantDocId);
+    if (!grant || grant.userId !== user.id) {
+      throw new ConvexError('Assistant grant not found');
+    }
+    if (grant.revokedAtMs !== undefined) {
+      throw new ConvexError('Revoked assistant grants cannot be modified');
+    }
+
+    const nextScopes: Array<McpScope> = args.enableWrite
       ? ['tracky:read', 'tracky:write']
       : ['tracky:read'];
     await ctx.db.patch('mcpGrants', grant._id, { scopes: nextScopes });
@@ -187,7 +236,12 @@ export const getMcpProposalForApproval = query({
     v.object({
       found: v.literal(true),
       proposalId: v.string(),
-      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
+      kind: v.union(
+        v.literal('create_manual_account'),
+        v.literal('add_manual_transaction'),
+        v.literal('assign_to_category'),
+        v.literal('propose_csv_import'),
+      ),
       status: v.union(
         v.literal('pending'),
         v.literal('executed'),
@@ -205,6 +259,15 @@ export const getMcpProposalForApproval = query({
       writesEnabled: v.boolean(),
       grantRevoked: v.boolean(),
       grantHasWriteScope: v.boolean(),
+      accountDetails: v.optional(
+        v.object({
+          name: v.string(),
+          accountType: manualAccountTypeValidator,
+          currency: v.string(),
+          alias: v.optional(v.string()),
+          initialBalanceFormatted: v.string(),
+        }),
+      ),
       transactionDetails: v.optional(
         v.object({
           accountName: v.string(),
@@ -294,6 +357,20 @@ export const getMcpProposalForApproval = query({
       writesEnabled: isMcpWritesEnabled(env),
       grantRevoked,
       grantHasWriteScope,
+      ...(proposal.accountArgs
+        ? {
+            accountDetails: {
+              name: proposal.accountArgs.name,
+              accountType: proposal.accountArgs.accountType,
+              currency: proposal.accountArgs.currency,
+              ...(proposal.accountArgs.alias ? { alias: proposal.accountArgs.alias } : {}),
+              initialBalanceFormatted: formatMinorAmountForPreview(
+                proposal.accountArgs.initialBalanceMinor ?? 0n,
+                proposal.accountArgs.currency,
+              ),
+            },
+          }
+        : {}),
       ...(proposal.transactionArgs
         ? {
             transactionDetails: {
@@ -379,7 +456,12 @@ export const approveMcpProposal = mutation({
   returns: v.union(
     v.object({
       ok: v.literal(true),
-      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
+      kind: v.union(
+        v.literal('create_manual_account'),
+        v.literal('add_manual_transaction'),
+        v.literal('assign_to_category'),
+        v.literal('propose_csv_import'),
+      ),
       resultEntityId: v.string(),
       resultSummary: v.string(),
       milestonesEmitted: v.optional(
@@ -490,6 +572,66 @@ export const approveMcpProposal = mutation({
         ok: false as const,
         reason: 'grant_revoked_or_read_only' as const,
         message: 'Assistant grant was revoked or no longer has write permission',
+      };
+    }
+
+    if (proposal.kind === 'create_manual_account') {
+      const accountArgs = proposal.accountArgs;
+      if (!accountArgs) {
+        return {
+          ok: false as const,
+          reason: 'precondition_failed' as const,
+          message: 'Proposal payload is incomplete',
+        };
+      }
+
+      let accountId;
+      try {
+        accountId = await createManualAccountCore(ctx, {
+          userId: user.id,
+          name: accountArgs.name,
+          accountType: accountArgs.accountType,
+          currency: accountArgs.currency,
+          alias: accountArgs.alias,
+          initialBalanceMinor: accountArgs.initialBalanceMinor,
+        });
+      } catch (err) {
+        return {
+          ok: false as const,
+          reason: 'precondition_failed' as const,
+          message: err instanceof Error ? err.message : 'Failed to create manual account',
+        };
+      }
+
+      const resultEntityId = String(accountId);
+      const safeAccountName = sanitizeRequiredText(accountArgs.name, 'Manual account', 80);
+      const resultSummary = `Created manual ${accountArgs.accountType} account '${safeAccountName}' (${accountArgs.currency})`;
+      await ctx.db.patch('mcpProposals', proposal._id, {
+        status: 'executed',
+        decidedAtMs: now,
+        resultEntityId,
+        resultSummary,
+      });
+      await ctx.db.insert('mcpAuditLog', {
+        userId: user.id,
+        grantId: proposal.grantId,
+        clientId: proposal.clientId,
+        tool: 'approve_proposal',
+        outcome: 'ok',
+        entityId: resultEntityId,
+        ...(accountArgs.initialBalanceMinor !== undefined
+          ? { amountMinor: accountArgs.initialBalanceMinor }
+          : {}),
+        currency: accountArgs.currency,
+        requestId: `approve:${String(proposal._id)}`,
+        createdAtMs: now,
+      });
+
+      return {
+        ok: true as const,
+        kind: 'create_manual_account' as const,
+        resultEntityId,
+        resultSummary,
       };
     }
 
@@ -766,7 +908,12 @@ export const rejectMcpProposal = mutation({
   returns: v.union(
     v.object({
       ok: v.literal(true),
-      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
+      kind: v.union(
+        v.literal('create_manual_account'),
+        v.literal('add_manual_transaction'),
+        v.literal('assign_to_category'),
+        v.literal('propose_csv_import'),
+      ),
     }),
     v.object({
       ok: v.literal(false),

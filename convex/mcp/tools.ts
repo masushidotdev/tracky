@@ -68,6 +68,7 @@ export const MCP_PHASE1_TOOL_NAMES = [
 ] as const;
 
 export const MCP_PHASE2_TOOL_NAMES = [
+  'create_manual_account',
   'add_manual_transaction',
   'assign_to_category',
   'get_proposal',
@@ -103,6 +104,7 @@ export type McpToolExecutionContext = {
   clientId: string;
   clientName?: string;
   resourceOrigin: string;
+  directWrite?: boolean;
 };
 
 export type McpToolCallResult =
@@ -115,7 +117,14 @@ export type McpToolCallResult =
     }
   | {
       ok: false;
-      code: 'invalid_arguments' | 'not_found' | 'idempotency_conflict' | 'writes_disabled' | 'internal_error';
+      code:
+        | 'invalid_arguments'
+        | 'all_rows_duplicates'
+        | 'not_found'
+        | 'idempotency_conflict'
+        | 'writes_disabled'
+        | 'denied'
+        | 'internal_error';
       message: string;
     };
 
@@ -260,10 +269,47 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
-    name: 'add_manual_transaction',
-    title: 'Propose manual transaction',
+    name: 'create_manual_account',
+    title: 'Create manual account',
     description:
-      'Create a 15-minute write proposal to add a manual transaction (expense or income) on a manual account. Does not execute immediately; returns an approval URL the user must confirm in Tracky. ' +
+      'Create a manual account (CASH, CARD, CACC, SVGS, INVS, or ASST) with optional alias and opening balance. Under Write proposals, returns a 15-minute approval URL the user must confirm in Tracky; under opt-in Direct writes, executes immediately and returns status "executed" with the created accountId. ' +
+      UNTRUSTED_DATA_NOTE,
+    scope: 'tracky:write',
+    phase: 2,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['idempotencyKey', 'name', 'accountType', 'currency'],
+      properties: {
+        idempotencyKey: {
+          type: 'string',
+          minLength: 16,
+          maxLength: 64,
+          pattern: '^[A-Za-z0-9._:-]+$',
+          description: 'Client-generated UUID or unique idempotency key (16-64 chars).',
+        },
+        name: { type: 'string', minLength: 1, maxLength: 80, description: 'Manual account name.' },
+        accountType: {
+          type: 'string',
+          enum: ['CASH', 'CARD', 'CACC', 'SVGS', 'INVS', 'ASST'],
+          description: 'Manual account type: CASH, CARD, CACC (checking), SVGS (savings), INVS (investment), ASST (asset).',
+        },
+        currency: { type: 'string', pattern: '^[A-Z]{3}$', description: '3-letter ISO 4217 currency code (e.g. "EUR", "USD").' },
+        alias: { type: 'string', minLength: 1, maxLength: 80, description: 'Optional short display alias.' },
+        initialBalanceMinor: {
+          type: 'string',
+          pattern: '^-?[0-9]{1,19}$',
+          description: 'Optional opening balance in integer minor units as a decimal string (defaults to "0"; may be negative for credit cards).',
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'add_manual_transaction',
+    title: 'Add manual transaction',
+    description:
+      'Add a manual transaction (expense or income) on a manual account. Under Write proposals, creates a 15-minute proposal with an approval URL the user must confirm in Tracky; under opt-in Direct writes, executes immediately and returns status "executed". ' +
       UNTRUSTED_DATA_NOTE,
     scope: 'tracky:write',
     phase: 2,
@@ -301,9 +347,9 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
   },
   {
     name: 'assign_to_category',
-    title: 'Propose budget assignment',
+    title: 'Assign budget to category',
     description:
-      'Create a 15-minute write proposal to set the absolute monthly assigned amount for one budget bucket (0 clears the month). Does not execute immediately; returns an approval URL the user must confirm in Tracky. ' +
+      'Set the absolute monthly assigned amount for one budget bucket (0 clears the month). Under Write proposals, creates a 15-minute proposal with an approval URL the user must confirm in Tracky; under opt-in Direct writes, executes immediately and returns status "executed". ' +
       UNTRUSTED_DATA_NOTE,
     scope: 'tracky:write',
     phase: 2,
@@ -356,9 +402,9 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
   },
   {
     name: 'propose_csv_import',
-    title: 'Propose CSV transaction import',
+    title: 'Import CSV transactions',
     description:
-      'Create a 15-minute write proposal to import up to 100 normalized transactions into a manual account. Column mapping stays with the assistant; the server computes the shared dedupe key, skips duplicates, and validates every row strictly without truncating descriptions. Does not execute immediately; returns an approval URL the user must confirm in Tracky. Undo import is a human action in Tracky import history. ' +
+      'Import up to 100 normalized transactions into a manual account. Column mapping stays with the assistant; the server computes the shared dedupe key, skips duplicates (including existing manual transactions), and validates every row strictly without truncating descriptions. Under Write proposals, returns an approval URL the user must confirm in Tracky; under opt-in Direct writes, imports immediately and returns status "executed" with importBatchId. Undo import is always available to the user in Tracky import history. ' +
       UNTRUSTED_DATA_NOTE,
     scope: 'tracky:write',
     phase: 3,
@@ -420,8 +466,8 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
 ];
 
 export const MCP_SERVER_INSTRUCTIONS = [
-  'Tracky personal budget MCP server (read access and user-confirmed write proposals).',
-  'Write tools (add_manual_transaction, assign_to_category, propose_csv_import) never execute immediately: they create a 15-minute proposal with an approvalUrl that the user must confirm in Tracky. Use get_proposal to check status. Undo import is only available to the user in Tracky import history.',
+  'Tracky personal budget MCP server (read access, user-confirmed write proposals, and optional per-assistant Direct writes).',
+  'Write tools (create_manual_account, add_manual_transaction, assign_to_category, propose_csv_import) follow the assistant permission level in Tracky Settings: under Write proposals they return a 15-minute proposal with an approvalUrl for user confirmation; under opt-in Direct writes they execute immediately and return status "executed". Use get_proposal to check proposal status. Undo import is always available to the user in Tracky import history.',
   `Available tools: ${MCP_TOOLS.map((tool) => tool.name).join(', ')}.`,
   'All money amounts are encoded as { amountMinor: "<decimal integer string>", currency: "<ISO 4217>" }.',
   UNTRUSTED_DATA_NOTE,
@@ -521,6 +567,34 @@ const nonNegativeMinorUnitsSchema = z
   .regex(/^\d{1,19}$/, 'Expected non-negative integer minor units as decimal string')
   .transform((value) => BigInt(value))
   .refine((value) => value <= MAX_INT64, 'amountMinor exceeds int64 range');
+
+const signedMinorUnitsSchema = z
+  .string()
+  .regex(/^-?\d{1,19}$/, 'Expected integer minor units as decimal string')
+  .transform((value) => BigInt(value))
+  .refine((value) => value >= -MAX_INT64 && value <= MAX_INT64, 'initialBalanceMinor exceeds int64 range');
+
+const createManualAccountArgsSchema = z
+  .object({
+    idempotencyKey: idempotencyKeySchema,
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .refine((v) => !containsUnsafeTextChars(v), 'name contains disallowed control or bidi characters'),
+    accountType: z.enum(['CASH', 'CARD', 'CACC', 'SVGS', 'INVS', 'ASST']),
+    currency: currencyCodeSchema,
+    alias: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .refine((v) => !containsUnsafeTextChars(v), 'alias contains disallowed control or bidi characters')
+      .optional(),
+    initialBalanceMinor: signedMinorUnitsSchema.optional(),
+  })
+  .strict();
 
 const addManualTransactionArgsSchema = z
   .object({
@@ -960,6 +1034,71 @@ export async function executeMcpTool(
         return { ok: true, data: payload, listKey: 'categories' };
       }
 
+      case 'create_manual_account': {
+        const parsed = createManualAccountArgsSchema.safeParse(argsInput);
+        if (!parsed.success) {
+          return {
+            ok: false,
+            code: 'invalid_arguments',
+            message: 'Invalid arguments for create_manual_account',
+          };
+        }
+        if (!executionContext) {
+          return { ok: false, code: 'internal_error', message: 'Missing execution context' };
+        }
+        const argsHash = await sha256Hex(
+          JSON.stringify({
+            kind: 'create_manual_account',
+            name: parsed.data.name,
+            accountType: parsed.data.accountType,
+            currency: parsed.data.currency,
+            alias: parsed.data.alias ?? null,
+            initialBalanceMinor: (parsed.data.initialBalanceMinor ?? 0n).toString(),
+          }),
+        );
+        const created = await ctx.runMutation(internal.mcp.proposals.createManualAccountProposal, {
+          userId,
+          grantId: executionContext.grantId,
+          clientId: executionContext.clientId,
+          ...(executionContext.clientName ? { clientName: executionContext.clientName } : {}),
+          resourceOrigin: executionContext.resourceOrigin,
+          idempotencyKey: parsed.data.idempotencyKey,
+          argsHash,
+          directWrite: executionContext.directWrite ?? false,
+          name: parsed.data.name,
+          accountType: parsed.data.accountType,
+          currency: parsed.data.currency,
+          ...(parsed.data.alias ? { alias: parsed.data.alias } : {}),
+          ...(parsed.data.initialBalanceMinor !== undefined
+            ? { initialBalanceMinor: parsed.data.initialBalanceMinor }
+            : {}),
+        });
+        if (!created.ok) {
+          const code = created.code === 'account_deleted' ? 'not_found' : created.code;
+          return { ok: false, code, message: created.message };
+        }
+        return {
+          ok: true,
+          data: {
+            ...created.proposal,
+            requiresUserApproval: created.proposal.status === 'pending',
+            ...(created.accountSummary
+              ? {
+                  accountId: created.accountSummary.accountId,
+                  account: created.accountSummary,
+                }
+              : {}),
+          },
+          auditMeta: {
+            entityId: created.accountSummary?.accountId ?? created.proposal.proposalId,
+            ...(parsed.data.initialBalanceMinor !== undefined
+              ? { amountMinor: parsed.data.initialBalanceMinor }
+              : {}),
+            currency: parsed.data.currency,
+          },
+        };
+      }
+
       case 'add_manual_transaction': {
         const parsed = addManualTransactionArgsSchema.safeParse(argsInput);
         if (!parsed.success) {
@@ -993,6 +1132,7 @@ export async function executeMcpTool(
           resourceOrigin: executionContext.resourceOrigin,
           idempotencyKey: parsed.data.idempotencyKey,
           argsHash,
+          directWrite: executionContext.directWrite ?? false,
           accountId: parsed.data.accountId,
           direction: parsed.data.direction,
           amountMinor: parsed.data.amountMinor,
@@ -1050,6 +1190,7 @@ export async function executeMcpTool(
           resourceOrigin: executionContext.resourceOrigin,
           idempotencyKey: parsed.data.idempotencyKey,
           argsHash,
+          directWrite: executionContext.directWrite ?? false,
           ...(parsed.data.planId ? { planId: parsed.data.planId } : {}),
           bucketId: parsed.data.bucketId,
           period: parsed.data.period,
@@ -1115,6 +1256,7 @@ export async function executeMcpTool(
           resourceOrigin: executionContext.resourceOrigin,
           idempotencyKey: parsed.data.idempotencyKey,
           argsHash,
+          directWrite: executionContext.directWrite ?? false,
           accountId: parsed.data.accountId,
           ...(parsed.data.sourceName ? { sourceName: parsed.data.sourceName } : {}),
           rows: parsed.data.rows.map((r) => ({
@@ -1136,9 +1278,18 @@ export async function executeMcpTool(
             ...created.proposal,
             requiresUserApproval: created.proposal.status === 'pending',
             csvPreview: created.csvPreview,
+            ...(created.directCsvResult
+              ? {
+                  ...(created.directCsvResult.importBatchId
+                    ? { importBatchId: created.directCsvResult.importBatchId }
+                    : {}),
+                  importedCount: created.directCsvResult.importedCount,
+                  duplicatesSkipped: created.directCsvResult.duplicatesSkipped,
+                }
+              : {}),
           },
           auditMeta: {
-            entityId: created.proposal.proposalId,
+            entityId: created.directCsvResult?.importBatchId ?? created.proposal.proposalId,
             currency: created.csvPreview.currency,
           },
         };

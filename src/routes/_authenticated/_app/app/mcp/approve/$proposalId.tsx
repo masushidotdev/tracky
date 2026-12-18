@@ -143,6 +143,33 @@ function McpProposalApprovalContent({ proposalId }: { proposalId: string }) {
             </CardHeader>
 
             <CardContent className="flex flex-col gap-4">
+              {proposal.accountDetails ? (
+                <dl className="grid grid-cols-1 gap-3 rounded-2xl border p-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{t('mcp.approve.accountName')}</dt>
+                    <dd className="font-medium">{proposal.accountDetails.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{t('mcp.approve.accountType')}</dt>
+                    <dd className="font-medium">{proposal.accountDetails.accountType}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{t('mcp.approve.currency')}</dt>
+                    <dd className="font-medium">{proposal.accountDetails.currency}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">{t('mcp.approve.initialBalance')}</dt>
+                    <dd className="font-medium">{proposal.accountDetails.initialBalanceFormatted}</dd>
+                  </div>
+                  {proposal.accountDetails.alias ? (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted-foreground">{t('mcp.approve.alias')}</dt>
+                      <dd className="font-medium">{proposal.accountDetails.alias}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : null}
+
               {proposal.transactionDetails ? (
                 <dl className="grid grid-cols-1 gap-3 rounded-2xl border p-4 text-sm sm:grid-cols-2">
                   <div>

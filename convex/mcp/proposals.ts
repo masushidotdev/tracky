@@ -1,14 +1,16 @@
 import { v } from 'convex/values';
-import { internalMutation, internalQuery } from '../_generated/server';
-import { formatAccountDisplayLabel } from '../banking/csvImport';
-import { getOwnedManualAccount } from '../banking/manualTransactions';
-import { computeDedupeKey } from '../lib/csvDedupe';
+import { env, internalMutation, internalQuery } from '../_generated/server';
+import { formatAccountDisplayLabel, importManualTransactionsBatchCore } from '../banking/csvImport';
+import { createManualAccountCore, manualAccountTypeValidator } from '../banking/manualAccounts';
+import { createManualTransactionCore, getOwnedManualAccount } from '../banking/manualTransactions';
+import { setAssignedForUser } from '../banking/plan';
+import { computeDedupeKey, matchesExistingTransactionContent } from '../lib/csvDedupe';
 import { currentDate } from '../banking/planActivity';
 import { activePlanForUser } from '../banking/planRead';
 import { getUserTimeZone } from '../lib/userTimeZone';
+import { isMcpWritesEnabled } from './config';
 import { isUserDeletedOrDeleting } from './grants';
 import { containsUnsafeTextChars, sanitizeRequiredText, sanitizeUntrustedText } from './sanitize';
-
 import {
   MAX_FUTURE_PERIOD_MONTHS,
   MAX_FUTURE_TX_DAYS,
@@ -21,6 +23,9 @@ import {
   buildApprovalUrl,
   formatMinorAmountForPreview,
 } from './proposalHelpers';
+import type { Doc } from '../_generated/dataModel';
+import type { MutationCtx } from '../_generated/server';
+
 
 function effectiveProposalStatus(
   status: 'pending' | 'executed' | 'rejected' | 'expired',
@@ -33,9 +38,39 @@ function effectiveProposalStatus(
   return status;
 }
 
+async function resolveDirectWriteExecution(
+  ctx: MutationCtx,
+  args: { userId: string; grantId: string; clientId: string; directWrite?: boolean },
+): Promise<
+  | { ok: true; executeDirect: boolean }
+  | { ok: false; code: 'writes_disabled' | 'denied'; message: string }
+> {
+  if (!args.directWrite) {
+    return { ok: true, executeDirect: false };
+  }
+  if (!isMcpWritesEnabled(env)) {
+    return { ok: false, code: 'writes_disabled', message: 'MCP writes are currently disabled' };
+  }
+  const grant = await ctx.db
+    .query('mcpGrants')
+    .withIndex('by_userId_and_clientId_and_grantId', (q) =>
+      q.eq('userId', args.userId).eq('clientId', args.clientId).eq('grantId', args.grantId),
+    )
+    .unique();
+  if (!grant || grant.revokedAtMs !== undefined || !grant.scopes.includes('tracky:write')) {
+    return {
+      ok: false,
+      code: 'denied',
+      message: 'Assistant grant was revoked or no longer has write permission',
+    };
+  }
+  return { ok: true, executeDirect: grant.scopes.includes('tracky:direct_write') };
+}
+
 const proposalDtoValidator = v.object({
   proposalId: v.string(),
   kind: v.union(
+    v.literal('create_manual_account'),
     v.literal('add_manual_transaction'),
     v.literal('assign_to_category'),
     v.literal('propose_csv_import'),
@@ -56,10 +91,20 @@ const proposalDtoValidator = v.object({
   replayed: v.optional(v.boolean()),
 });
 
+const accountSummaryValidator = v.object({
+  accountId: v.string(),
+  name: v.string(),
+  accountType: manualAccountTypeValidator,
+  currency: v.string(),
+  alias: v.optional(v.string()),
+  initialBalanceMinor: v.string(),
+});
+
 const createProposalResultValidator = v.union(
   v.object({
     ok: v.literal(true),
     proposal: proposalDtoValidator,
+    accountSummary: v.optional(accountSummaryValidator),
   }),
   v.object({
     ok: v.literal(false),
@@ -68,10 +113,247 @@ const createProposalResultValidator = v.union(
       v.literal('idempotency_conflict'),
       v.literal('invalid_arguments'),
       v.literal('not_found'),
+      v.literal('writes_disabled'),
+      v.literal('denied'),
     ),
     message: v.string(),
   }),
 );
+
+export const createManualAccountProposal = internalMutation({
+  args: {
+    userId: v.string(),
+    grantId: v.string(),
+    clientId: v.string(),
+    clientName: v.optional(v.string()),
+    resourceOrigin: v.string(),
+    idempotencyKey: v.string(),
+    argsHash: v.string(),
+    directWrite: v.optional(v.boolean()),
+    name: v.string(),
+    accountType: manualAccountTypeValidator,
+    currency: v.string(),
+    alias: v.optional(v.string()),
+    initialBalanceMinor: v.optional(v.int64()),
+  },
+  returns: createProposalResultValidator,
+  handler: async (ctx, args) => {
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) {
+      return { ok: false as const, code: 'account_deleted' as const, message: 'Account is no longer active' };
+    }
+
+    const now = Date.now();
+    const existing = await ctx.db
+      .query('mcpProposals')
+      .withIndex('by_userId_and_idempotencyKey', (q) =>
+        q.eq('userId', args.userId).eq('idempotencyKey', args.idempotencyKey),
+      )
+      .first();
+
+    if (existing) {
+      if (existing.grantId !== args.grantId || existing.clientId !== args.clientId) {
+        return {
+          ok: false as const,
+          code: 'idempotency_conflict' as const,
+          message: 'idempotencyKey was already used by another connection',
+        };
+      }
+      if (existing.argsHash !== args.argsHash || existing.kind !== 'create_manual_account' || !existing.accountArgs) {
+        return {
+          ok: false as const,
+          code: 'idempotency_conflict' as const,
+          message: 'idempotencyKey was already used with different arguments',
+        };
+      }
+      const status = effectiveProposalStatus(existing.status, existing.expiresAtMs, now);
+      const saved = existing.accountArgs;
+      return {
+        ok: true as const,
+        proposal: {
+          proposalId: String(existing._id),
+          kind: existing.kind,
+          status,
+          preview: existing.preview,
+          createdAtMs: existing.createdAtMs,
+          expiresAtMs: existing.expiresAtMs,
+          ...(existing.decidedAtMs !== undefined ? { decidedAtMs: existing.decidedAtMs } : {}),
+          ...(status === 'pending'
+            ? { approvalUrl: buildApprovalUrl(args.resourceOrigin, String(existing._id)) }
+            : {}),
+          ...(existing.resultEntityId ? { resultEntityId: existing.resultEntityId } : {}),
+          ...(existing.resultSummary ? { resultSummary: existing.resultSummary } : {}),
+          replayed: true,
+        },
+        ...(status === 'executed' && existing.resultEntityId
+          ? {
+              accountSummary: {
+                accountId: existing.resultEntityId,
+                name: saved.name,
+                accountType: saved.accountType,
+                currency: saved.currency,
+                ...(saved.alias ? { alias: saved.alias } : {}),
+                initialBalanceMinor: (saved.initialBalanceMinor ?? 0n).toString(),
+              },
+            }
+          : {}),
+      };
+    }
+
+    if (containsUnsafeTextChars(args.name)) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: 'name contains disallowed control or bidi characters',
+      };
+    }
+    const cleanName = sanitizeRequiredText(args.name, '', 80);
+    if (!cleanName) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: 'name is required',
+      };
+    }
+
+    const currency = args.currency.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: 'currency must be a 3-letter ISO code',
+      };
+    }
+
+    let cleanAlias: string | undefined;
+    if (args.alias !== undefined) {
+      if (containsUnsafeTextChars(args.alias)) {
+        return {
+          ok: false as const,
+          code: 'invalid_arguments' as const,
+          message: 'alias contains disallowed control or bidi characters',
+        };
+      }
+      cleanAlias = sanitizeUntrustedText(args.alias, 80) ?? undefined;
+    }
+
+    const initialBalanceMinor = args.initialBalanceMinor ?? 0n;
+    if (initialBalanceMinor < -MAX_INT64 || initialBalanceMinor > MAX_INT64) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: 'initialBalanceMinor is out of supported 64-bit integer range',
+      };
+    }
+
+    const directCheck = await resolveDirectWriteExecution(ctx, {
+      userId: args.userId,
+      grantId: args.grantId,
+      clientId: args.clientId,
+      directWrite: args.directWrite,
+    });
+    if (!directCheck.ok) {
+      return directCheck;
+    }
+
+    const cleanClientName = sanitizeUntrustedText(args.clientName, 80) ?? undefined;
+    const balanceLabel = formatMinorAmountForPreview(initialBalanceMinor, currency);
+    const preview =
+      initialBalanceMinor === 0n
+        ? `Create manual ${args.accountType} account '${cleanName}' (${currency})`
+        : `Create manual ${args.accountType} account '${cleanName}' (${currency}, opening balance ${balanceLabel})`;
+
+    const expiresAtMs = now + PROPOSAL_TTL_MS;
+    const accountArgs = {
+      name: cleanName,
+      accountType: args.accountType,
+      currency,
+      ...(cleanAlias ? { alias: cleanAlias } : {}),
+      ...(initialBalanceMinor !== 0n ? { initialBalanceMinor } : {}),
+    };
+
+    if (directCheck.executeDirect) {
+      const accountId = await createManualAccountCore(ctx, {
+        userId: args.userId,
+        name: cleanName,
+        accountType: args.accountType,
+        currency,
+        alias: cleanAlias,
+        initialBalanceMinor,
+      });
+      const resultEntityId = String(accountId);
+      const resultSummary = `Created manual ${args.accountType} account '${cleanName}' (${currency})`;
+      const proposalId = await ctx.db.insert('mcpProposals', {
+        userId: args.userId,
+        grantId: args.grantId,
+        clientId: args.clientId,
+        ...(cleanClientName ? { clientName: cleanClientName } : {}),
+        idempotencyKey: args.idempotencyKey,
+        argsHash: args.argsHash,
+        kind: 'create_manual_account',
+        status: 'executed',
+        preview,
+        accountArgs,
+        resultEntityId,
+        resultSummary,
+        createdAtMs: now,
+        expiresAtMs,
+        decidedAtMs: now,
+      });
+      return {
+        ok: true as const,
+        proposal: {
+          proposalId: String(proposalId),
+          kind: 'create_manual_account' as const,
+          status: 'executed' as const,
+          preview,
+          createdAtMs: now,
+          expiresAtMs,
+          decidedAtMs: now,
+          resultEntityId,
+          resultSummary,
+          replayed: false,
+        },
+        accountSummary: {
+          accountId: resultEntityId,
+          name: cleanName,
+          accountType: args.accountType,
+          currency,
+          ...(cleanAlias ? { alias: cleanAlias } : {}),
+          initialBalanceMinor: initialBalanceMinor.toString(),
+        },
+      };
+    }
+
+    const proposalId = await ctx.db.insert('mcpProposals', {
+      userId: args.userId,
+      grantId: args.grantId,
+      clientId: args.clientId,
+      ...(cleanClientName ? { clientName: cleanClientName } : {}),
+      idempotencyKey: args.idempotencyKey,
+      argsHash: args.argsHash,
+      kind: 'create_manual_account',
+      status: 'pending',
+      preview,
+      accountArgs,
+      createdAtMs: now,
+      expiresAtMs,
+    });
+
+    return {
+      ok: true as const,
+      proposal: {
+        proposalId: String(proposalId),
+        kind: 'create_manual_account' as const,
+        status: 'pending' as const,
+        preview,
+        createdAtMs: now,
+        expiresAtMs,
+        approvalUrl: buildApprovalUrl(args.resourceOrigin, String(proposalId)),
+        replayed: false,
+      },
+    };
+  },
+});
 
 export const createTransactionProposal = internalMutation({
   args: {
@@ -82,6 +364,7 @@ export const createTransactionProposal = internalMutation({
     resourceOrigin: v.string(),
     idempotencyKey: v.string(),
     argsHash: v.string(),
+    directWrite: v.optional(v.boolean()),
     accountId: v.string(),
     direction: v.union(v.literal('CRDT'), v.literal('DBIT')),
     amountMinor: v.int64(),
@@ -217,6 +500,16 @@ export const createTransactionProposal = internalMutation({
     const amountLabel = formatMinorAmountForPreview(args.amountMinor, account.currency);
     const preview = `Add ${kindLabel} ${amountLabel} to ${cleanAccountName}, ${args.bookingDate}, '${cleanDescription}'`;
 
+    const directCheck = await resolveDirectWriteExecution(ctx, {
+      userId: args.userId,
+      grantId: args.grantId,
+      clientId: args.clientId,
+      directWrite: args.directWrite,
+    });
+    if (!directCheck.ok) {
+      return directCheck;
+    }
+
     const expiresAtMs = now + PROPOSAL_TTL_MS;
     const proposalId = await ctx.db.insert('mcpProposals', {
       userId: args.userId,
@@ -244,6 +537,45 @@ export const createTransactionProposal = internalMutation({
       expiresAtMs,
     });
 
+    if (directCheck.executeDirect) {
+      const createdTx = await createManualTransactionCore(ctx, {
+        userId: args.userId,
+        accountId: account._id,
+        direction: args.direction,
+        amount: { amountMinor: args.amountMinor, currency: account.currency },
+        bookingDate: args.bookingDate,
+        description: cleanDescription,
+        counterpartyName: cleanCounterparty,
+        categoryId: pinnedCategoryId ?? undefined,
+        dedupeKey: `manual|mcp|${String(proposalId)}`,
+        manualAccountOnly: true,
+        strictApprovedWrite: true,
+      });
+      const resultEntityId = String(createdTx.transactionId);
+      const resultSummary = `Created ${createdTx.status === 'SCHD' ? 'scheduled ' : ''}transaction on ${cleanAccountName}`;
+      await ctx.db.patch('mcpProposals', proposalId, {
+        status: 'executed',
+        decidedAtMs: now,
+        resultEntityId,
+        resultSummary,
+      });
+      return {
+        ok: true as const,
+        proposal: {
+          proposalId: String(proposalId),
+          kind: 'add_manual_transaction' as const,
+          status: 'executed' as const,
+          preview,
+          createdAtMs: now,
+          expiresAtMs,
+          decidedAtMs: now,
+          resultEntityId,
+          resultSummary,
+          replayed: false,
+        },
+      };
+    }
+
     return {
       ok: true as const,
       proposal: {
@@ -269,6 +601,7 @@ export const createAssignmentProposal = internalMutation({
     resourceOrigin: v.string(),
     idempotencyKey: v.string(),
     argsHash: v.string(),
+    directWrite: v.optional(v.boolean()),
     planId: v.optional(v.string()),
     bucketId: v.string(),
     period: v.string(),
@@ -398,7 +731,72 @@ export const createAssignmentProposal = internalMutation({
         ? `Clear budget assignment for ${cleanBucketName} (${args.period}) in ${cleanPlanName}`
         : `Set budget assignment for ${cleanBucketName} (${args.period}) to ${amountLabel} in ${cleanPlanName}`;
 
+    const directCheck = await resolveDirectWriteExecution(ctx, {
+      userId: args.userId,
+      grantId: args.grantId,
+      clientId: args.clientId,
+      directWrite: args.directWrite,
+    });
+    if (!directCheck.ok) {
+      return directCheck;
+    }
+
     const expiresAtMs = now + PROPOSAL_TTL_MS;
+    if (directCheck.executeDirect) {
+      const assignmentId = await setAssignedForUser(ctx, {
+        userId: args.userId,
+        planId: plan._id,
+        bucketId: bucket._id,
+        period: args.period,
+        amountMinor: args.amountMinor,
+      });
+      const resultEntityId = assignmentId ? String(assignmentId) : `cleared:${String(bucket._id)}:${args.period}`;
+      const resultSummary =
+        args.amountMinor === 0n
+          ? `Cleared assignment for ${cleanBucketName} (${args.period})`
+          : `Updated assignment for ${cleanBucketName} (${args.period})`;
+      const proposalId = await ctx.db.insert('mcpProposals', {
+        userId: args.userId,
+        grantId: args.grantId,
+        clientId: args.clientId,
+        ...(cleanClientName ? { clientName: cleanClientName } : {}),
+        idempotencyKey: args.idempotencyKey,
+        argsHash: args.argsHash,
+        kind: 'assign_to_category',
+        status: 'executed',
+        preview,
+        assignmentArgs: {
+          planId: plan._id,
+          planName: cleanPlanName,
+          bucketId: bucket._id,
+          bucketName: cleanBucketName,
+          period: args.period,
+          amountMinor: args.amountMinor,
+          currency: plan.currency,
+        },
+        resultEntityId,
+        resultSummary,
+        createdAtMs: now,
+        expiresAtMs,
+        decidedAtMs: now,
+      });
+      return {
+        ok: true as const,
+        proposal: {
+          proposalId: String(proposalId),
+          kind: 'assign_to_category' as const,
+          status: 'executed' as const,
+          preview,
+          createdAtMs: now,
+          expiresAtMs,
+          decidedAtMs: now,
+          resultEntityId,
+          resultSummary,
+          replayed: false,
+        },
+      };
+    }
+
     const proposalId = await ctx.db.insert('mcpProposals', {
       userId: args.userId,
       grantId: args.grantId,
@@ -478,11 +876,18 @@ const csvProposalPreviewSummaryValidator = v.object({
   sampleRows: v.array(csvProposalSampleRowValidator),
 });
 
+const directCsvResultValidator = v.object({
+  importBatchId: v.optional(v.string()),
+  importedCount: v.number(),
+  duplicatesSkipped: v.number(),
+});
+
 const createCsvProposalResultValidator = v.union(
   v.object({
     ok: v.literal(true),
     proposal: proposalDtoValidator,
     csvPreview: csvProposalPreviewSummaryValidator,
+    directCsvResult: v.optional(directCsvResultValidator),
   }),
   v.object({
     ok: v.literal(false),
@@ -490,7 +895,10 @@ const createCsvProposalResultValidator = v.union(
       v.literal('account_deleted'),
       v.literal('idempotency_conflict'),
       v.literal('invalid_arguments'),
+      v.literal('all_rows_duplicates'),
       v.literal('not_found'),
+      v.literal('writes_disabled'),
+      v.literal('denied'),
     ),
     message: v.string(),
   }),
@@ -505,6 +913,7 @@ export const createCsvImportProposal = internalMutation({
     resourceOrigin: v.string(),
     idempotencyKey: v.string(),
     argsHash: v.string(),
+    directWrite: v.optional(v.boolean()),
     accountId: v.string(),
     sourceName: v.optional(v.string()),
     rows: v.array(
@@ -587,6 +996,17 @@ export const createCsvImportProposal = internalMutation({
             ...(r.counterpartyName ? { counterpartyName: r.counterpartyName } : {}),
           })),
         },
+        ...(status === 'executed'
+          ? {
+              directCsvResult: {
+                ...(existing.resultEntityId && !existing.resultEntityId.startsWith('noop:')
+                  ? { importBatchId: existing.resultEntityId }
+                  : {}),
+                importedCount: saved.previewStats.validCount,
+                duplicatesSkipped: saved.previewStats.duplicateCount,
+              },
+            }
+          : {}),
       };
     }
 
@@ -628,6 +1048,7 @@ export const createCsvImportProposal = internalMutation({
       dedupeKey: string;
     }> = [];
     const seenDedupeKeys = new Set<string>();
+    const existingByBookingDate = new Map<string, Array<Doc<'transactions'>>>();
     const errors: Array<{ index: number; reason: string }> = [];
     let duplicateCount = 0;
     let totalCreditsMinor = 0n;
@@ -712,6 +1133,30 @@ export const createCsvImportProposal = internalMutation({
         continue;
       }
 
+      let sameDateTransactions = existingByBookingDate.get(row.bookingDate);
+      if (sameDateTransactions === undefined) {
+        sameDateTransactions = await ctx.db
+          .query('transactions')
+          .withIndex('by_userId_and_accountId_and_bookingDate', (q) =>
+            q.eq('userId', args.userId).eq('accountId', account._id).eq('bookingDate', row.bookingDate),
+          )
+          .collect();
+        existingByBookingDate.set(row.bookingDate, sameDateTransactions);
+      }
+      if (
+        sameDateTransactions.some((tx) =>
+          matchesExistingTransactionContent(tx, {
+            direction: row.direction,
+            amountMinor: row.amountMinor,
+            currency: rowCurrency,
+            description: trimmedDescription,
+          }),
+        )
+      ) {
+        duplicateCount += 1;
+        continue;
+      }
+
       validRows.push({
         bookingDate: row.bookingDate,
         direction: row.direction,
@@ -742,7 +1187,7 @@ export const createCsvImportProposal = internalMutation({
     if (validRows.length === 0) {
       return {
         ok: false as const,
-        code: 'invalid_arguments' as const,
+        code: 'all_rows_duplicates' as const,
         message: 'All rows are duplicates of existing transactions; nothing to import',
       };
     }
@@ -779,7 +1224,117 @@ export const createCsvImportProposal = internalMutation({
       errors,
     };
 
+    const directCheck = await resolveDirectWriteExecution(ctx, {
+      userId: args.userId,
+      grantId: args.grantId,
+      clientId: args.clientId,
+      directWrite: args.directWrite,
+    });
+    if (!directCheck.ok) {
+      return directCheck;
+    }
+
+    const csvPreview = {
+      totalRows: previewStats.totalRows,
+      validCount: previewStats.validCount,
+      duplicateCount: previewStats.duplicateCount,
+      errorCount: previewStats.errorCount,
+      ...(dateMin ? { dateMin } : {}),
+      ...(dateMax ? { dateMax } : {}),
+      totalCreditsMinor: totalCreditsMinor.toString(),
+      totalDebitsMinor: totalDebitsMinor.toString(),
+      currency: account.currency,
+      errors: errors.slice(0, 20),
+      errorsTruncated: errors.length > 20,
+      sampleRows: validRows.slice(0, 5).map((r) => ({
+        bookingDate: r.bookingDate,
+        direction: r.direction,
+        amountMinor: r.amountMinor.toString(),
+        currency: r.currency,
+        description: r.description,
+        ...(r.counterpartyName ? { counterpartyName: r.counterpartyName } : {}),
+      })),
+    };
+
     const expiresAtMs = now + PROPOSAL_TTL_MS;
+    if (directCheck.executeDirect) {
+      const importResult = await importManualTransactionsBatchCore(ctx, {
+        userId: args.userId,
+        accountId: account._id,
+        source: 'mcp',
+        sourceName: cleanSourceName,
+        strictApprovedWrite: true,
+        extraSkippedDuplicates: duplicateCount,
+        rows: validRows.map((row) => ({
+          direction: row.direction,
+          amount: { amountMinor: row.amountMinor, currency: row.currency },
+          bookingDate: row.bookingDate,
+          description: row.description,
+          counterpartyName: row.counterpartyName,
+          dedupeKey: row.dedupeKey,
+        })),
+      });
+      const totalDuplicates = importResult.skippedDuplicates + duplicateCount;
+      const resultSummary =
+        importResult.imported === 0
+          ? `No new transactions imported on ${cleanAccountName} (${totalDuplicates} duplicate${totalDuplicates === 1 ? '' : 's'} skipped)`
+          : `Imported ${importResult.imported} transaction${importResult.imported === 1 ? '' : 's'} on ${cleanAccountName}` +
+            (totalDuplicates > 0
+              ? ` (${totalDuplicates} duplicate${totalDuplicates === 1 ? '' : 's'} skipped)`
+              : '');
+      const proposalId = await ctx.db.insert('mcpProposals', {
+        userId: args.userId,
+        grantId: args.grantId,
+        clientId: args.clientId,
+        ...(cleanClientName ? { clientName: cleanClientName } : {}),
+        idempotencyKey: args.idempotencyKey,
+        argsHash: args.argsHash,
+        kind: 'propose_csv_import',
+        status: 'executed',
+        preview,
+        csvImportArgs: {
+          accountId: account._id,
+          accountName: cleanAccountName,
+          currency: account.currency,
+          ...(cleanSourceName ? { sourceName: cleanSourceName } : {}),
+          rows: validRows,
+          previewStats,
+        },
+        resultEntityId: importResult.importBatchId ? String(importResult.importBatchId) : undefined,
+        resultSummary,
+        createdAtMs: now,
+        expiresAtMs,
+        decidedAtMs: now,
+      });
+      const resultEntityId = importResult.importBatchId
+        ? String(importResult.importBatchId)
+        : `noop:${String(proposalId)}`;
+      if (!importResult.importBatchId) {
+        await ctx.db.patch('mcpProposals', proposalId, { resultEntityId });
+      }
+      return {
+        ok: true as const,
+        proposal: {
+          proposalId: String(proposalId),
+          kind: 'propose_csv_import' as const,
+          status: 'executed' as const,
+          preview,
+          createdAtMs: now,
+          expiresAtMs,
+          decidedAtMs: now,
+          resultEntityId,
+          resultSummary,
+          replayed: false,
+        },
+        csvPreview,
+        directCsvResult: {
+          ...(importResult.importBatchId ? { importBatchId: String(importResult.importBatchId) } : {}),
+          importedCount: importResult.imported,
+          duplicatesSkipped: totalDuplicates,
+        },
+      };
+    }
+
     const proposalId = await ctx.db.insert('mcpProposals', {
       userId: args.userId,
       grantId: args.grantId,
@@ -814,27 +1369,7 @@ export const createCsvImportProposal = internalMutation({
         approvalUrl: buildApprovalUrl(args.resourceOrigin, String(proposalId)),
         replayed: false,
       },
-      csvPreview: {
-        totalRows: previewStats.totalRows,
-        validCount: previewStats.validCount,
-        duplicateCount: previewStats.duplicateCount,
-        errorCount: previewStats.errorCount,
-        ...(dateMin ? { dateMin } : {}),
-        ...(dateMax ? { dateMax } : {}),
-        totalCreditsMinor: totalCreditsMinor.toString(),
-        totalDebitsMinor: totalDebitsMinor.toString(),
-        currency: account.currency,
-        errors: errors.slice(0, 20),
-        errorsTruncated: errors.length > 20,
-        sampleRows: validRows.slice(0, 5).map((r) => ({
-          bookingDate: r.bookingDate,
-          direction: r.direction,
-          amountMinor: r.amountMinor.toString(),
-          currency: r.currency,
-          description: r.description,
-          ...(r.counterpartyName ? { counterpartyName: r.counterpartyName } : {}),
-        })),
-      },
+      csvPreview,
     };
   },
 });
