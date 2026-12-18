@@ -44,11 +44,24 @@
   // script); without it both build and deploy target the top-level
   // production Worker `tracky-oos`. Production: no CLOUDFLARE_ENV (`deploy:prod`).
   "env": {
+    // Staging lives in the Cloudflare account "Tracky OOS" as Worker `staging`
+    // (https://staging.tracky-oos.workers.dev). "routes": [] is required:
+    // without it the staging env inherits the production custom domains
+    // (trytracky.app, www.trytracky.app). `vars` replaces the top-level vars,
+    // so staging lists its own and leaves PostHog out.
     "staging": {
-      "name": "tracky-oos-staging",
+      "name": "staging",
       "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
       "observability": { "enabled": true },
-      "vars": { "APP_ENV": "staging" }
+      "vars": {
+        "APP_ENV": "staging",
+        "ENVIRONMENT": "staging",
+        "APP_PUBLIC_URL": "staging.tracky-oos.workers.dev",
+        "WORKOS_REDIRECT_URI": "https://staging.tracky-oos.workers.dev/callback",
+        "VITE_POSTHOG_ENABLED": false,
+      },
     },
     "selfhost": {
       "name": "tracky-selfhost",
