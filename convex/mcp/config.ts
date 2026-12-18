@@ -63,11 +63,13 @@ export function buildWwwAuthenticate(
   config: Pick<McpConfig, 'resourceOrigin'>,
   error?: string,
   errorDescription?: string,
+  scope?: string,
 ): string {
   const parts = [
     `resource_metadata="${config.resourceOrigin}/.well-known/oauth-protected-resource/mcp"`,
   ];
   if (error) parts.push(`error="${error}"`);
   if (errorDescription) parts.push(`error_description="${errorDescription}"`);
+  if (scope) parts.push(`scope="${scope}"`);
   return `Bearer ${parts.join(', ')}`;
 }

@@ -1,10 +1,11 @@
 import { MCP_SERVER_INSTRUCTIONS, MCP_TOOLS } from './tools';
 
-export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'] as const;
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18'] as const;
 export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 export const MAX_MCP_REQUEST_BYTES = 65_536;
+export const MAX_JSON_RPC_ID_LENGTH = 256;
 
-export type JsonRpcId = string | number | null;
+export type JsonRpcId = string | number;
 
 export type JsonRpcRequest = {
   jsonrpc: '2.0';
@@ -26,7 +27,7 @@ export function jsonRpcSuccess(id: JsonRpcId, result: unknown) {
   return { jsonrpc: '2.0' as const, id, result };
 }
 
-export function jsonRpcError(id: JsonRpcId, code: number, message: string, data?: unknown) {
+export function jsonRpcError(id: JsonRpcId | null, code: number, message: string, data?: unknown) {
   return {
     jsonrpc: '2.0' as const,
     id,
@@ -77,6 +78,16 @@ export function buildToolCallError(code: string, message: string) {
   };
 }
 
+function isValidJsonRpcId(id: unknown): id is JsonRpcId {
+  if (typeof id === 'string') {
+    return id.length > 0 && id.length <= MAX_JSON_RPC_ID_LENGTH;
+  }
+  if (typeof id === 'number') {
+    return Number.isSafeInteger(id);
+  }
+  return false;
+}
+
 export function parseJsonRpcMessage(
   rawBody: string,
 ): { ok: true; request: JsonRpcRequest } | { ok: false; code: number; message: string } {
@@ -93,12 +104,7 @@ export function parseJsonRpcMessage(
   if (obj.jsonrpc !== '2.0' || typeof obj.method !== 'string' || obj.method.length === 0) {
     return { ok: false, code: -32600, message: 'Invalid Request' };
   }
-  if (
-    obj.id !== undefined &&
-    obj.id !== null &&
-    typeof obj.id !== 'string' &&
-    typeof obj.id !== 'number'
-  ) {
+  if (obj.id !== undefined && !isValidJsonRpcId(obj.id)) {
     return { ok: false, code: -32600, message: 'Invalid Request' };
   }
   if (

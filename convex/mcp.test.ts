@@ -662,3 +662,226 @@ describe('MCP Phase 1: architectural invariant', () => {
     }
   });
 });
+
+describe('MCP Phase 1: Codex review regressions (H1-H4, M3, M4, M7, M11, M12, L1-L6)', () => {
+  test('H1 & H2: WorkOS deleted profile is rejected with 401 and recordAuditLog skips insert after deletion', async () => {
+    const t = createTestEnv();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert('userProfiles', {
+        authUserId: 'user_deleted_workos',
+        status: 'deleted',
+        createdAtMs: now,
+        updatedAtMs: now,
+        lastSyncedAtMs: now,
+      });
+    });
+    const token = await mintWorkosToken({ sub: 'user_deleted_workos', sid: 'app_del' });
+    const res = await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+    expect(res.status).toBe(401);
+
+    // H2: direct recordAuditLog call after deletion inserts nothing
+    await t.mutation(internal.mcp.grants.recordAuditLog, {
+      userId: 'user_deleted_workos',
+      grantId: 'app_del',
+      clientId: 'client_grok',
+      tool: 'get_profile',
+      outcome: 'ok',
+      requestId: 'req_1',
+    });
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query('mcpAuditLog').withIndex('by_userId', (q) => q.eq('userId', 'user_deleted_workos')).collect(),
+    );
+    expect(rows).toHaveLength(0);
+  });
+
+  test('H3: rate-limited unknown 60KB tool name persists bounded unknown_tool and coalesces denials', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_h3', sid: 'app_h3' });
+    for (let i = 0; i < 60; i += 1) {
+      await rpcCall(t, token, {
+        jsonrpc: '2.0',
+        id: i + 1,
+        method: 'tools/call',
+        params: { name: 'get_profile', arguments: {} },
+      });
+    }
+    const hugeName = 'x'.repeat(50_000);
+    await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 999,
+      method: 'tools/call',
+      params: { name: hugeName, arguments: {} },
+    });
+    await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 1000,
+      method: 'tools/call',
+      params: { name: hugeName, arguments: {} },
+    });
+    const rateLimitedRows = await t.run(async (ctx) => {
+      const all = await ctx.db.query('mcpAuditLog').withIndex('by_userId', (q) => q.eq('userId', 'user_h3')).collect();
+      return all.filter((r) => r.outcome === 'rate_limited');
+    });
+    expect(rateLimitedRows).toHaveLength(1);
+    expect(rateLimitedRows[0].tool).toBe('unknown_tool');
+  });
+
+  test('M3: final serialized response stays <= 65,536 bytes with 200 large categories and marks truncated', async () => {
+    const t = createTestEnv();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 200; i += 1) {
+        await ctx.db.insert('categories', {
+          userId: 'user_m3',
+          name: `Category ${String(i).padStart(3, '0')} ${'A'.repeat(45)}`,
+          kind: 'expense',
+          budgetEligible: true,
+          archived: false,
+          createdAtMs: now,
+          updatedAtMs: now,
+        });
+      }
+    });
+    const token = await mintWorkosToken({ sub: 'user_m3', sid: 'app_m3' });
+    const res = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'list_categories', arguments: { limit: 200 } },
+    });
+    const raw = await res.text();
+    expect(new TextEncoder().encode(raw).byteLength).toBeLessThanOrEqual(65_536);
+    const json = JSON.parse(raw) as { result: { structuredContent: { truncated: boolean } } };
+    expect(json.result.structuredContent.truncated).toBe(true);
+  });
+
+  test('M7: explicit token scope lacking tracky:read returns 403 with scope in WWW-Authenticate', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_m7', sid: 'app_m7', scope: 'email openid' });
+    const res = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'get_profile', arguments: {} },
+    });
+    expect(res.status).toBe(403);
+    expect(res.headers.get('www-authenticate')).toContain('scope="tracky:read"');
+  });
+
+  test('M12: search_transactions never searches private note via any and rejects memo field', async () => {
+    const t = createTestEnv();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      const conn = await ctx.db.insert('providerConnections', {
+        userId: 'user_m12',
+        provider: 'manual',
+        status: 'active',
+        displayName: 'Manual',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      const acc = await ctx.db.insert('financialAccounts', {
+        userId: 'user_m12',
+        providerConnectionId: conn,
+        provider: 'manual',
+        name: 'Cash',
+        currency: 'EUR',
+        status: 'active',
+        syncEnabled: false,
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      await ctx.db.insert('transactions', {
+        userId: 'user_m12',
+        accountId: acc,
+        providerConnectionId: conn,
+        provider: 'manual',
+        dedupeKey: 'manual|m12_1',
+        bookingDate: '2026-12-17',
+        amount: { amountMinor: 500n, currency: 'EUR' },
+        direction: 'DBIT',
+        status: 'BOOK',
+        description: 'Coffee',
+        note: 'TOP_SECRET_NOTE_TOKEN',
+        classificationKind: 'expense',
+        classificationSource: 'user',
+        importedAtMs: now,
+        updatedAtMs: now,
+      });
+    });
+    const token = await mintWorkosToken({ sub: 'user_m12', sid: 'app_m12' });
+    const anyRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'search_transactions', arguments: { textFilters: [{ field: 'any', value: 'TOP_SECRET_NOTE_TOKEN' }] } },
+    });
+    const anyJson = (await anyRes.json()) as { result: { structuredContent: { rows: Array<unknown> } } };
+    expect(anyJson.result.structuredContent.rows).toHaveLength(0);
+
+    const memoRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'search_transactions', arguments: { textFilters: [{ field: 'memo', value: 'TOP_SECRET' }] } },
+    });
+    const memoJson = (await memoRes.json()) as { result: { isError: boolean; structuredContent: { code: string } } };
+    expect(memoJson.result.isError).toBe(true);
+    expect(memoJson.result.structuredContent.code).toBe('invalid_arguments');
+  });
+
+  test('L1-L4 & L6: protocol, header, date, timezone, and bidi sanitization regressions', async () => {
+    const t = createTestEnv();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert('userSettings', {
+        userId: 'user_l4',
+        planTier: 'free',
+        timeZone: 'Invalid/Timezone',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+    });
+    const token = await mintWorkosToken({ sub: 'user_l4', sid: 'app_l4' });
+
+    // L1: null and float IDs rejected
+    expect((await rpcCall(t, token, { jsonrpc: '2.0', id: null, method: 'ping' })).status).toBe(400);
+    expect((await rpcCall(t, token, { jsonrpc: '2.0', id: 1.5, method: 'ping' })).status).toBe(400);
+
+    // L3: empty Origin, application/jsonp, empty MCP-Protocol-Version rejected
+    expect((await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' }, { Origin: '' })).status).toBe(403);
+    expect(
+      (await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' }, { 'Content-Type': 'application/jsonp' })).status,
+    ).toBe(415);
+    expect(
+      (await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' }, { 'MCP-Protocol-Version': '' })).status,
+    ).toBe(400);
+
+    // L4: invalid calendar dates and periods rejected; invalid stored timeZone resolves to UTC
+    const badPeriod = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'get_budget', arguments: { period: '2026-13' } },
+    });
+    expect(((await badPeriod.json()) as { result: { isError: boolean } }).result.isError).toBe(true);
+
+    const badDate = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_cash_forecast', arguments: { horizonDate: '2026-02-31' } },
+    });
+    expect(((await badDate.json()) as { result: { isError: boolean } }).result.isError).toBe(true);
+
+    const profileRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'get_profile', arguments: {} },
+    });
+    const profileJson = (await profileRes.json()) as { result: { structuredContent: { timeZone: string } } };
+    expect(profileJson.result.structuredContent.timeZone).toBe('UTC');
+  });
+});

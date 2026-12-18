@@ -2,8 +2,7 @@
 
 Status: accepted (Phase 1 read-only MCP server implemented behind `MCP_ENABLED=false`; Phases 2–4 pending).
 
-Date: 2026-12-14. Written against `origin/main` at `df10be3` (after 0027 step 5). Nothing in this document is built. The
-file:line references below are to that commit.
+Date: 2026-12-14 (updated 2026-12-18 with Phase 0 verification and Phase 1 implementation). Historical file:line references below refer to `df10be3` unless noted otherwise.
 
 ## Phase 0 Empirical Findings (Verified 2026-12-18 on staging)
 
@@ -222,7 +221,7 @@ Response rules: HTTP 401 for a missing or invalid token and 403 `insufficient_sc
 
 ### Tools
 
-Ten tools: seven read, one proposal lookup, three writes (proposals). The same names appear in the assistant guide, `llms.txt` and the MCP `instructions`, generated from one source, with a test that fails on drift. Every tool has a strict input schema (zod, unknown keys rejected). **No input has a user id.**
+Eleven tools across Phases 1–3: seven read (Phase 1), one proposal lookup and two writes (Phase 2), and CSV import proposal (Phase 3). The same names appear in the assistant guide, `llms.txt` and the MCP `instructions`, generated from one source, with a test that fails on drift. Every tool has a strict input schema (zod, unknown keys rejected). **No input has a user id.**
 
 | Tool | Scope | Reuses | Isolation it relies on |
 | --- | --- | --- | --- |
@@ -367,7 +366,6 @@ out through them. That is a property of the assistant, not of Tracky. The docs f
 - `mcpAuditLog`: `userId`, `grantId`, `clientId`, tool, outcome (`ok | denied | invalid | rate_limited | error`), ids of touched entities, amount minor and currency on writes, `requestId`, `createdAtMs`. No
   transaction text and no tokens. Retention 90 days (proposal). Erased with the account. The user sees the last N entries per grant.
 - Limits use the `@convex-dev/rate-limiter` component already installed (pattern in `analyst/rateLimits.ts:7`) and exist **for abuse and availability, not as a business cap**: a token bucket per grant for reads, a stricter one for proposals, a high per-user ceiling to protect Convex. They are not tied to the plan, and the error says "rate limited, retry later", never "limit reached". The numbers are placeholders to tune in Phase 1. They are not measured.
-  The numbers are placeholders to tune in phase 1. They are not measured.
 
 ## Measurement (PostHog, cloud only)
 

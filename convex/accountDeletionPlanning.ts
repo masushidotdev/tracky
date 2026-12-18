@@ -1,6 +1,7 @@
 import { v } from 'convex/values';
 import { components, internal } from './_generated/api';
 import { internalAction, internalMutation } from './_generated/server';
+import { mcpRateLimiter } from './mcp/rateLimits';
 
 // Each invocation deletes at most one bounded page from the first nonempty table.
 // The orchestrator repeats a stage until it returns done, then moves to the next.
@@ -51,13 +52,27 @@ export const wipePlanningBatch = internalMutation({
       return { done: true };
     }
 
-    const tables = ['proactiveJobs', 'analystTurnLocks', 'mcpAuditLog', 'mcpGrants'] as const;
+    const tables = ['proactiveJobs', 'analystTurnLocks', 'mcpAuditLog'] as const;
     for (const table of tables) {
       const rows = await ctx.db.query(table).withIndex('by_userId', (q) => q.eq('userId', userId)).take(100);
       if (rows.length === 0) continue;
       for (const row of rows) await ctx.db.delete(table, row._id);
       return { done: false };
     }
+    const grants = await ctx.db.query('mcpGrants').withIndex('by_userId', (q) => q.eq('userId', userId)).take(50);
+    if (grants.length > 0) {
+      for (const grant of grants) {
+        const tupleKey = `${userId}:${grant.clientId}:${grant.grantId}`;
+        const legacyKey = `${userId}:${grant.grantId}`;
+        await mcpRateLimiter.reset(ctx, 'mcpReadPerGrant', { key: tupleKey });
+        await mcpRateLimiter.reset(ctx, 'mcpRequestPerGrant', { key: tupleKey });
+        await mcpRateLimiter.reset(ctx, 'mcpReadPerGrant', { key: legacyKey });
+        await ctx.db.delete('mcpGrants', grant._id);
+      }
+      return { done: false };
+    }
+    await mcpRateLimiter.reset(ctx, 'mcpReadPerUser', { key: userId });
+    await mcpRateLimiter.reset(ctx, 'mcpRequestPerUser', { key: userId });
     return { done: true };
   },
 });

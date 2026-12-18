@@ -3,6 +3,7 @@
 import { makeFunctionReference } from 'convex/server';
 import { convexTest } from 'convex-test';
 import agentTest from '@convex-dev/agent/test';
+import rateLimiterTest from '@convex-dev/rate-limiter/test';
 import { expect, test } from 'vitest';
 import { components } from './_generated/api';
 import schema from './schema';
@@ -64,6 +65,7 @@ test('planning wipe is bounded, resumable, and scoped to one user', async () => 
 test('agent thread wipe resumes a remembered thread after its metadata is gone', async () => {
   const t = convexTest(schema, modules);
   agentTest.register(t);
+  rateLimiterTest.register(t);
   const first = await t.mutation(components.agent.threads.createThread, { userId: 'delete-me' });
   const second = await t.mutation(components.agent.threads.createThread, { userId: 'delete-me' });
   const deletionId = await t.run(async (ctx) => await ctx.db.insert('accountDeletions', {

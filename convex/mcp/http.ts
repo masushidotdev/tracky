@@ -16,7 +16,7 @@ import {
   jsonRpcSuccess,
   parseJsonRpcMessage,
 } from './protocol';
-import { byteLengthUtf8 } from './sanitize';
+import { byteLengthUtf8, fitEnvelopeWithinByteCap } from './sanitize';
 import { executeMcpTool, getToolDescriptor } from './tools';
 import {
   TokenVerificationError,
@@ -26,6 +26,7 @@ import {
 import type { HttpRouter } from 'convex/server';
 import type { ActionCtx } from '../_generated/server';
 import type { McpConfig } from './config';
+import type { AuditToolName } from './grants';
 import type { Jwk } from './verify';
 
 const BASE_SECURITY_HEADERS: Record<string, string> = {
@@ -33,8 +34,8 @@ const BASE_SECURITY_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-store',
 };
 
-function jsonResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
-  return new Response(JSON.stringify(body), {
+function jsonStringResponse(serialized: string, status: number, extraHeaders?: Record<string, string>): Response {
+  return new Response(serialized, {
     status,
     headers: {
       ...BASE_SECURITY_HEADERS,
@@ -42,6 +43,10 @@ function jsonResponse(body: unknown, status: number, extraHeaders?: Record<strin
       ...extraHeaders,
     },
   });
+}
+
+function jsonResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
+  return jsonStringResponse(JSON.stringify(body), status, extraHeaders);
 }
 
 function emptyResponse(status: number, extraHeaders?: Record<string, string>): Response {
@@ -82,8 +87,65 @@ function hasQueryToken(request: Request): boolean {
 
 function isOriginAllowed(request: Request, config: McpConfig): boolean {
   const origin = request.headers.get('origin');
-  if (!origin) return true;
+  // Absent Origin header is allowed (native/server clients); present empty/unknown Origin is rejected (L3).
+  if (origin === null) return true;
+  if (origin.length === 0) return false;
   return config.allowedOrigins.has(origin);
+}
+
+function isJsonMediaType(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
+  return mediaType === 'application/json';
+}
+
+/**
+ * Incrementally reads the request body and cancels as soon as raw bytes exceed maxBytes (M4).
+ */
+async function readRequestBodyWithCap(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; text: string } | { ok: false }> {
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader !== null) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      return { ok: false };
+    }
+  }
+
+  if (!request.body) {
+    const text = await request.text();
+    if (byteLengthUtf8(text) > maxBytes) return { ok: false };
+    return { ok: true, text };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Array<Uint8Array> = [];
+  let total = 0;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { ok: false };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder('utf-8').decode(combined) };
 }
 
 export type McpHandlerDeps = {
@@ -173,14 +235,13 @@ export async function handleMcpRequest(
     return emptyResponse(405, { Allow: 'POST' });
   }
 
-  const contentType = request.headers.get('content-type') ?? '';
-  if (!contentType.toLowerCase().startsWith('application/json')) {
+  if (!isJsonMediaType(request.headers.get('content-type'))) {
     return jsonResponse(jsonRpcError(null, -32600, 'Content-Type must be application/json'), 415);
   }
 
   const protocolHeader = request.headers.get('mcp-protocol-version');
   if (
-    protocolHeader &&
+    protocolHeader !== null &&
     !(SUPPORTED_PROTOCOL_VERSIONS as ReadonlyArray<string>).includes(protocolHeader)
   ) {
     return jsonResponse(
@@ -191,24 +252,20 @@ export async function handleMcpRequest(
     );
   }
 
-  const contentLength = Number(request.headers.get('content-length') ?? '0');
-  if (Number.isFinite(contentLength) && contentLength > MAX_MCP_REQUEST_BYTES) {
+  const bodyResult = await readRequestBodyWithCap(request, MAX_MCP_REQUEST_BYTES);
+  if (!bodyResult.ok) {
     return jsonResponse(jsonRpcError(null, -32600, 'Request body too large'), 413);
   }
 
-  const rawBody = await request.text();
-  if (byteLengthUtf8(rawBody) > MAX_MCP_REQUEST_BYTES) {
-    return jsonResponse(jsonRpcError(null, -32600, 'Request body too large'), 413);
-  }
-
-  const parsed = parseJsonRpcMessage(rawBody);
+  const parsed = parseJsonRpcMessage(bodyResult.text);
   if (!parsed.ok) {
     return jsonResponse(jsonRpcError(null, parsed.code, parsed.message), 400);
   }
 
   const rpc = parsed.request;
+  const isNotification = rpc.id === undefined;
   const requestId = crypto.randomUUID();
-  const isToolCall = rpc.method === 'tools/call';
+  const isToolCall = !isNotification && rpc.method === 'tools/call';
   const clientName =
     rpc.method === 'initialize' &&
     rpc.params &&
@@ -221,18 +278,38 @@ export async function handleMcpRequest(
   const toolNameParam =
     isToolCall && typeof rpc.params?.name === 'string' ? rpc.params.name : undefined;
   const descriptor = toolNameParam ? getToolDescriptor(toolNameParam) : undefined;
+  const canonicalAuditTool: AuditToolName = descriptor ? descriptor.name : 'unknown_tool';
 
   const gate = await ctx.runMutation(internal.mcp.grants.authorizeAndGateCall, {
     userId: verified.userId,
     grantId: verified.grantId,
     clientId: verified.clientId,
     ...(clientName ? { clientName } : {}),
+    ...(verified.tokenScopes !== undefined ? { tokenScopes: verified.tokenScopes } : {}),
     ...(descriptor ? { requiredScope: descriptor.scope } : {}),
-    applyRateLimit: isToolCall,
+    applyToolRateLimit: isToolCall,
   });
 
   if (!gate.ok) {
-    if (gate.reason === 'account_deleted' || gate.reason === 'revoked') {
+    if (gate.reason === 'account_deleted') {
+      return jsonResponse(
+        { error: 'invalid_token' },
+        401,
+        { 'WWW-Authenticate': buildWwwAuthenticate(config, 'invalid_token') },
+      );
+    }
+    if (gate.reason === 'revoked') {
+      if (isToolCall) {
+        await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
+          userId: verified.userId,
+          grantId: verified.grantId,
+          clientId: verified.clientId,
+          tool: canonicalAuditTool,
+          outcome: 'denied',
+          jti: verified.jti,
+          requestId,
+        });
+      }
       return jsonResponse(
         { error: 'invalid_token' },
         401,
@@ -240,12 +317,12 @@ export async function handleMcpRequest(
       );
     }
     if (gate.reason === 'insufficient_scope') {
-      if (isToolCall && toolNameParam) {
+      if (isToolCall) {
         await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
           userId: verified.userId,
           grantId: verified.grantId,
           clientId: verified.clientId,
-          tool: toolNameParam,
+          tool: canonicalAuditTool,
           outcome: 'denied',
           jti: verified.jti,
           requestId,
@@ -254,16 +331,24 @@ export async function handleMcpRequest(
       return jsonResponse(
         { error: 'insufficient_scope' },
         403,
-        { 'WWW-Authenticate': buildWwwAuthenticate(config, 'insufficient_scope') },
+        {
+          'WWW-Authenticate': buildWwwAuthenticate(
+            config,
+            'insufficient_scope',
+            undefined,
+            descriptor?.scope ?? 'tracky:read',
+          ),
+        },
       );
     }
+
     // Exhaustive: gate.reason === 'rate_limited'
-    if (isToolCall && toolNameParam) {
+    if (isToolCall) {
       await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
         userId: verified.userId,
         grantId: verified.grantId,
         clientId: verified.clientId,
-        tool: toolNameParam,
+        tool: canonicalAuditTool,
         outcome: 'rate_limited',
         jti: verified.jti,
         requestId,
@@ -274,40 +359,47 @@ export async function handleMcpRequest(
         ? Math.max(1, Math.ceil(gate.retryAfterMs / 1000))
         : null;
     const retryHeaders = retryAfterSec !== null ? { 'Retry-After': String(retryAfterSec) } : undefined;
+    if (rpc.id === undefined) {
+      return emptyResponse(429, retryHeaders);
+    }
     return jsonResponse(
-      jsonRpcSuccess(rpc.id ?? null, buildToolCallError('rate_limited', 'Rate limited, retry later')),
+      jsonRpcSuccess(rpc.id, buildToolCallError('rate_limited', 'Rate limited, retry later')),
       200,
       retryHeaders,
     );
   }
 
-  // Notifications have no id and return 202 Accepted with empty body.
+  // Notifications have no id and always return 202 Accepted with empty body (L1).
   if (rpc.id === undefined) {
-    if (rpc.method === 'notifications/initialized' || rpc.method.startsWith('notifications/')) {
-      return emptyResponse(202);
-    }
     return emptyResponse(202);
   }
+  const rpcId = rpc.id;
 
   switch (rpc.method) {
     case 'initialize': {
       const result = buildInitializeResult(rpc.params?.protocolVersion);
-      return jsonResponse(jsonRpcSuccess(rpc.id, result), 200, {
+      return jsonResponse(jsonRpcSuccess(rpcId, result), 200, {
         'MCP-Protocol-Version': result.protocolVersion,
       });
     }
     case 'ping': {
-      return jsonResponse(jsonRpcSuccess(rpc.id, {}), 200);
+      return jsonResponse(jsonRpcSuccess(rpcId, {}), 200);
     }
     case 'tools/list': {
-      return jsonResponse(jsonRpcSuccess(rpc.id, buildToolsListResult()), 200);
+      return jsonResponse(jsonRpcSuccess(rpcId, buildToolsListResult()), 200);
     }
     case 'tools/call': {
       if (!toolNameParam || !descriptor) {
-        return jsonResponse(
-          jsonRpcError(rpc.id, -32602, 'Unknown tool'),
-          200,
-        );
+        await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
+          userId: verified.userId,
+          grantId: verified.grantId,
+          clientId: verified.clientId,
+          tool: 'unknown_tool',
+          outcome: 'invalid',
+          jti: verified.jti,
+          requestId,
+        });
+        return jsonResponse(jsonRpcError(rpcId, -32602, 'Unknown tool'), 200);
       }
       const result = await executeMcpTool(
         ctx,
@@ -332,14 +424,21 @@ export async function handleMcpRequest(
       });
       if (!result.ok) {
         return jsonResponse(
-          jsonRpcSuccess(rpc.id, buildToolCallError(result.code, result.message)),
+          jsonRpcSuccess(rpcId, buildToolCallError(result.code, result.message)),
           200,
         );
       }
-      return jsonResponse(jsonRpcSuccess(rpc.id, buildToolCallSuccess(result.data)), 200);
+      // Enforce 64 KB cap on the FINAL serialized JSON-RPC envelope (M3).
+      const fitted = fitEnvelopeWithinByteCap(
+        result.data,
+        (candidate) => JSON.stringify(jsonRpcSuccess(rpcId, buildToolCallSuccess(candidate))),
+        result.listKey,
+        result.onTrim,
+      );
+      return jsonStringResponse(fitted.serialized, 200);
     }
     default: {
-      return jsonResponse(jsonRpcError(rpc.id, -32601, 'Method not found'), 200);
+      return jsonResponse(jsonRpcError(rpcId, -32601, 'Method not found'), 200);
     }
   }
 }

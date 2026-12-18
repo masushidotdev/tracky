@@ -85,6 +85,10 @@ services:
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      MCP_ENABLED: ${MCP_ENABLED:-false}
+      WORKOS_AUTHKIT_DOMAIN: ${WORKOS_AUTHKIT_DOMAIN:-}
+      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL:-}
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
     volumes:
       - convex-admin:/run/convex-admin:ro
     depends_on:
@@ -103,6 +107,8 @@ services:
         VITE_CONVEX_URL: ${VITE_CONVEX_URL:-http://127.0.0.1:3210}
         VITE_ANALYST_ENABLED: ${VITE_ANALYST_ENABLED:-false}
         APP_PUBLIC_URL: ${APP_PUBLIC_URL:-localhost:3000}
+      CONVEX_SITE_ORIGIN: ${CONVEX_SITE_ORIGIN:-http://127.0.0.1:3211}
+      MCP_ENABLED: ${MCP_ENABLED:-false}
     # Share backend's network namespace so VITE_CONVEX_URL (default http://127.0.0.1:3210)
     # resolves identically from both the browser and SSR inside the app container.
     # Port 3000 is published on the backend service above.

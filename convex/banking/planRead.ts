@@ -186,16 +186,16 @@ async function loadPlanRows(ctx: ReadCtx, plan: Doc<'plans'>) {
       .take(MAX_PLAN_ROWS + 1),
   ]);
 
-  const boundedBuckets = assertBounded(buckets, 'plan buckets');
+  const boundedBuckets = assertBounded(buckets, 'plan buckets').filter((row) => row.userId === plan.userId);
   const unplanned = boundedBuckets.find((bucket) => bucket.isUnplanned);
   if (!unplanned) throw new ConvexError('Unplanned bucket not found');
 
   return {
-    groups: assertBounded(groups, 'plan groups'),
+    groups: assertBounded(groups, 'plan groups').filter((row) => row.userId === plan.userId),
     buckets: boundedBuckets,
-    mappings: assertBounded(mappings, 'plan category mappings'),
+    mappings: assertBounded(mappings, 'plan category mappings').filter((row) => row.userId === plan.userId),
     categories: assertBounded(categories, 'categories'),
-    targets: assertBounded(targets, 'plan targets'),
+    targets: assertBounded(targets, 'plan targets').filter((row) => row.userId === plan.userId),
     unplanned,
     timeZone,
   };

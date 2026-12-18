@@ -81,3 +81,41 @@ describe('mcp-proxy (Worker passthrough)', () => {
     expect(isMcpPath('/app')).toBe(false);
   });
 });
+
+describe('mcp-proxy Codex review regressions (M9, L5)', () => {
+  test('M9: resolves CONVEX_SITE_ORIGIN for self-host deployments', () => {
+    expect(
+      resolveConvexSiteUrl({
+        CONVEX_SITE_ORIGIN: 'http://127.0.0.1:3211',
+        VITE_CONVEX_URL: 'http://127.0.0.1:3210',
+      }),
+    ).toBe('http://127.0.0.1:3211');
+  });
+
+  test('L5: rejects query-string tokens at Worker edge and strips query strings before forwarding', async () => {
+    let called = false;
+    let capturedUrl = '';
+    const fakeFetch: typeof fetch = (input) => {
+      called = true;
+      capturedUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    };
+
+    const secretReq = new Request('https://www.trytracky.app/mcp?access_token=secret123', { method: 'POST' });
+    const secretRes = await proxyMcpRequest(secretReq, {
+      envVars: { MCP_ENABLED: 'true', CONVEX_SITE_URL: 'https://example.convex.site' },
+      fetchImpl: fakeFetch,
+    });
+    expect(secretRes.status).toBe(401);
+    expect(called).toBe(false);
+
+    const benignReq = new Request('https://www.trytracky.app/.well-known/oauth-protected-resource?foo=bar', {
+      method: 'GET',
+    });
+    await proxyMcpRequest(benignReq, {
+      envVars: { MCP_ENABLED: 'true', CONVEX_SITE_URL: 'https://example.convex.site' },
+      fetchImpl: fakeFetch,
+    });
+    expect(capturedUrl).toBe('https://example.convex.site/.well-known/oauth-protected-resource');
+  });
+});
