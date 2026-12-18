@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
+### Added
+
+- **Per-user IANA time zone support (decision 0027)**: Tracky now resolves "today", "this month", and "this year" in each user's IANA time zone instead of UTC across the server and browser.
+  - Added `userSettings.timeZone` (optional, defaults to `UTC`), `setTimeZone`/`seedTimeZone` mutations, and centralized `localDate`/`localPeriod` helpers in `convex/lib/localDate.ts` and `convex/lib/userTimeZone.ts`. ([#119](https://github.com/masushidotdev/tracky/pull/119))
+  - Added a **Time zone** / **Fuso orario** selector card in `/app/settings` (EN/IT) that automatically seeds the browser's zone on first visit and remounts the app subtree on change without rewriting historical dates. ([#122](https://github.com/masushidotdev/tracky/pull/122), [#123](https://github.com/masushidotdev/tracky/pull/123))
+  - Documented the Time zone setting and known SSR/open-tab midnight limit in the EN and IT Settings user guides and `docs/decisions/0027-user-local-dates.md`. ([#116](https://github.com/masushidotdev/tracky/pull/116), [#132](https://github.com/masushidotdev/tracky/pull/132))
+
+### Fixed
+
+- **UTC midnight rollover bug across Plan, manual transactions, banking, planning, subscriptions, forecast, and Analyst**:
+  - Migrated Plan period/date helpers, snapshots, category spending, notifications, and manual transaction `BOOK`/`SCHD` classification to the user's time zone, and changed `promoteDueScheduledTransactions` to run hourly per owner's local day. ([#120](https://github.com/masushidotdev/tracky/pull/120), [#121](https://github.com/masushidotdev/tracky/pull/121))
+  - Migrated browser date defaults (`todayIso`, `currentPeriod`, report presets, forecast year, inline entry) to the user's stored time zone, with `src/lib/no-utc-clock.test.ts` guarding against regressions. ([#122](https://github.com/masushidotdev/tracky/pull/122))
+  - Fixed `DatePickerInput` and subscription start date picker off-by-one shifts east and west of Greenwich (`pickerDateToIsoDate` and `parsePickerDate`). ([#118](https://github.com/masushidotdev/tracky/pull/118), [#130](https://github.com/masushidotdev/tracky/pull/130))
+  - Migrated credit facilities (including per-user `autoCloseDueUsageCycles`), loans, pay-down projections, manual accounts, balance history, PSD2 sync windows, and CSV import triage budgets to the user's time zone. ([#130](https://github.com/masushidotdev/tracky/pull/130))
+  - Migrated planning, money boxes, subscriptions, forecast scenarios/seeds/projections, Analyst tools, and proactive Analyst job dispatchers to the user's time zone, with `convex/no-utc-clock.test.ts` forbidding raw UTC wall-clock date reads on the server. ([#132](https://github.com/masushidotdev/tracky/pull/132))
+
+### Changed
+
+- **Staging Worker configuration**: Scoped `env.staging` in `wrangler.jsonc` with explicit empty `routes` so staging deploys stay isolated from production domains. ([#131](https://github.com/masushidotdev/tracky/pull/131))
+
+### Dependencies
+
+- Bumped `convex` from `1.51.0` to `1.51.2`. ([#125](https://github.com/masushidotdev/tracky/pull/125))
+- Bumped `@content-collections/core` from `0.15.3` to `0.15.5`. ([#126](https://github.com/masushidotdev/tracky/pull/126))
+- Bumped `recharts` from `3.10.1` to `3.11.3`. ([#127](https://github.com/masushidotdev/tracky/pull/127))
+- Bumped `ai` from `7.1.4` to `7.1.5`. ([#128](https://github.com/masushidotdev/tracky/pull/128))
+- Resolved `convex-helpers` / `minimatch` and `semver` ReDoS (GHSA-rfgr-cjwv-66j6) advisories via `npm audit fix`. ([#117](https://github.com/masushidotdev/tracky/pull/117), [#129](https://github.com/masushidotdev/tracky/pull/129))
+
+### Notes
+
+- **Self-hosting**: No changes to `Dockerfile`, `docker-compose.yml`, `docker/`, `.env.selfhost.example`, or required environment variables since `v0.4.0`.
+
+**Full changelog**: https://github.com/masushidotdev/tracky/compare/v0.4.0...v0.5.0
+
 ## [0.4.0] - 2026-12-11
 
 ### Added
@@ -196,7 +232,8 @@ First public tagged release of Tracky, covering the initial public release (`654
 
 - Added weekly Dependabot updates and updated dependency families across Node 22-compatible releases, including `streamdown` `2.5.0` → `2.6.0` (#11), `vite` `8.1.5` → `8.3.0` (#9), broad Node 22 updates (#26), security and major framework upgrades including AI SDK 7, Convex components, TanStack, and React (#55), `@cloudflare/vite-plugin`, `wrangler`, `hono`, and ESLint/minimatch security updates (#62), and `svix` `2.8.0` → `2.10.0` (#57).
 
-[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/masushidotdev/tracky/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/masushidotdev/tracky/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/masushidotdev/tracky/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/masushidotdev/tracky/compare/v0.1.0...v0.2.0
