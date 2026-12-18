@@ -251,6 +251,7 @@ export default defineSchema({
     ibanMasked: v.optional(v.string()),
     status: connectionStatusValidator,
     syncEnabled: v.boolean(),
+    manualBalanceResetAtMs: v.optional(v.number()),
     createdAtMs: v.number(),
     updatedAtMs: v.number(),
   })
@@ -402,6 +403,9 @@ export default defineSchema({
     hiddenFromReports: v.optional(v.boolean()),
     note: v.optional(v.string()),
     providerMetadata: v.optional(metadataValidator),
+    importBatchId: v.optional(v.id('csvImports')),
+    lastSystemTriageAtMs: v.optional(v.number()),
+    userModifiedAtMs: v.optional(v.number()),
     importedAtMs: v.number(),
     updatedAtMs: v.number(),
   })
@@ -416,7 +420,23 @@ export default defineSchema({
     .index('by_status_and_bookingDate', ['status', 'bookingDate'])
     .index('by_userId_and_categoryId_and_bookingDate', ['userId', 'categoryId', 'bookingDate'])
     .index('by_subscriptionId', ['subscriptionId'])
-    .index('by_transferMatchId', ['transferMatchId']),
+    .index('by_transferMatchId', ['transferMatchId'])
+    .index('by_userId_and_importBatchId', ['userId', 'importBatchId']),
+
+  csvImports: defineTable({
+    userId: v.string(),
+    accountId: v.id('financialAccounts'),
+    accountName: v.string(),
+    source: v.union(v.literal('web'), v.literal('mcp')),
+    sourceName: v.optional(v.string()),
+    rowCount: v.number(),
+    skippedDuplicates: v.optional(v.number()),
+    status: v.union(v.literal('importing'), v.literal('active'), v.literal('undone')),
+    createdAtMs: v.number(),
+    undoneAtMs: v.optional(v.number()),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_userId_and_createdAtMs', ['userId', 'createdAtMs']),
 
   subscriptions: defineTable({
     userId: v.string(),
@@ -1136,7 +1156,11 @@ export default defineSchema({
     clientName: v.optional(v.string()),
     idempotencyKey: v.string(),
     argsHash: v.string(),
-    kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category')),
+    kind: v.union(
+      v.literal('add_manual_transaction'),
+      v.literal('assign_to_category'),
+      v.literal('propose_csv_import'),
+    ),
     status: v.union(
       v.literal('pending'),
       v.literal('executed'),
@@ -1167,6 +1191,41 @@ export default defineSchema({
         period: v.string(),
         amountMinor: v.int64(),
         currency: v.string(),
+      }),
+    ),
+    csvImportArgs: v.optional(
+      v.object({
+        accountId: v.id('financialAccounts'),
+        accountName: v.string(),
+        currency: v.string(),
+        sourceName: v.optional(v.string()),
+        rows: v.array(
+          v.object({
+            bookingDate: v.string(),
+            direction: v.union(v.literal('CRDT'), v.literal('DBIT')),
+            amountMinor: v.int64(),
+            currency: v.string(),
+            description: v.string(),
+            counterpartyName: v.optional(v.string()),
+            dedupeKey: v.string(),
+          }),
+        ),
+        previewStats: v.object({
+          totalRows: v.number(),
+          validCount: v.number(),
+          duplicateCount: v.number(),
+          errorCount: v.number(),
+          dateMin: v.optional(v.string()),
+          dateMax: v.optional(v.string()),
+          totalCreditsMinor: v.int64(),
+          totalDebitsMinor: v.int64(),
+          errors: v.array(
+            v.object({
+              index: v.number(),
+              reason: v.string(),
+            }),
+          ),
+        }),
       }),
     ),
     resultEntityId: v.optional(v.string()),

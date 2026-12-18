@@ -42,6 +42,7 @@ const exportTableValidator = v.union(
   v.literal('mcpGrants'),
   v.literal('mcpProposals'),
   v.literal('mcpAuditLog'),
+  v.literal('csvImports'),
 );
 
 type ExportTable =
@@ -68,7 +69,8 @@ type ExportTable =
   | 'userSettings'
   | 'mcpGrants'
   | 'mcpProposals'
-  | 'mcpAuditLog';
+  | 'mcpAuditLog'
+  | 'csvImports';
 
 const EXPORT_TABLES: ReadonlyArray<ExportTable> = [
   'financialAccounts',
@@ -97,6 +99,7 @@ const EXPORT_TABLES: ReadonlyArray<ExportTable> = [
   'mcpGrants',
   'mcpProposals',
   'mcpAuditLog',
+  'csvImports',
 ];
 
 type ExportPage = {
@@ -432,6 +435,12 @@ export const collectExportPage = internalQuery({
       case 'mcpAuditLog':
         return await ctx.db
           .query('mcpAuditLog')
+          .withIndex('by_userId_and_createdAtMs', (q) => q.eq('userId', args.userId))
+          .order('desc')
+          .paginate(args.paginationOpts);
+      case 'csvImports':
+        return await ctx.db
+          .query('csvImports')
           .withIndex('by_userId_and_createdAtMs', (q) => q.eq('userId', args.userId))
           .order('desc')
           .paginate(args.paginationOpts);

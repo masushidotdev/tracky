@@ -287,6 +287,7 @@ export async function handleMcpRequest(
     ...(clientName ? { clientName } : {}),
     ...(verified.tokenScopes !== undefined ? { tokenScopes: verified.tokenScopes } : {}),
     ...(descriptor ? { requiredScope: descriptor.scope } : {}),
+    ...(descriptor?.scope === 'tracky:write' ? { rateLimitKind: 'proposal' as const } : {}),
     applyToolRateLimit: isToolCall,
   });
 
@@ -449,10 +450,22 @@ export async function handleMcpRequest(
         requestId,
       });
       if (!result.ok) {
-        return jsonResponse(
-          jsonRpcSuccess(rpcId, buildToolCallError(result.code, result.message)),
-          200,
+        const safeMessage =
+          result.message.length > 240 ? `${result.message.slice(0, 237)}...` : result.message;
+        const errFitted = fitEnvelopeWithinByteCap(
+          { code: result.code, message: safeMessage },
+          (candidate) =>
+            JSON.stringify(
+              jsonRpcSuccess(
+                rpcId,
+                buildToolCallError(
+                  typeof candidate.code === 'string' ? candidate.code : result.code,
+                  typeof candidate.message === 'string' ? candidate.message : 'Request failed',
+                ),
+              ),
+            ),
         );
+        return jsonStringResponse(errFitted.serialized, 200);
       }
       // Enforce 64 KB cap on the FINAL serialized JSON-RPC envelope (M3).
       const fitted = fitEnvelopeWithinByteCap(

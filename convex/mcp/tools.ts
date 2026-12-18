@@ -4,6 +4,7 @@ import { internal } from '../_generated/api';
 import { localDate } from '../lib/localDate';
 import { MAX_INT64, sha256Hex } from './proposalHelpers';
 import {
+  containsUnsafeTextChars,
   formatWireMoney,
   sanitizeRequiredText,
   sanitizeUntrustedText,
@@ -72,7 +73,13 @@ export const MCP_PHASE2_TOOL_NAMES = [
   'get_proposal',
 ] as const;
 
-export const MCP_ALL_TOOL_NAMES = [...MCP_PHASE1_TOOL_NAMES, ...MCP_PHASE2_TOOL_NAMES] as const;
+export const MCP_PHASE3_TOOL_NAMES = ['propose_csv_import'] as const;
+
+export const MCP_ALL_TOOL_NAMES = [
+  ...MCP_PHASE1_TOOL_NAMES,
+  ...MCP_PHASE2_TOOL_NAMES,
+  ...MCP_PHASE3_TOOL_NAMES,
+] as const;
 
 export type McpToolName = (typeof MCP_ALL_TOOL_NAMES)[number];
 
@@ -81,7 +88,7 @@ export type McpToolDescriptor = {
   title: string;
   description: string;
   scope: McpScope;
-  phase: 1 | 2;
+  phase: 1 | 2 | 3;
   inputSchema: Record<string, unknown>;
   annotations: {
     readOnlyHint: boolean;
@@ -347,11 +354,74 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: 'propose_csv_import',
+    title: 'Propose CSV transaction import',
+    description:
+      'Create a 15-minute write proposal to import up to 100 normalized transactions into a manual account. Column mapping stays with the assistant; the server computes the shared dedupe key, skips duplicates, and validates every row strictly without truncating descriptions. Does not execute immediately; returns an approval URL the user must confirm in Tracky. Undo import is a human action in Tracky import history. ' +
+      UNTRUSTED_DATA_NOTE,
+    scope: 'tracky:write',
+    phase: 3,
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['idempotencyKey', 'accountId', 'rows'],
+      properties: {
+        idempotencyKey: {
+          type: 'string',
+          minLength: 16,
+          maxLength: 64,
+          pattern: '^[A-Za-z0-9._:-]+$',
+          description: 'Client-generated UUID or unique idempotency key (16-64 chars).',
+        },
+        accountId: { type: 'string', minLength: 1, description: 'Target manual account ID from list_accounts.' },
+        sourceName: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 120,
+          description: 'Optional display-only source filename or label.',
+        },
+        rows: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 100,
+          description: '1 to 100 normalized transaction rows.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['bookingDate', 'direction', 'amountMinor', 'currency', 'description'],
+            properties: {
+              bookingDate: {
+                type: 'string',
+                pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+                description: 'Booking date YYYY-MM-DD.',
+              },
+              direction: { type: 'string', enum: ['DBIT', 'CRDT'], description: 'DBIT for debit/expense, CRDT for credit/income.' },
+              amountMinor: {
+                type: 'string',
+                pattern: '^[0-9]{1,19}$',
+                description: 'Positive integer minor units as a decimal string (e.g. "1250" for 12.50).',
+              },
+              currency: { type: 'string', pattern: '^[A-Z]{3}$', description: '3-letter ISO currency code matching the account.' },
+              description: {
+                type: 'string',
+                minLength: 1,
+                maxLength: 200,
+                description: 'Transaction description (1-200 chars, never truncated to preserve deduplication).',
+              },
+              counterpartyName: { type: 'string', minLength: 1, maxLength: 120 },
+            },
+          },
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 export const MCP_SERVER_INSTRUCTIONS = [
   'Tracky personal budget MCP server (read access and user-confirmed write proposals).',
-  'Write tools (add_manual_transaction, assign_to_category) never execute immediately: they create a 15-minute proposal with an approvalUrl that the user must confirm in Tracky. Use get_proposal to check status.',
+  'Write tools (add_manual_transaction, assign_to_category, propose_csv_import) never execute immediately: they create a 15-minute proposal with an approvalUrl that the user must confirm in Tracky. Use get_proposal to check status. Undo import is only available to the user in Tracky import history.',
   `Available tools: ${MCP_TOOLS.map((tool) => tool.name).join(', ')}.`,
   'All money amounts are encoded as { amountMinor: "<decimal integer string>", currency: "<ISO 4217>" }.',
   UNTRUSTED_DATA_NOTE,
@@ -474,6 +544,40 @@ const assignToCategoryArgsSchema = z
     period: periodSchema,
     amountMinor: nonNegativeMinorUnitsSchema,
     currency: currencyCodeSchema.optional(),
+  })
+  .strict();
+
+
+const csvProposalRowSchema = z
+  .object({
+    bookingDate: isoDateSchema,
+    direction: z.enum(['CRDT', 'DBIT']),
+    amountMinor: positiveMinorUnitsSchema,
+    currency: currencyCodeSchema,
+    description: z
+      .string()
+      .min(1)
+      .max(200, 'Description must be at most 200 characters (not truncated to preserve deduplication)')
+      .refine((v) => !containsUnsafeTextChars(v), 'Description contains disallowed control or bidi characters')
+      .refine((v) => v.trim().length > 0, 'Description is required'),
+    counterpartyName: z
+      .string()
+      .min(1)
+      .max(120)
+      .refine((v) => !containsUnsafeTextChars(v), 'counterpartyName contains disallowed control or bidi characters')
+      .optional(),
+  })
+  .strict();
+
+const proposeCsvImportArgsSchema = z
+  .object({
+    idempotencyKey: idempotencyKeySchema,
+    accountId: z.string().min(1).max(128),
+    sourceName: z.string().min(1).max(120).optional(),
+    rows: z
+      .array(csvProposalRowSchema)
+      .min(1, 'At least 1 row is required')
+      .max(100, 'At most 100 rows are allowed per CSV import proposal'),
   })
   .strict();
 
@@ -906,7 +1010,7 @@ export async function executeMcpTool(
           ok: true,
           data: {
             ...created.proposal,
-            requiresUserApproval: true,
+            requiresUserApproval: created.proposal.status === 'pending',
           },
           auditMeta: {
             entityId: created.proposal.proposalId,
@@ -960,12 +1064,82 @@ export async function executeMcpTool(
           ok: true,
           data: {
             ...created.proposal,
-            requiresUserApproval: true,
+            requiresUserApproval: created.proposal.status === 'pending',
           },
           auditMeta: {
             entityId: created.proposal.proposalId,
             amountMinor: parsed.data.amountMinor,
             ...(parsed.data.currency ? { currency: parsed.data.currency } : {}),
+          },
+        };
+      }
+
+
+      case 'propose_csv_import': {
+        const parsed = proposeCsvImportArgsSchema.safeParse(argsInput);
+        if (!parsed.success) {
+          const [firstIssue] = parsed.error.issues;
+          const safeIssue =
+            firstIssue.code === 'unrecognized_keys'
+              ? 'Unknown or unsupported argument provided'
+              : firstIssue.message.slice(0, 180);
+          return {
+            ok: false,
+            code: 'invalid_arguments',
+            message: `Invalid arguments for propose_csv_import: ${safeIssue}`,
+          };
+        }
+        if (!executionContext) {
+          return { ok: false, code: 'internal_error', message: 'Missing execution context' };
+        }
+        const argsHash = await sha256Hex(
+          JSON.stringify({
+            kind: 'propose_csv_import',
+            accountId: parsed.data.accountId,
+            sourceName: parsed.data.sourceName ?? null,
+            rows: parsed.data.rows.map((r) => ({
+              bookingDate: r.bookingDate,
+              direction: r.direction,
+              amountMinor: r.amountMinor.toString(),
+              currency: r.currency,
+              description: r.description,
+              counterpartyName: r.counterpartyName ?? null,
+            })),
+          }),
+        );
+        const created = await ctx.runMutation(internal.mcp.proposals.createCsvImportProposal, {
+          userId,
+          grantId: executionContext.grantId,
+          clientId: executionContext.clientId,
+          ...(executionContext.clientName ? { clientName: executionContext.clientName } : {}),
+          resourceOrigin: executionContext.resourceOrigin,
+          idempotencyKey: parsed.data.idempotencyKey,
+          argsHash,
+          accountId: parsed.data.accountId,
+          ...(parsed.data.sourceName ? { sourceName: parsed.data.sourceName } : {}),
+          rows: parsed.data.rows.map((r) => ({
+            bookingDate: r.bookingDate,
+            direction: r.direction,
+            amountMinor: r.amountMinor,
+            currency: r.currency,
+            description: r.description,
+            ...(r.counterpartyName ? { counterpartyName: r.counterpartyName } : {}),
+          })),
+        });
+        if (!created.ok) {
+          const code = created.code === 'account_deleted' ? 'not_found' : created.code;
+          return { ok: false, code, message: created.message };
+        }
+        return {
+          ok: true,
+          data: {
+            ...created.proposal,
+            requiresUserApproval: created.proposal.status === 'pending',
+            csvPreview: created.csvPreview,
+          },
+          auditMeta: {
+            entityId: created.proposal.proposalId,
+            currency: created.csvPreview.currency,
           },
         };
       }

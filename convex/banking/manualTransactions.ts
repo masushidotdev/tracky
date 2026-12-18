@@ -117,6 +117,10 @@ export async function applyManualBalanceDelta(ctx: MutationCtx, account: Doc<'fi
     .order('desc')
     .take(10);
   const latestMinor = snapshots[0]?.amount.amountMinor ?? 0n;
+  const nextMinor = latestMinor + deltaMinor;
+  if (nextMinor < -9_223_372_036_854_775_808n || nextMinor > 9_223_372_036_854_775_807n) {
+    throw new ConvexError('Resulting account balance exceeds supported 64-bit integer range');
+  }
   const now = Date.now();
 
   if (!account.providerConnectionId) {
@@ -130,7 +134,7 @@ export async function applyManualBalanceDelta(ctx: MutationCtx, account: Doc<'fi
     provider: 'manual',
     balanceType: 'closingBooked',
     amount: {
-      amountMinor: latestMinor + deltaMinor,
+      amountMinor: nextMinor,
       currency: account.currency,
     },
     referenceDate: localDate(await getUserTimeZone(ctx, account.userId), now),
@@ -567,12 +571,15 @@ export async function assertManualTransactionDeletable(
     ctx.db
       .query('transferMatches')
       .withIndex('by_outgoingTransactionId', (q) => q.eq('outgoingTransactionId', transaction._id))
-      .take(20),
+      .take(21),
     ctx.db
       .query('transferMatches')
       .withIndex('by_incomingTransactionId', (q) => q.eq('incomingTransactionId', transaction._id))
-      .take(20),
+      .take(21),
   ]);
+  if (outgoingMatches.length > 20 || incomingMatches.length > 20) {
+    throw new ConvexError('Too many linked transfer candidates to delete safely');
+  }
   const matches = [...outgoingMatches, ...incomingMatches];
   if (matches.some((match) => match.status === 'confirmed') || transaction.transferMatchId) {
     throw new ConvexError('Unlink the transfer match before deleting this transaction');

@@ -145,6 +145,10 @@ export const setManualAccountBalance = mutation({
       referenceDate,
       fetchedAtMs: now,
     });
+    await ctx.db.patch('financialAccounts', account._id, {
+      manualBalanceResetAtMs: now,
+      updatedAtMs: now,
+    });
     if (account.accountType?.toUpperCase() === 'CARD') {
       await invalidatePlanSnapshots(ctx, user.id, [referenceDate]);
     }

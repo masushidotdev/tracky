@@ -4,6 +4,7 @@ import workOSAuthKitTest from '@convex-dev/workos-authkit/test';
 import { convexTest } from 'convex-test';
 import { describe, expect, test } from 'vitest';
 import { api, components } from './_generated/api';
+import { computeDedupeKey } from './lib/csvDedupe';
 import schema from './schema';
 import type { Id } from './_generated/dataModel';
 
@@ -110,8 +111,8 @@ async function seedFixture(t: TestHarness) {
   return { accountId, asUser, ...ids };
 }
 
-function row(
-  dedupeKey: string,
+async function row(
+  label: string,
   overrides: Partial<{
     direction: 'CRDT' | 'DBIT';
     amount: { amountMinor: bigint; currency: string };
@@ -120,14 +121,23 @@ function row(
     categoryId: Id<'categories'>;
   }> = {},
 ) {
-  return {
+  // The server recomputes the canonical dedupe key from row content (Codex L6),
+  // so fixtures derive distinct content from the label and use the canonical key.
+  const base = {
     direction: 'DBIT' as const,
     amount: { amountMinor: 250n, currency: 'EUR' },
     bookingDate: '2026-07-10',
-    description: 'Market purchase',
-    dedupeKey,
+    description: `Market purchase ${label}`,
     ...overrides,
   };
+  const dedupeKey = await computeDedupeKey({
+    bookingDate: base.bookingDate,
+    direction: base.direction,
+    amountMinor: base.amount.amountMinor,
+    currency: base.amount.currency,
+    description: base.description,
+  });
+  return { ...base, dedupeKey };
 }
 
 describe('CSV transaction import', () => {
@@ -137,8 +147,8 @@ describe('CSV transaction import', () => {
     const result = await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
       rows: [
-        row('csv|debit'),
-        row('csv|credit', {
+        await row('csv|debit'),
+        await row('csv|credit', {
           direction: 'CRDT',
           amount: { amountMinor: 1000n, currency: 'EUR' },
           description: 'Salary',
@@ -147,6 +157,7 @@ describe('CSV transaction import', () => {
     });
 
     expect(result).toEqual({
+      importBatchId: expect.any(String),
       imported: 2,
       skippedDuplicates: 0,
       failed: [],
@@ -175,13 +186,14 @@ describe('CSV transaction import', () => {
     const fixture = await seedFixture(t);
     await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
-      rows: [row('csv|existing')],
+      rows: [await row('csv|existing')],
     });
     const result = await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
-      rows: [row('csv|existing'), row('csv|new'), row('csv|new')],
+      rows: [await row('csv|existing'), await row('csv|new'), await row('csv|new')],
     });
     expect(result).toEqual({
+      importBatchId: expect.any(String),
       imported: 1,
       skippedDuplicates: 2,
       failed: [],
@@ -195,14 +207,15 @@ describe('CSV transaction import', () => {
     const fixture = await seedFixture(t);
     const result = await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
-      rows: [row('csv|cryptic', { description: 'XQZ 9917 TRN' })],
+      rows: [await row('csv|cryptic', { description: 'XQZ 9917 TRN' })],
     });
     expect(result.triageQueued).toBe(1);
+    const crypticKey = (await row('csv|cryptic', { description: 'XQZ 9917 TRN' })).dedupeKey;
     const transaction = await t.run(async (ctx) =>
       ctx.db
         .query('transactions')
         .withIndex('by_accountId_and_dedupeKey', (q) =>
-          q.eq('accountId', fixture.accountId).eq('dedupeKey', 'csv|cryptic'),
+          q.eq('accountId', fixture.accountId).eq('dedupeKey', crypticKey),
         )
         .unique(),
     );
@@ -214,7 +227,7 @@ describe('CSV transaction import', () => {
     const fixture = await seedFixture(t);
     const result = await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
-      rows: [row('csv|usd', { amount: { amountMinor: 100n, currency: 'USD' } })],
+      rows: [await row('csv|usd', { amount: { amountMinor: 100n, currency: 'USD' } })],
     });
     expect(result.imported).toBe(0);
     expect(result.failed).toEqual([{ index: 0, reason: 'Amount currency must match the account currency' }]);
@@ -226,8 +239,8 @@ describe('CSV transaction import', () => {
     await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
       rows: [
-        row('csv|explicit', { categoryId: fixture.explicitCategoryId }),
-        row('csv|rule', { description: 'Local market' }),
+        await row('csv|explicit', { categoryId: fixture.explicitCategoryId }),
+        await row('csv|rule', { description: 'Local market' }),
       ],
     });
     const transactions = await t.run(async (ctx) =>
@@ -237,11 +250,11 @@ describe('CSV transaction import', () => {
         .take(10),
     );
     const byKey = new Map(transactions.map((transaction) => [transaction.dedupeKey, transaction]));
-    expect(byKey.get('csv|explicit')).toMatchObject({
+    expect(byKey.get((await row('csv|explicit', { categoryId: fixture.explicitCategoryId })).dedupeKey)).toMatchObject({
       categoryId: fixture.explicitCategoryId,
       classificationSource: 'user',
     });
-    expect(byKey.get('csv|rule')).toMatchObject({
+    expect(byKey.get((await row('csv|rule', { description: 'Local market' })).dedupeKey)).toMatchObject({
       categoryId: fixture.ruleCategoryId,
       classificationSource: 'system',
     });
@@ -276,13 +289,14 @@ describe('CSV transaction import', () => {
 
     await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
-      rows: [row('csv|actions', { description: 'Special import purchase' })],
+      rows: [await row('csv|actions', { description: 'Special import purchase' })],
     });
+    const actionsKey = (await row('csv|actions', { description: 'Special import purchase' })).dedupeKey;
     const transaction = await t.run(async (ctx) =>
       ctx.db
         .query('transactions')
         .withIndex('by_accountId_and_dedupeKey', (q) =>
-          q.eq('accountId', fixture.accountId).eq('dedupeKey', 'csv|actions'),
+          q.eq('accountId', fixture.accountId).eq('dedupeKey', actionsKey),
         )
         .unique(),
     );
@@ -326,7 +340,7 @@ describe('CSV transaction import', () => {
     await expect(
       fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
         accountId: fixture.accountId,
-        rows: Array.from({ length: 101 }, (_, index) => row(`csv|${index}`)),
+        rows: await Promise.all(Array.from({ length: 101 }, (_, index) => row(`csv|${index}`)),)
       }),
     ).rejects.toThrow('At most 100 transactions');
   });
@@ -336,12 +350,12 @@ describe('CSV transaction import', () => {
     const fixture = await seedFixture(t);
     await fixture.asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId: fixture.accountId,
-      rows: [row('csv|present')],
+      rows: [await row('csv|present')],
     });
     const result = await fixture.asUser.query(api.banking.csvImport.findExistingDedupeKeys, {
       accountId: fixture.accountId,
-      dedupeKeys: ['csv|missing', 'csv|present'],
+      dedupeKeys: ['csv|missing', (await row('csv|present')).dedupeKey],
     });
-    expect(result).toEqual(['csv|present']);
+    expect(result).toEqual([(await row('csv|present')).dedupeKey]);
   });
 });

@@ -77,6 +77,7 @@ export function CsvImportWizard() {
   const { t } = useI18n();
   const convex = useConvex();
   const importBatch = useMutation(api.banking.csvImport.importManualTransactionsBatch);
+  const finalizeImportBatch = useMutation(api.banking.csvImport.finalizeCsvImportBatch);
   const accounts = useQuery(api.banking.accounts.listAccounts, { status: 'active', limit: 200 });
   const categories = useQuery(api.banking.categories.listCategories, { limit: 200 });
   const manualAccounts = React.useMemo(
@@ -219,12 +220,21 @@ export function CsvImportWizard() {
     let firstCsvImportEmitted = false;
     let firstTransactionEmitted = false;
 
+    let importBatchId: Id<'csvImports'> | undefined;
+    const isMultiBatch = batches.length > 1;
+
     try {
-      for (const batch of batches) {
+      for (const [batchIdx, batch] of batches.entries()) {
+        const keepOpen = isMultiBatch && batchIdx < batches.length - 1;
         const result = await importBatch({
           accountId: selection.accountId,
           rows: batch.map(({ transaction }) => transaction),
+          ...(importBatchId ? { importBatchId } : {}),
+          ...(keepOpen ? { keepOpen: true } : {}),
         });
+        if (!importBatchId && result.importBatchId) {
+          importBatchId = result.importBatchId;
+        }
         totalImported += result.imported;
         if (result.milestonesEmitted.firstCsvImport) {
           firstCsvImportEmitted = true;
@@ -258,6 +268,9 @@ export function CsvImportWizard() {
         trackEvent(analyticsEvents.firstTransactionCreated, buildFirstTransactionCreatedProps('csv'));
       }
     } catch (error) {
+      if (importBatchId && isMultiBatch) {
+        await finalizeImportBatch({ importBatchId }).catch(() => undefined);
+      }
       setProgress((current) =>
         current
           ? {

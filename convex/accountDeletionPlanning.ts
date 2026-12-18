@@ -52,7 +52,7 @@ export const wipePlanningBatch = internalMutation({
       return { done: true };
     }
 
-    const tables = ['proactiveJobs', 'analystTurnLocks', 'mcpProposals', 'mcpAuditLog'] as const;
+    const tables = ['proactiveJobs', 'analystTurnLocks', 'mcpProposals', 'mcpAuditLog', 'csvImports'] as const;
     for (const table of tables) {
       const rows = await ctx.db.query(table).withIndex('by_userId', (q) => q.eq('userId', userId)).take(100);
       if (rows.length === 0) continue;
