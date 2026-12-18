@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 24 pages (48 URLs)', () => {
-    expect(marketingPages).toHaveLength(24);
+  test('inventory covers 25 pages (50 URLs)', () => {
+    expect(marketingPages).toHaveLength(25);
   });
 });
 
@@ -400,6 +400,64 @@ describe('buildMarketingHead', () => {
     });
   });
 
+  test('Connect AI assistant MCP blog routes resolve bilingual hreflang pair and OG image', () => {
+    const ogImage = ogImageFor('blog-connect-ai-assistant-mcp');
+    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-connect-ai-assistant-mcp.png');
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-connect-ai-assistant-mcp.png'))).toBe(true);
+
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/blog/connect-ai-assistant-mcp',
+      ogImage,
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/blog/connect-ai-assistant-mcp',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/connect-ai-assistant-mcp',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/connect-ai-assistant-mcp',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/connect-ai-assistant-mcp',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/blog/connect-ai-assistant-mcp',
+      ogImage,
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/blog/connect-ai-assistant-mcp',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/connect-ai-assistant-mcp',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/connect-ai-assistant-mcp',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/connect-ai-assistant-mcp',
+    });
+  });
+
   test('public demo routes resolve bilingual hreflang pair', () => {
     const enHead = buildMarketingHead({
       ...base,
@@ -443,6 +501,7 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-tracky-vs-actual-budget')).toContain('og-blog-tracky-vs-actual-budget.jpg');
     expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.jpg');
     expect(ogImageFor('blog-tracky-vs-firefly-iii')).toContain('og-blog-tracky-vs-firefly-iii.png');
+    expect(ogImageFor('blog-connect-ai-assistant-mcp')).toContain('og-blog-connect-ai-assistant-mcp.png');
     expect(ogImageFor('unknown-key')).toContain('og-default.png');
   });
 });

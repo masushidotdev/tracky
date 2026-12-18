@@ -59,6 +59,16 @@ import {
   TrackyVsFireflyIiiItView,
   trackyVsFireflyIiiArticleItFaq,
 } from '@/routes/it/blog/tracky-vs-firefly-iii';
+import {
+  Route as BlogMcpEnRoute,
+  ConnectAiAssistantMcpEnView,
+  connectAiAssistantMcpEnFaq,
+} from '@/routes/blog/connect-ai-assistant-mcp';
+import {
+  Route as BlogMcpItRoute,
+  ConnectAiAssistantMcpItView,
+  connectAiAssistantMcpItFaq,
+} from '@/routes/it/blog/connect-ai-assistant-mcp';
 
 const loggedOutAuth = {
   user: null,
@@ -77,8 +87,8 @@ const knownMarketingPaths = new Set(marketingPages.flatMap((page) => [page.en, p
 const forbiddenCopyPatterns = [
   /90\s*days/i,
   /90\s*giorni/i,
-  /5\s*minut/i,
-  /20\s*minut/i,
+  /(?<![0-9])5\s*minut/i,
+  /(?<![0-9])20\s*minut/i,
   /runs every 6 hours/i,
   /import-summary\.png/i,
   /33 transactions imported/i,
@@ -330,9 +340,31 @@ const b1Pages = [
     faq: trackyVsFireflyIiiArticleItFaq,
     blogDate: '2026-12-10',
   },
+  {
+    name: 'EN Blog Connect AI Assistant MCP',
+    locale: 'en' as const,
+    path: '/blog/connect-ai-assistant-mcp',
+    altPath: '/it/blog/connect-ai-assistant-mcp',
+    altLang: 'it',
+    Component: ConnectAiAssistantMcpEnView,
+    Route: BlogMcpEnRoute,
+    faq: connectAiAssistantMcpEnFaq,
+    blogDate: '2026-12-18',
+  },
+  {
+    name: 'IT Blog Connect AI Assistant MCP',
+    locale: 'it' as const,
+    path: '/it/blog/connect-ai-assistant-mcp',
+    altPath: '/blog/connect-ai-assistant-mcp',
+    altLang: 'en',
+    Component: ConnectAiAssistantMcpItView,
+    Route: BlogMcpItRoute,
+    faq: connectAiAssistantMcpItFaq,
+    blogDate: '2026-12-18',
+  },
 ];
 
-describe('Atelier Phase b1 marketing pages (22 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (24 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {
@@ -428,5 +460,17 @@ describe('Atelier Phase b1 marketing pages (22 routes EN/IT)', () => {
     // Exactly one <h1> in logged-in render as well
     const h1Matches = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? [];
     expect(h1Matches).toHaveLength(1);
+  });
+
+  test('forbiddenCopyPatterns catch 5/20-minute claims without false-positiving on 15-minute proposal expiries', () => {
+    const matchesForbidden = (text: string) => forbiddenCopyPatterns.some((pattern) => pattern.test(text));
+    expect(matchesForbidden('Setup in 5 minutes')).toBe(true);
+    expect(matchesForbidden('Configurazione in 5 minuti')).toBe(true);
+    expect(matchesForbidden('under5minutes')).toBe(true);
+    expect(matchesForbidden('Takes 20 minutes')).toBe(true);
+    expect(matchesForbidden('Richiede 20 minuti')).toBe(true);
+    expect(matchesForbidden('expires after 15 minutes')).toBe(false);
+    expect(matchesForbidden('scadenza di 15 minuti')).toBe(false);
+    expect(matchesForbidden('15-minute expiry')).toBe(false);
   });
 });
