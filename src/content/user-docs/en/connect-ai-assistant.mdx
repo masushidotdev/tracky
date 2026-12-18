@@ -15,8 +15,8 @@ draft: true
 Tracky can act as a [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server. When the feature is enabled on your Tracky instance, you can connect an MCP-compatible personal assistant, ask it about your budget, and let it prepare changes that you approve yourself in Tracky.
 
 <Callout title="Availability">
-  MCP is off unless the operator of your Tracky instance enables it. If it is off, connecting an assistant fails and
-  the **Connected assistants** card in Settings stays empty.
+  MCP is off unless the operator of your Tracky instance enables it. If it is off, connecting an assistant fails. Connections made earlier stay listed in
+  **Connected assistants**, where you can still revoke them.
 </Callout>
 
 ## Connect an assistant
@@ -42,7 +42,7 @@ Every new connection starts **read-only**. With read access, an assistant can us
 | `list_categories` | Your expense and income categories |
 | `get_proposal` | The status of a write proposal the assistant created |
 
-An assistant never sees your name or email through MCP, and it cannot delete data, export it, link banks, or change settings.
+`get_profile` returns only your plan, time zone, and locale, never your name or email. Other tools do return your financial text, such as account names, aliases, descriptions, and counterparties, and that text can contain personal details such as your name or email. Tracky has no tool that exports your data, but an assistant that can use other tools or websites could pass what it reads to them, so keep such assistants read-only unless you trust them with that data. An assistant cannot delete data, link banks, or change settings.
 
 ## Write proposals and in-app approval
 
@@ -58,11 +58,11 @@ The assistant can check the result with `get_proposal`: `pending`, `executed`, `
 
 ## Connected assistants
 
-Open **Settings -> Connected assistants** to manage every assistant you connected. For each one you see its access (**Read** or **Write proposals**), when it was last used, and its recent activity.
+Open **Settings -> Connected assistants** to manage the assistants you connected. Each connection is listed separately, including revoked ones, up to 50 connections. For each one you see its access (**Read** or **Write proposals**) and when it was last used.
 
 - **Allow write proposals** lets that assistant create proposals. Each proposal still needs your approval in Tracky.
 - **Switch to read-only** removes that permission.
-- **Revoke** immediately blocks the assistant from reading your budget or creating proposals, and expires its pending proposals.
+- **Revoke** immediately blocks that connection from reading your budget or creating proposals. Its pending proposals can no longer be approved. Other connections stay active until you revoke them too.
 
 If the card says "Write proposals are currently disabled by the server administrator", assistants can still read, but no proposal can be created or approved.
 

@@ -16,7 +16,8 @@ Tracky può funzionare come server [Model Context Protocol](https://modelcontext
 
 <Callout title="Disponibilità">
   MCP è spento a meno che chi gestisce la tua istanza di Tracky non lo attivi. Se è spento, il collegamento di un
-  assistente non riesce e la scheda **Assistenti connessi** nelle Impostazioni resta vuota.
+  assistente non riesce. Le connessioni fatte in precedenza restano elencate in
+  **Assistenti connessi**, dove puoi ancora revocarle.
 </Callout>
 
 ## Collegare un assistente
@@ -42,7 +43,7 @@ Ogni nuova connessione parte in **sola lettura**. Con l'accesso in lettura, un a
 | `list_categories` | Le tue categorie di spesa e di entrata |
 | `get_proposal` | Lo stato di una proposta di scrittura creata dall'assistente |
 
-Tramite MCP un assistente non vede mai il tuo nome o la tua email, e non può eliminare dati, esportarli, collegare banche o modificare le impostazioni.
+`get_profile` restituisce solo il tuo piano, fuso orario e lingua, mai il tuo nome o la tua email. Gli altri tool restituiscono però il testo dei tuoi dati finanziari, come nomi dei conti, alias, descrizioni e controparti, e quel testo può contenere dati personali come il tuo nome o la tua email. Tracky non ha un tool per esportare i tuoi dati, ma un assistente che può usare altri strumenti o siti potrebbe trasmettere ciò che legge: tieni questi assistenti in sola lettura se non ti fidi ad affidare loro quei dati. Un assistente non può eliminare dati, collegare banche o modificare le impostazioni.
 
 ## Proposte di scrittura e approvazione nell'app
 
@@ -58,11 +59,11 @@ L'assistente può controllare l'esito con `get_proposal`: `pending`, `executed`,
 
 ## Assistenti connessi
 
-Apri **Impostazioni -> Assistenti connessi** per gestire ogni assistente collegato. Per ognuno vedi l'accesso (**Lettura** o **Proposte di scrittura**), l'ultimo utilizzo e l'attività recente.
+Apri **Impostazioni -> Assistenti connessi** per gestire gli assistenti collegati. Ogni connessione è elencata separatamente, comprese quelle revocate, fino a 50 connessioni. Per ognuna vedi l'accesso (**Lettura** o **Proposte di scrittura**) e l'ultimo utilizzo.
 
 - **Consenti proposte di scrittura** permette a quell'assistente di creare proposte. Ogni proposta richiede comunque la tua approvazione in Tracky.
 - **Passa a sola lettura** toglie questo permesso.
-- **Revoca** blocca subito la lettura del budget e la creazione di proposte da parte dell'assistente, e fa scadere le sue proposte in sospeso.
+- **Revoca** blocca subito quella connessione: non può più leggere il budget né creare proposte. Le sue proposte in sospeso non possono più essere approvate. Le altre connessioni restano attive finché non le revochi anch'esse.
 
 Se la scheda indica "Le proposte di scrittura sono attualmente disabilitate dall'amministratore del server", gli assistenti possono ancora leggere, ma nessuna proposta può essere creata o approvata.
 

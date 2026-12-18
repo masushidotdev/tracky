@@ -135,6 +135,6 @@ process.on('SIGINT', shutdown);
 
 server.listen(EDGE_PORT, EDGE_HOST, () => {
   console.log(
-    `[tracky] Edge proxy listening on http://${EDGE_HOST}:${EDGE_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`,
+    `[tracky] Edge proxy listening on http://${EDGE_HOST}:${(() => { const a = server.address(); return a && typeof a === 'object' ? a.port : EDGE_PORT; })()} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`,
   );
 });

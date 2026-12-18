@@ -5,7 +5,6 @@ import resendTest from '@convex-dev/resend/test';
 import workOSAuthKitTest from '@convex-dev/workos-authkit/test';
 import { convexTest } from 'convex-test';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import authConfig from './auth.config';
 import { api, components, internal } from './_generated/api';
 import { currentDate } from './banking/planActivity';
 import { MCP_ALL_TOOL_NAMES, MCP_SERVER_INSTRUCTIONS } from './mcp/tools';
@@ -21,7 +20,8 @@ vi.hoisted(() => {
 
 const ISSUER = 'https://test-authkit.example.authkit.app';
 const RESOURCE = 'https://www.trytracky.app/mcp';
-const TODAY = currentDate('Europe/Rome');
+// UTC: fixture users have no stored time zone, so their local day is the UTC day (avoids a midnight-in-Rome failure).
+const TODAY = currentDate('UTC');
 
 const modules = import.meta.glob([
   './_generated/*.js',
@@ -380,13 +380,25 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
         params: { name, arguments: {} },
       });
       const text = await res.text();
-      const json = JSON.parse(text) as { result?: { isError?: boolean }; error?: unknown };
-      expect(json.result?.isError === true || json.error !== undefined).toBe(true);
+      expect(res.status).toBe(200);
+      const json = JSON.parse(text) as { error?: { code: number; message: string } };
+      expect(json.error?.code).toBe(-32602);
+      expect(json.error?.message).toBe('Unknown tool');
+      const audited = await t.run(async (ctx) =>
+        ctx.db
+          .query('mcpAuditLog')
+          .withIndex('by_userId_and_grantId_and_createdAtMs', (q) => q.eq('userId', 'user_a'))
+          .order('desc')
+          .first(),
+      );
+      expect(audited).toMatchObject({ tool: 'unknown_tool', outcome: 'invalid' });
       expect(new TextEncoder().encode(text).byteLength).toBeLessThanOrEqual(65_536);
     }
   });
 
-  test('Convex auth: MCP tokens are issued by the AuthKit domain, which convex/auth.config.ts never trusts', () => {
+  test('Convex auth: MCP tokens are issued by the AuthKit domain, which convex/auth.config.ts never trusts', async () => {
+    vi.resetModules();
+    const { default: authConfig } = await import('./auth.config');
     const issuers = authConfig.providers.map((provider) => ('issuer' in provider ? provider.issuer : ''));
     expect(issuers.length).toBeGreaterThan(0);
     for (const issuer of issuers) {
@@ -400,6 +412,27 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
     const t = createTestEnv();
     const { manualAccountId, categoryId } = await seedUserFixtures(t, 'user_a');
     const { bucketId } = await seedPlan(t, 'user_a', String(manualAccountId));
+    await t.run(async (ctx) => {
+      const account = await ctx.db.get('financialAccounts', manualAccountId);
+      if (!account?.providerConnectionId) throw new Error('missing seeded account');
+      const now = Date.now();
+      await ctx.db.insert('transactions', {
+        userId: 'user_a',
+        accountId: manualAccountId,
+        providerConnectionId: account.providerConnectionId,
+        provider: 'manual',
+        dedupeKey: 'manual|p4-wire-seed',
+        status: 'BOOK',
+        direction: 'DBIT',
+        amount: { amountMinor: 1234n, currency: 'EUR' },
+        bookingDate: TODAY,
+        description: 'Seeded wire-format row',
+        classificationKind: 'expense',
+        classificationSource: 'user',
+        importedAtMs: now,
+        updatedAtMs: now,
+      });
+    });
     const token = await mintWorkosToken({ sub: 'user_a' });
     await enableGrantWrite(t, 'user_a', token);
 
@@ -469,7 +502,10 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
       expect(json.result).toBeDefined();
       expect(collectKeys(json).filter((key) => CURSOR_KEY_PATTERN.test(key))).toEqual([]);
       for (const amount of collectAmountValues(json)) {
-        if (amount !== null) expect(typeof amount).toBe('string');
+        if (amount !== null) {
+          expect(typeof amount).toBe('string');
+          expect(amount).toMatch(/^-?\d+$/);
+        }
       }
       if (json.result?.isError !== true) succeeded.push(name);
       const proposalId = json.result?.structuredContent?.proposalId;
@@ -483,7 +519,109 @@ describe('MCP Phase 4: ADR 0028 test plan gaps (wire format, excluded surfaces, 
     expect(proposalIds).toHaveLength(3);
     await check('get_proposal', { proposalId: proposalIds[0] });
 
+    // Populated monetary fields were actually exercised (not only empty lists).
+    const searchJson = await check('search_transactions', { limit: 50 });
+    const searchAmounts = collectAmountValues(searchJson);
+    expect(searchAmounts.length).toBeGreaterThan(0);
+    expect(searchAmounts).toContain('1234');
+    const accountsJson = await check('list_accounts', {});
+    expect(collectAmountValues(accountsJson).length).toBeGreaterThan(0);
+    const budgetJson = await check('get_budget', {});
+    expect(collectAmountValues(budgetJson).length).toBeGreaterThan(0);
+
     // Every one of the 11 tools ran successfully at least once (not just an error envelope).
     expect([...new Set(succeeded)].sort()).toEqual([...MCP_ALL_TOOL_NAMES].sort());
+  });
+});
+
+describe('MCP Phase 4: proposal visibility is scoped to the originating grant', () => {
+  test('a second grant of the same user cannot read or replay another grant proposal', async () => {
+    const t = createTestEnv();
+    const { manualAccountId } = await seedUserFixtures(t, 'user_a');
+    const tokenA = await mintWorkosToken({ sub: 'user_a', sid: 'grant_p4_first', client_id: 'client_grok' });
+    await enableGrantWrite(t, 'user_a', tokenA);
+    const asA = t.withIdentity({ subject: 'user_a' });
+
+    const args = {
+      idempotencyKey: 'p4-grant-scope-0001',
+      accountId: String(manualAccountId),
+      direction: 'DBIT',
+      amountMinor: '1250',
+      currency: 'EUR',
+      bookingDate: TODAY,
+      description: 'Coffee',
+    };
+    const created = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'add_manual_transaction', arguments: args },
+    });
+    const createdJson = (await created.json()) as {
+      result: { isError?: boolean; structuredContent: { proposalId: string } };
+    };
+    expect(createdJson.result.isError).not.toBe(true);
+    const proposalId = createdJson.result.structuredContent.proposalId;
+
+    const own = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'get_proposal', arguments: { proposalId } },
+    });
+    const ownJson = (await own.json()) as { result: { isError?: boolean; structuredContent: { status: string } } };
+    expect(ownJson.result.isError).not.toBe(true);
+    expect(ownJson.result.structuredContent.status).toBe('pending');
+
+    const tokenB = await mintWorkosToken({ sub: 'user_a', sid: 'grant_p4_second', client_id: 'client_muse' });
+    const touch = await rpcCall(t, tokenB, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_profile', arguments: {} },
+    });
+    expect(touch.status).toBe(200);
+    const grants = await asA.query(api.mcp.manage.listMyMcpGrants, {});
+    expect(grants.grants).toHaveLength(2);
+    for (const grant of grants.grants) {
+      await asA.mutation(api.mcp.manage.setMcpGrantWriteAccess, { grantDocId: grant.grantDocId, enableWrite: true });
+    }
+
+    const other = await rpcCall(t, tokenB, {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'get_proposal', arguments: { proposalId } },
+    });
+    const otherText = await other.text();
+    const otherJson = JSON.parse(otherText) as { result: { isError?: boolean; structuredContent: { code?: string } } };
+    expect(otherJson.result.isError).toBe(true);
+    expect(otherJson.result.structuredContent.code).toBe('not_found');
+    expect(otherText).not.toContain('approvalUrl');
+    expect(otherText).not.toContain('Coffee');
+
+    const replay = await rpcCall(t, tokenB, {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: { name: 'add_manual_transaction', arguments: args },
+    });
+    const replayText = await replay.text();
+    const replayJson = JSON.parse(replayText) as { result: { isError?: boolean; structuredContent: { code?: string } } };
+    expect(replayJson.result.isError).toBe(true);
+    expect(replayJson.result.structuredContent.code).toBe('idempotency_conflict');
+    expect(replayText).not.toContain(proposalId);
+
+    const sameGrantReplay = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: { name: 'add_manual_transaction', arguments: args },
+    });
+    const sameJson = (await sameGrantReplay.json()) as {
+      result: { isError?: boolean; structuredContent: { proposalId?: string; replayed?: boolean } };
+    };
+    expect(sameJson.result.isError).not.toBe(true);
+    expect(sameJson.result.structuredContent.proposalId).toBe(proposalId);
   });
 });

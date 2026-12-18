@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { spawn } from 'node:child_process';
 import http from 'node:http';
-import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { isBlockedEdgePath } from '../../docker/edge-path.mjs';
@@ -9,18 +8,6 @@ import { isBlockedEdgePath } from '../../docker/edge-path.mjs';
 const EDGE_SCRIPT = fileURLToPath(new URL('../../docker/edge.mjs', import.meta.url));
 
 type Seen = { method: string; url: string; authorization?: string; body: string };
-
-async function freePort(): Promise<number> {
-  return await new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.once('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const address = srv.address();
-      const port = typeof address === 'object' && address ? address.port : 0;
-      srv.close(() => resolve(port));
-    });
-  });
-}
 
 async function request(
   port: number,
@@ -45,12 +32,12 @@ async function request(
 
 describe('self-host edge proxy (docker/edge.mjs) MCP routing', () => {
   const seen: Array<Seen> = [];
-  let upstream: http.Server;
-  let edge: ReturnType<typeof spawn>;
+  let upstream: http.Server | undefined;
+  let edge: ReturnType<typeof spawn> | undefined;
   let edgePort = 0;
 
   beforeAll(async () => {
-    upstream = http.createServer((req, res) => {
+    const upstreamServer = http.createServer((req, res) => {
       const chunks: Array<Buffer> = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
       req.on('end', () => {
@@ -74,30 +61,55 @@ describe('self-host edge proxy (docker/edge.mjs) MCP routing', () => {
         res.end(JSON.stringify({ path: req.url }));
       });
     });
-    const upstreamPort = await freePort();
-    await new Promise<void>((resolve) => upstream.listen(upstreamPort, '127.0.0.1', resolve));
+    await new Promise<void>((resolve, reject) => {
+      upstreamServer.once('error', reject);
+      upstreamServer.listen(0, '127.0.0.1', resolve);
+    });
+    upstream = upstreamServer;
+    const upstreamAddress = upstreamServer.address();
+    const upstreamPort = typeof upstreamAddress === 'object' && upstreamAddress ? upstreamAddress.port : 0;
 
-    edgePort = await freePort();
-    edge = spawn(process.execPath, [EDGE_SCRIPT], {
+    // Port 0 lets the OS assign a free port, avoiding the allocate-then-rebind race.
+    const child = spawn(process.execPath, [EDGE_SCRIPT], {
       env: {
         ...process.env,
         EDGE_HOST: '127.0.0.1',
-        EDGE_PORT: String(edgePort),
+        EDGE_PORT: '0',
         UPSTREAM_HOST: '127.0.0.1',
         UPSTREAM_PORT: String(upstreamPort),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    edge = child;
 
-    const deadline = Date.now() + 10_000;
-    for (;;) {
-      try {
-        await request(edgePort, 'GET', '/health-probe');
-        break;
-      } catch (error) {
-        if (Date.now() > deadline) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
+    edgePort = await new Promise<number>((resolve, reject) => {
+      let output = '';
+      const timer = setTimeout(() => reject(new Error(`edge proxy did not start: ${output}`)), 10_000);
+      child.once('error', (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+      child.once('exit', (code) => {
+        clearTimeout(timer);
+        reject(new Error(`edge proxy exited early (${String(code)}): ${output}`));
+      });
+      child.stdout.on('data', (chunk: Buffer) => {
+        output += chunk.toString('utf8');
+        const match = /listening on http:\/\/127\.0\.0\.1:(\d+)/.exec(output);
+        if (match) {
+          clearTimeout(timer);
+          resolve(Number(match[1]));
+        }
+      });
+      child.stderr.on('data', (chunk: Buffer) => {
+        output += chunk.toString('utf8');
+      });
+    });
+
+    // Readiness requires the upstream echo, so a foreign listener cannot satisfy it.
+    const probe = await request(edgePort, 'GET', '/edge-readiness-probe', { 'x-mcp-enabled': 'true' });
+    if (probe.status !== 200 || probe.body !== JSON.stringify({ path: '/edge-readiness-probe' })) {
+      throw new Error(`unexpected edge readiness response: ${probe.status} ${probe.body}`);
     }
   }, 20_000);
 
@@ -106,8 +118,16 @@ describe('self-host edge proxy (docker/edge.mjs) MCP routing', () => {
   });
 
   afterAll(async () => {
-    edge.kill('SIGTERM');
-    await new Promise<void>((resolve) => upstream.close(() => resolve()));
+    const child = edge;
+    if (child && child.exitCode === null) {
+      const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+      child.kill('SIGTERM');
+      await exited;
+    }
+    const server = upstream;
+    if (server?.listening) {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 
   test('edge path filter never blocks MCP or protected-resource metadata paths', () => {

@@ -10,6 +10,7 @@ const posthogMock = vi.hoisted(() => ({
   reset: vi.fn(),
   register: vi.fn(),
   opt_in_capturing: vi.fn(),
+  opt_out_capturing: vi.fn(),
   has_opted_out_capturing: vi.fn(() => false),
 }));
 
@@ -29,12 +30,21 @@ const MCP_CALLS: Array<(events: Events) => void> = [
   (e) => e.trackEvent(e.analyticsEvents.csvImportUndone, e.buildCsvImportUndoneProps('mcp', 42)),
 ];
 
-async function loadEvents(options: { vitest: string; enabled?: string; configured?: boolean }): Promise<Events> {
+async function loadEvents(options: {
+  vitest: string;
+  enabled?: string;
+  configured?: boolean;
+  key?: string;
+  apiHost?: string;
+}): Promise<Events> {
   vi.resetModules();
   vi.stubEnv('VITEST', options.vitest);
   vi.stubEnv('VITE_POSTHOG_ENABLED', options.enabled ?? 'true');
-  vi.stubEnv('VITE_POSTHOG_KEY', options.configured === false ? '' : 'phc_test');
-  vi.stubEnv('VITE_POSTHOG_API_HOST', options.configured === false ? '' : 'https://e.trytracky.app');
+  vi.stubEnv('VITE_POSTHOG_KEY', options.key ?? (options.configured === false ? '' : 'phc_test'));
+  vi.stubEnv(
+    'VITE_POSTHOG_API_HOST',
+    options.apiHost ?? (options.configured === false ? '' : 'https://e.trytracky.app'),
+  );
   return await import('./events');
 }
 
@@ -59,13 +69,27 @@ describe('MCP PostHog events: cloud-only and consent-gated (decision 0022 path)'
     events.initAnalytics();
     posthogMock.capture.mockClear();
     emitAll(events);
-    expect(posthogMock.capture.mock.calls.map((call) => call[0])).toEqual([
-      'mcp_first_assistant_connected',
-      'mcp_assistant_write_enabled',
-      'mcp_grant_revoked',
-      'mcp_proposal_decided',
-      'csv_import_undone',
+    expect(posthogMock.capture.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+      ['mcp_first_assistant_connected', undefined],
+      ['mcp_assistant_write_enabled', { client_kind: 'grok' }],
+      ['mcp_grant_revoked', { client_kind: 'muse' }],
+      ['mcp_proposal_decided', { kind: 'csv_import', outcome: 'approved' }],
+      ['csv_import_undone', { source: 'mcp', rows_bucket: '11-50' }],
     ]);
+  });
+
+  test('stops emitting MCP events when consent is withdrawn after analytics was initialized', async () => {
+    const events = await loadEvents({ vitest: 'false' });
+    events.setAnalyticsConsent(true);
+    events.initAnalytics();
+    posthogMock.capture.mockClear();
+    emitAll(events);
+    expect(posthogMock.capture).toHaveBeenCalledTimes(5);
+
+    events.setAnalyticsConsent(false);
+    posthogMock.capture.mockClear();
+    emitAll(events);
+    expect(posthogMock.capture).not.toHaveBeenCalled();
   });
 
   test('emits nothing when consent is unknown or rejected', async () => {
@@ -83,6 +107,24 @@ describe('MCP PostHog events: cloud-only and consent-gated (decision 0022 path)'
 
   test("emits nothing when VITE_POSTHOG_ENABLED is not 'true'", async () => {
     const events = await loadEvents({ vitest: 'false', enabled: 'false' });
+    events.setAnalyticsConsent(true);
+    events.initAnalytics();
+    emitAll(events);
+    expect(posthogMock.init).not.toHaveBeenCalled();
+    expect(posthogMock.capture).not.toHaveBeenCalled();
+  });
+
+  test('emits nothing when enabled but the PostHog key is missing', async () => {
+    const events = await loadEvents({ vitest: 'false', key: '' });
+    events.setAnalyticsConsent(true);
+    events.initAnalytics();
+    emitAll(events);
+    expect(posthogMock.init).not.toHaveBeenCalled();
+    expect(posthogMock.capture).not.toHaveBeenCalled();
+  });
+
+  test('emits nothing when enabled but the PostHog host is missing', async () => {
+    const events = await loadEvents({ vitest: 'false', apiHost: '' });
     events.setAnalyticsConsent(true);
     events.initAnalytics();
     emitAll(events);

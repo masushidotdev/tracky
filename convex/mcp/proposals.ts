@@ -106,6 +106,15 @@ export const createTransactionProposal = internalMutation({
       .first();
 
     if (existing) {
+      // Idempotency keys are scoped to the grant that created the proposal: another
+      // assistant of the same user must not receive the stored preview or approval URL.
+      if (existing.grantId !== args.grantId || existing.clientId !== args.clientId) {
+        return {
+          ok: false as const,
+          code: 'idempotency_conflict' as const,
+          message: 'idempotencyKey was already used by another connection',
+        };
+      }
       if (existing.argsHash !== args.argsHash) {
         return {
           ok: false as const,
@@ -281,6 +290,15 @@ export const createAssignmentProposal = internalMutation({
       .first();
 
     if (existing) {
+      // Idempotency keys are scoped to the grant that created the proposal: another
+      // assistant of the same user must not receive the stored preview or approval URL.
+      if (existing.grantId !== args.grantId || existing.clientId !== args.clientId) {
+        return {
+          ok: false as const,
+          code: 'idempotency_conflict' as const,
+          message: 'idempotencyKey was already used by another connection',
+        };
+      }
       if (existing.argsHash !== args.argsHash) {
         return {
           ok: false as const,
@@ -515,6 +533,13 @@ export const createCsvImportProposal = internalMutation({
       .first();
 
     if (existing) {
+      if (existing.grantId !== args.grantId || existing.clientId !== args.clientId) {
+        return {
+          ok: false as const,
+          code: 'idempotency_conflict' as const,
+          message: 'idempotencyKey was already used by another connection',
+        };
+      }
       if (existing.argsHash !== args.argsHash || existing.kind !== 'propose_csv_import' || !existing.csvImportArgs) {
         return {
           ok: false as const,
@@ -819,6 +844,8 @@ export const getProposalForUser = internalQuery({
     userId: v.string(),
     proposalId: v.string(),
     resourceOrigin: v.string(),
+    grantId: v.optional(v.string()),
+    clientId: v.optional(v.string()),
   },
   returns: v.union(proposalDtoValidator, v.null()),
   handler: async (ctx, args) => {
@@ -829,6 +856,10 @@ export const getProposalForUser = internalQuery({
     if (!normalizedId) return null;
     const row = await ctx.db.get('mcpProposals', normalizedId);
     if (!row || row.userId !== args.userId) return null;
+    // Proposals are visible only to the grant (connection) that created them.
+    if (args.grantId !== undefined && (row.grantId !== args.grantId || row.clientId !== args.clientId)) {
+      return null;
+    }
 
     const status = effectiveProposalStatus(row.status, row.expiresAtMs, Date.now());
     return {

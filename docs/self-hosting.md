@@ -141,9 +141,9 @@ For a public domain (for example `https://tracky.example.com`, `https://convex.e
 
 Tracky ships an optional [Model Context Protocol](https://modelcontextprotocol.io/) server so users can connect their own AI assistant to their budget. It is **off by default**: with `MCP_ENABLED` unset or anything other than `true`, `/mcp`, `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` answer `404`, exactly as if the routes did not exist.
 
-How a request flows: the assistant calls `https://<your-domain>/mcp` -> the built-in edge proxy (`docker/edge.mjs`, port `3000`) forwards it to the Worker -> the Worker route passes it to your Convex HTTP actions at `CONVEX_SITE_ORIGIN` (default `http://127.0.0.1:3211`) -> `convex/mcp/http.ts` verifies the WorkOS token and runs the tool. Assistants never talk to port `3211` directly, and `/cdn-cgi/*` stays blocked by the edge proxy.
+How a request flows: the assistant calls `https://<your-domain>/mcp` -> the built-in edge proxy (`docker/edge.mjs`, port `3000`) forwards it to the Worker -> the Worker route passes it to your Convex HTTP actions at `CONVEX_SITE_ORIGIN` (default `http://127.0.0.1:3211`) -> `convex/mcp/http.ts` verifies the WorkOS token and runs the tool. `/cdn-cgi/*` stays blocked by the edge proxy. Note that the Convex HTTP actions port (`3211`) registers the same `/mcp` and metadata routes: if you publish `3211` or `convex-site.example.com`, those routes are reachable there too, without the Worker's apex-host and query-token checks (token verification and rate limits inside Convex still apply). Apply the same request limits there, or keep `3211` reachable only by your webhook providers.
 
-The server exposes 11 tools. Seven read tools (`list_accounts`, `get_budget`, `search_transactions`, `get_cash_forecast`, `get_long_term_projection` (Pro only), `get_profile`, `list_categories`) plus `get_proposal` (read). Three write tools (`add_manual_transaction`, `assign_to_category`, `propose_csv_import`) never write directly: they create a proposal that expires after 15 minutes, and the user must approve it on `/app/mcp/approve/<proposalId>` while signed in. Every new connection is read-only; the user allows write proposals per assistant in **Settings -> Connected assistants**, where they can also revoke access.
+The server has 11 tools. With writes disabled, `tools/list` shows the seven read tools (`list_accounts`, `get_budget`, `search_transactions`, `get_cash_forecast`, `get_long_term_projection` (Pro only), `get_profile`, `list_categories`); with writes enabled it also shows `get_proposal` (read) and the three write tools. Three write tools (`add_manual_transaction`, `assign_to_category`, `propose_csv_import`) never write directly: they create a proposal that expires after 15 minutes, and the user must approve it on `/app/mcp/approve/<proposalId>` while signed in. Every new connection is read-only; the user allows write proposals per assistant in **Settings -> Connected assistants**, where they can also revoke access.
 
 ### 1. WorkOS dashboard (your own WorkOS environment)
 
@@ -164,7 +164,7 @@ Changing WorkOS settings affects everyone who signs in to that environment, so r
 | `MCP_WRITES_ENABLED` | `app` and Convex backend | `false` | Write proposals. Effective only when `MCP_ENABLED=true` too. When off, only the read tools are listed and write tools return `writes_disabled`. |
 | `WORKOS_AUTHKIT_DOMAIN` | Convex backend | empty | AuthKit domain of your WorkOS environment, with or without `https://`. Required when MCP is enabled. |
 | `MCP_RESOURCE_URL` | Convex backend | empty | Canonical MCP URL, for example `https://tracky.example.com/mcp`. Must equal the WorkOS Resource Indicator. Required when MCP is enabled. |
-| `MCP_ALLOWED_ORIGINS` | Convex backend | empty | Optional comma-separated list of browser `Origin` values allowed to call `/mcp`. Requests with an `Origin` header outside the list get `403`; clients that send no `Origin` are unaffected. |
+| `MCP_ALLOWED_ORIGINS` | Convex backend | empty | Optional comma-separated list of browser `Origin` values allowed to call `/mcp`. A request-origin security check on `/mcp` and the metadata routes: requests with an `Origin` header outside the list get `403`; clients that send no `Origin` are unaffected. It does not add CORS support: browser preflight (`OPTIONS`) is not answered with CORS headers, so browser-based cross-origin clients are not supported. |
 | `CONVEX_SITE_ORIGIN` | `app` | `http://127.0.0.1:3211` | Where the Worker forwards MCP requests. The default works because `app` shares the `backend` network namespace. |
 
 `docker-compose.yml` passes the MCP variables with `${MCP_ENABLED:-false}` and `${MCP_WRITES_ENABLED:-false}`, and `convex-deploy` syncs the backend variables on every start. Add them to `.env` (they are not in `.env.selfhost.example` yet):
@@ -210,7 +210,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/cdn-cgi/  # 404
 docker compose logs convex-deploy | grep 'Syncing Convex env vars'
 ```
 
-If the metadata shows an empty `resource` or `authorization_servers`, `MCP_RESOURCE_URL` or `WORKOS_AUTHKIT_DOMAIN` did not reach the backend: check `.env` and recreate `convex-deploy`.
+If the metadata returns `404` while `MCP_ENABLED=true`, `MCP_RESOURCE_URL` or `WORKOS_AUTHKIT_DOMAIN` is missing on the backend, or `MCP_ENABLED` did not reach the `app` container: check `.env`, then recreate `convex-deploy` and `app`. If `/mcp` returns `503 MCP upstream not configured`, `CONVEX_SITE_ORIGIN` is missing in `app`.
 
 For internet-facing installs, serve `/mcp` and `/.well-known/oauth-protected-resource*` over HTTPS through the same reverse proxy as the app (port `3000`). The edge proxy has no rate limiter, so add request limits for `/mcp` in your reverse proxy if the instance is public.
 
@@ -218,8 +218,9 @@ For internet-facing installs, serve `/mcp` and `/.well-known/oauth-protected-res
 
 - **Stop write proposals only:** set `MCP_WRITES_ENABLED=false` in `.env`, then `docker compose up -d --force-recreate convex-deploy app`. Read tools keep working; pending proposals cannot be approved while writes are off.
 - **Turn MCP off completely:** set `MCP_ENABLED=false` (keep the value explicit, do not just delete the line if it was synced before), then recreate the same services. All MCP routes return `404` again and existing tokens stop working.
-- **Revoke one assistant:** the user opens **Settings -> Connected assistants** and chooses **Revoke**. The block is immediate.
-- **Roll back code:** check out the previous release tag and run `docker compose up -d --build`. Back up `convex-data` first (see [Backups and restore](#backups-and-restore)).
+- **Revoke one connection:** the user opens **Settings -> Connected assistants** and chooses **Revoke** on that connection. Its next request is rejected immediately, and its pending proposals can no longer be approved. Other connections of the same assistant stay active until revoked too.
+- **Roll back code:** prefer the kill switches above. Older releases can refuse to start on data written by a newer one: for example, `v0.5.0` rejects documents that contain the MCP fields `mcpFirstAssistantConnected` or `importBatchId`. To go back to such a release, restore the `convex-data` backup taken before the upgrade (see [Backups and restore](#backups-and-restore)); data written after that backup is lost.
+- **Clearing optional values:** `convex-deploy` skips empty values, so clearing `MCP_RESOURCE_URL`, `WORKOS_AUTHKIT_DOMAIN` or `MCP_ALLOWED_ORIGINS` in `.env` leaves the previously synced backend value in place. To unset one, remove it from the backend, for example `docker compose run --rm --entrypoint ./node_modules/.bin/convex convex-deploy env remove MCP_ALLOWED_ORIGINS` (requires the admin key volume; otherwise use the Convex dashboard). `MCP_ENABLED` and `MCP_WRITES_ENABLED` default to `false` in compose, so setting them to `false` is always synced.
 
 ## Upgrading
 
