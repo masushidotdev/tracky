@@ -71,7 +71,7 @@ export async function isUserDeletedOrDeleting(
  * 1. Account deletion fence (Tracky erasure + WorkOS user.deleted profile status)
  * 2. General authenticated request rate limit (before grant writes)
  * 3. Grant lookup / first-use read-only grant creation / revocation check
- * 4. Scope check (grant scopes intersected with explicit token scopes when present)
+ * 4. Scope check (grant scopes intersected with explicit Tracky token scopes when present)
  * 5. Tool-call rate limit (keyed by full userId:clientId:grantId tuple)
  */
 export const authorizeAndGateCall = internalMutation({
@@ -190,10 +190,15 @@ export const authorizeAndGateCall = internalMutation({
       });
     }
 
-    // Effective scopes: local grant intersected with explicit token scopes (if supplied).
+    // Effective scopes: the token scope claim is an upper bound only when it carries
+    // Tracky scopes (M7). WorkOS Connect issues only standard OIDC scopes (openid,
+    // profile, email, offline_access) to CIMD/DCR clients, so a claim without any
+    // `tracky:*` scope says nothing about Tracky permissions and the local Path B
+    // grant decides alone (decision 0028).
+    const tokenTrackyScopes = args.tokenScopes?.filter((scope) => scope.startsWith('tracky:'));
     const effectiveScopes =
-      args.tokenScopes !== undefined
-        ? scopes.filter((scope) => args.tokenScopes!.includes(scope))
+      tokenTrackyScopes !== undefined && tokenTrackyScopes.length > 0
+        ? scopes.filter((scope) => tokenTrackyScopes.includes(scope))
         : scopes;
 
     if (args.requiredScope && !effectiveScopes.includes(args.requiredScope)) {

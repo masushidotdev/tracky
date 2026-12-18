@@ -768,9 +768,27 @@ describe('MCP Phase 1: Codex review regressions (H1-H4, M3, M4, M7, M11, M12, L1
     expect(json.result.structuredContent.truncated).toBe(true);
   });
 
-  test('M7: explicit token scope lacking tracky:read returns 403 with scope in WWW-Authenticate', async () => {
+  // M7 (revised): a token scope claim is an upper bound only when it carries Tracky scopes.
+  // WorkOS Connect issues only standard OIDC scopes to CIMD/DCR clients (e.g. ChatGPT),
+  // so OIDC-only claims must fall back to the local Path B grant (decision 0028).
+  test('M7: token scope claim with only OIDC scopes uses the local Path B grant for tools/call', async () => {
     const t = createTestEnv();
     const token = await mintWorkosToken({ sub: 'user_m7', sid: 'app_m7', scope: 'email openid' });
+    const res = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'get_profile', arguments: {} },
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { isError?: boolean; structuredContent: { plan: string } } };
+    expect(body.result.isError ?? false).toBe(false);
+    expect(body.result.structuredContent.plan).toBe('free');
+  });
+
+  test('M7: explicit Tracky token scope still acts as an upper bound (tracky:write only denies read)', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_m7b', sid: 'app_m7b', scope: 'openid tracky:write' });
     const res = await rpcCall(t, token, {
       jsonrpc: '2.0',
       id: 1,

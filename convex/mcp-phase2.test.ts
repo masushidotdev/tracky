@@ -941,3 +941,124 @@ describe('MCP Phase 2: Codex review regressions', () => {
     expect(normalizeRouteId('/app/mcp/approve/k57abc123def456')).toBe('/app/mcp/approve/:id');
   });
 });
+
+describe('MCP: OIDC-only token scopes vs explicit Tracky token scopes', () => {
+  async function grantScopesFor(t: ReturnType<typeof createTestEnv>, userId: string) {
+    return await t.run(async (ctx) => {
+      const grants = await ctx.db
+        .query('mcpGrants')
+        .withIndex('by_userId', (q) => q.eq('userId', userId))
+        .collect();
+      return grants.map((g) => g.scopes);
+    });
+  }
+
+  function writeCall(accountId: string, key: string) {
+    return {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: {
+        name: 'add_manual_transaction',
+        arguments: {
+          idempotencyKey: key,
+          accountId,
+          direction: 'DBIT',
+          amountMinor: '1250',
+          currency: 'EUR',
+          bookingDate: TODAY,
+          description: 'Espresso',
+        },
+      },
+    };
+  }
+
+  const profileCall = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_profile', arguments: {} } };
+
+  test('ChatGPT/WorkOS OIDC token (openid profile email offline_access) can read get_profile', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({
+      sub: 'user_oidc',
+      sid: 'app_oidc',
+      scope: 'openid profile email offline_access',
+    });
+    const res = await rpcCall(t, token, profileCall);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { isError?: boolean; structuredContent: { plan: string } } };
+    expect(body.result.isError ?? false).toBe(false);
+    expect(body.result.structuredContent.plan).toBe('free');
+  });
+
+  test('ChatGPT/WorkOS OIDC token is still denied write tools while the local grant is read-only', async () => {
+    const t = createTestEnv();
+    const { cashAcc } = await seedUserFixtures(t, 'user_oidc_ro');
+    const token = await mintWorkosToken({
+      sub: 'user_oidc_ro',
+      sid: 'app_oidc_ro',
+      scope: 'openid profile email offline_access',
+    });
+    const res = await rpcCall(t, token, writeCall(String(cashAcc), 'idem-oidc-readonly-01'));
+    expect(res.status).toBe(403);
+    expect(res.headers.get('www-authenticate')).toContain('insufficient_scope');
+    expect(await grantScopesFor(t, 'user_oidc_ro')).toEqual([['tracky:read']]);
+  });
+
+  test('OIDC token via scp array and empty scope claim also fall back to the local grant', async () => {
+    const t = createTestEnv();
+    for (const claims of [
+      { sub: 'user_scp', sid: 'app_scp', scp: ['openid', 'profile', 'email'] },
+      { sub: 'user_empty', sid: 'app_empty', scope: '' },
+    ]) {
+      const token = await mintWorkosToken(claims);
+      const res = await rpcCall(t, token, profileCall);
+      expect(res.status).toBe(200);
+    }
+  });
+
+  test('token with openid tracky:read narrows a write-enabled local grant to read-only', async () => {
+    const t = createTestEnv();
+    const { cashAcc } = await seedUserFixtures(t, 'user_a');
+    const token = await mintWorkosToken({ sub: 'user_a', scope: 'openid tracky:read' });
+    await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+    await enableWriteOnGrant(t, 'user_a');
+    expect(await grantScopesFor(t, 'user_a')).toEqual([['tracky:read', 'tracky:write']]);
+
+    const readRes = await rpcCall(t, token, profileCall);
+    expect(readRes.status).toBe(200);
+
+    const writeRes = await rpcCall(t, token, writeCall(String(cashAcc), 'idem-narrow-read-01'));
+    expect(writeRes.status).toBe(403);
+    expect(writeRes.headers.get('www-authenticate')).toContain('insufficient_scope');
+  });
+
+  test('token with openid tracky:read tracky:write allows read and write when the local grant has both', async () => {
+    const t = createTestEnv();
+    const { cashAcc } = await seedUserFixtures(t, 'user_a');
+    const token = await mintWorkosToken({ sub: 'user_a', scope: 'openid tracky:read tracky:write' });
+    await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+    await enableWriteOnGrant(t, 'user_a');
+
+    const readRes = await rpcCall(t, token, profileCall);
+    expect(readRes.status).toBe(200);
+
+    const writeRes = await rpcCall(t, token, writeCall(String(cashAcc), 'idem-both-scopes-01'));
+    expect(writeRes.status).toBe(200);
+    const body = (await writeRes.json()) as { result: { isError: boolean; structuredContent: { status: string } } };
+    expect(body.result.isError).toBe(false);
+    expect(body.result.structuredContent.status).toBe('pending');
+  });
+
+  test('OIDC-only token allows write once the user enabled write on the local grant', async () => {
+    const t = createTestEnv();
+    const { cashAcc } = await seedUserFixtures(t, 'user_a');
+    const token = await mintWorkosToken({ sub: 'user_a', scope: 'openid profile email offline_access' });
+    await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+    await enableWriteOnGrant(t, 'user_a');
+
+    const writeRes = await rpcCall(t, token, writeCall(String(cashAcc), 'idem-oidc-write-01'));
+    expect(writeRes.status).toBe(200);
+    const body = (await writeRes.json()) as { result: { isError: boolean; structuredContent: { status: string } } };
+    expect(body.result.isError).toBe(false);
+    expect(body.result.structuredContent.status).toBe('pending');
+  });
+});
