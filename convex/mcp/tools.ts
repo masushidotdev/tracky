@@ -1153,6 +1153,9 @@ export async function executeMcpTool(
           userId,
           proposalId: parsed.data.proposalId,
           resourceOrigin: executionContext?.resourceOrigin ?? '',
+          ...(executionContext
+            ? { grantId: executionContext.grantId, clientId: executionContext.clientId }
+            : {}),
         });
         if (!proposal) {
           return { ok: false, code: 'not_found', message: 'Proposal not found' };
