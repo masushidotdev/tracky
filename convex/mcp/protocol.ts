@@ -35,15 +35,26 @@ export function jsonRpcError(id: JsonRpcId | null, code: number, message: string
   };
 }
 
-export function buildInitializeResult(requestedVersion: unknown) {
+export function buildInitializeResult(requestedVersion: unknown, resourceOrigin: string) {
+  const protocolVersion = negotiateProtocolVersion(requestedVersion);
+  const supportsIcons = protocolVersion === '2025-11-25' && resourceOrigin.startsWith('https://');
   return {
-    protocolVersion: negotiateProtocolVersion(requestedVersion),
+    protocolVersion,
     capabilities: {
       tools: { listChanged: false },
     },
     serverInfo: {
       name: 'tracky',
+      title: 'Tracky',
       version: '0.6.0',
+      ...(supportsIcons && {
+        websiteUrl: resourceOrigin,
+        icons: ['192x192', '512x512'].map((size) => ({
+          src: `${resourceOrigin}/android-chrome-${size}.png`,
+          mimeType: 'image/png',
+          sizes: [size],
+        })),
+      }),
     },
     instructions: MCP_SERVER_INSTRUCTIONS,
   };

@@ -191,6 +191,48 @@ describe('MCP Phase 1: flag, metadata, protocol, and security headers', () => {
     expect(foreignOrigin.status).toBe(403);
   });
 
+  test('initialize advertises the Tracky icons from the configured HTTPS origin', async () => {
+    const origin = 'https://budget.example:8443';
+    process.env.MCP_RESOURCE_URL = `${origin}/mcp`;
+    const token = await mintWorkosToken({ aud: process.env.MCP_RESOURCE_URL });
+    const res = await rpcCall(createTestEnv(), token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25' },
+    });
+    expect(await res.json()).toMatchObject({
+      result: {
+        serverInfo: {
+          name: 'tracky',
+          title: 'Tracky',
+          websiteUrl: origin,
+          icons: [
+            { src: `${origin}/android-chrome-192x192.png`, mimeType: 'image/png', sizes: ['192x192'] },
+            { src: `${origin}/android-chrome-512x512.png`, mimeType: 'image/png', sizes: ['512x512'] },
+          ],
+        },
+      },
+    });
+  });
+
+  test.each([
+    ['2025-06-18', RESOURCE],
+    ['2025-11-25', 'http://localhost:3000/mcp'],
+  ])('omits icon URLs for %s on %s', async (protocolVersion, resource) => {
+    process.env.MCP_RESOURCE_URL = resource;
+    const token = await mintWorkosToken({ aud: resource });
+    const res = await rpcCall(createTestEnv(), token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion },
+    });
+    const body = await res.json();
+    expect(body).toMatchObject({ result: { protocolVersion, serverInfo: { name: 'tracky' } } });
+    expect(body).not.toHaveProperty('result.serverInfo.icons');
+  });
+
   test('handles initialize, notifications/initialized, ping, GET/DELETE 405, and unsupported version', async () => {
     const t = createTestEnv();
     const token = await mintWorkosToken({ sub: 'user_a' });
