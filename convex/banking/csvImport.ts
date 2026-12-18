@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
-import { computeDedupeKey } from '../lib/csvDedupe';
+import { computeDedupeKey, matchesExistingTransactionContent } from '../lib/csvDedupe';
 import { entitlementsForTier, resolveTier } from '../lib/entitlements';
 import { JEV_IMPORT } from '../lib/jevThresholds';
 import { localDate, resolveTimeZone } from '../lib/localDate';
@@ -140,6 +140,7 @@ export async function importManualTransactionsBatchCore(
   // explicit classification kind never reach triage (see prepared below).
   const triageTransactionIds: Array<Id<'transactions'>> = [];
   const seenDedupeKeys = new Set<string>();
+  const existingByBookingDate = new Map<string, Array<Doc<'transactions'>>>();
   const failed: Array<{ index: number; reason: string }> = [];
   let activeBatchId: Id<'csvImports'> | undefined = existingBatch?._id;
   let imported = 0;
@@ -196,6 +197,30 @@ export async function importManualTransactionsBatchCore(
         )
         .unique();
       if (existing) {
+        skippedDuplicates += 1;
+        continue;
+      }
+
+      let sameDateTransactions = existingByBookingDate.get(row.bookingDate);
+      if (sameDateTransactions === undefined) {
+        sameDateTransactions = await ctx.db
+          .query('transactions')
+          .withIndex('by_userId_and_accountId_and_bookingDate', (q) =>
+            q.eq('userId', args.userId).eq('accountId', account._id).eq('bookingDate', row.bookingDate),
+          )
+          .collect();
+        existingByBookingDate.set(row.bookingDate, sameDateTransactions);
+      }
+      if (
+        sameDateTransactions.some((tx) =>
+          matchesExistingTransactionContent(tx, {
+            direction: row.direction,
+            amountMinor: row.amount.amountMinor,
+            currency: row.amount.currency,
+            description,
+          }),
+        )
+      ) {
         skippedDuplicates += 1;
         continue;
       }

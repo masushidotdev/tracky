@@ -249,8 +249,8 @@ beforeEach(() => {
 });
 
 describe('MCP Phase 3: CSV import proposal & Undo import', () => {
-  test('tool catalog includes propose_csv_import (11 total) and respects MCP_WRITES_ENABLED kill switch', async () => {
-    expect(MCP_ALL_TOOL_NAMES).toHaveLength(11);
+  test('tool catalog includes propose_csv_import (12 total) and respects MCP_WRITES_ENABLED kill switch', async () => {
+    expect(MCP_ALL_TOOL_NAMES).toHaveLength(12);
     expect(MCP_ALL_TOOL_NAMES).toContain('propose_csv_import');
     expect(MCP_SERVER_INSTRUCTIONS).toContain('propose_csv_import');
 
@@ -286,7 +286,7 @@ describe('MCP Phase 3: CSV import proposal & Undo import', () => {
     process.env.MCP_WRITES_ENABLED = 'true';
     const listEnabled = await rpcCall(t, token, { jsonrpc: '2.0', id: 3, method: 'tools/list' });
     const listEnabledJson = (await listEnabled.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listEnabledJson.result.tools).toHaveLength(11);
+    expect(listEnabledJson.result.tools).toHaveLength(12);
     expect(listEnabledJson.result.tools.map((x) => x.name)).toContain('propose_csv_import');
   });
 

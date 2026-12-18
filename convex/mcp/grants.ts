@@ -6,9 +6,13 @@ import { mcpRateLimiter } from './rateLimits';
 import { sanitizeUntrustedText } from './sanitize';
 import type { QueryCtx } from '../_generated/server';
 
-export type McpScope = 'tracky:read' | 'tracky:write';
+export type McpScope = 'tracky:read' | 'tracky:write' | 'tracky:direct_write';
 
-const scopeValidator = v.union(v.literal('tracky:read'), v.literal('tracky:write'));
+export const scopeValidator = v.union(
+  v.literal('tracky:read'),
+  v.literal('tracky:write'),
+  v.literal('tracky:direct_write'),
+);
 const outcomeValidator = v.union(
   v.literal('ok'),
   v.literal('denied'),
@@ -25,6 +29,7 @@ export const auditToolNameValidator = v.union(
   v.literal('get_long_term_projection'),
   v.literal('get_profile'),
   v.literal('list_categories'),
+  v.literal('create_manual_account'),
   v.literal('add_manual_transaction'),
   v.literal('assign_to_category'),
   v.literal('propose_csv_import'),
@@ -42,6 +47,7 @@ export type AuditToolName =
   | 'get_long_term_projection'
   | 'get_profile'
   | 'list_categories'
+  | 'create_manual_account'
   | 'add_manual_transaction'
   | 'assign_to_category'
   | 'propose_csv_import'

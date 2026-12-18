@@ -1117,7 +1117,9 @@ export default defineSchema({
     grantId: v.string(),
     clientId: v.string(),
     clientName: v.optional(v.string()),
-    scopes: v.array(v.union(v.literal('tracky:read'), v.literal('tracky:write'))),
+    scopes: v.array(
+      v.union(v.literal('tracky:read'), v.literal('tracky:write'), v.literal('tracky:direct_write')),
+    ),
     createdAtMs: v.number(),
     lastUsedAtMs: v.number(),
     revokedAtMs: v.optional(v.number()),
@@ -1157,6 +1159,7 @@ export default defineSchema({
     idempotencyKey: v.string(),
     argsHash: v.string(),
     kind: v.union(
+      v.literal('create_manual_account'),
       v.literal('add_manual_transaction'),
       v.literal('assign_to_category'),
       v.literal('propose_csv_import'),
@@ -1168,6 +1171,22 @@ export default defineSchema({
       v.literal('expired'),
     ),
     preview: v.string(),
+    accountArgs: v.optional(
+      v.object({
+        name: v.string(),
+        accountType: v.union(
+          v.literal('CASH'),
+          v.literal('CARD'),
+          v.literal('CACC'),
+          v.literal('SVGS'),
+          v.literal('INVS'),
+          v.literal('ASST'),
+        ),
+        currency: v.string(),
+        alias: v.optional(v.string()),
+        initialBalanceMinor: v.optional(v.int64()),
+      }),
+    ),
     transactionArgs: v.optional(
       v.object({
         accountId: v.id('financialAccounts'),
