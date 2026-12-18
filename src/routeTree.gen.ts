@@ -88,6 +88,7 @@ import { Route as AuthenticatedAppAppSettingsDeletingRouteImport } from './route
 import { Route as AuthenticatedAppAppSettingsImportRouteImport } from './routes/_authenticated/_app/app/settings/import'
 import { Route as AuthenticatedAppAppSubscriptionsIndexRouteImport } from './routes/_authenticated/_app/app/subscriptions/index'
 import { Route as AuthenticatedAppAppSubscriptionsCreateRouteImport } from './routes/_authenticated/_app/app/subscriptions/create'
+import { Route as AuthenticatedAppAppMcpApproveProposalIdRouteImport } from './routes/_authenticated/_app/app/mcp/approve/$proposalId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -518,6 +519,12 @@ const AuthenticatedAppAppSubscriptionsCreateRoute =
     path: '/app/subscriptions/create',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAppMcpApproveProposalIdRoute =
+  AuthenticatedAppAppMcpApproveProposalIdRouteImport.update({
+    id: '/app/mcp/approve/$proposalId',
+    path: '/app/mcp/approve/$proposalId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -597,6 +604,7 @@ export interface FileRoutesByFullPath {
   '/app/docs/': typeof AuthenticatedAppAppDocsIndexRoute
   '/app/settings/': typeof AuthenticatedAppAppSettingsIndexRoute
   '/app/subscriptions/': typeof AuthenticatedAppAppSubscriptionsIndexRoute
+  '/app/mcp/approve/$proposalId': typeof AuthenticatedAppAppMcpApproveProposalIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -674,6 +682,7 @@ export interface FileRoutesByTo {
   '/app/docs': typeof AuthenticatedAppAppDocsIndexRoute
   '/app/settings': typeof AuthenticatedAppAppSettingsIndexRoute
   '/app/subscriptions': typeof AuthenticatedAppAppSubscriptionsIndexRoute
+  '/app/mcp/approve/$proposalId': typeof AuthenticatedAppAppMcpApproveProposalIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -756,6 +765,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/app/docs/': typeof AuthenticatedAppAppDocsIndexRoute
   '/_authenticated/_app/app/settings/': typeof AuthenticatedAppAppSettingsIndexRoute
   '/_authenticated/_app/app/subscriptions/': typeof AuthenticatedAppAppSubscriptionsIndexRoute
+  '/_authenticated/_app/app/mcp/approve/$proposalId': typeof AuthenticatedAppAppMcpApproveProposalIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -837,6 +847,7 @@ export interface FileRouteTypes {
     | '/app/docs/'
     | '/app/settings/'
     | '/app/subscriptions/'
+    | '/app/mcp/approve/$proposalId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -914,6 +925,7 @@ export interface FileRouteTypes {
     | '/app/docs'
     | '/app/settings'
     | '/app/subscriptions'
+    | '/app/mcp/approve/$proposalId'
   id:
     | '__root__'
     | '/'
@@ -995,6 +1007,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/app/docs/'
     | '/_authenticated/_app/app/settings/'
     | '/_authenticated/_app/app/subscriptions/'
+    | '/_authenticated/_app/app/mcp/approve/$proposalId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1608,6 +1621,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAppSubscriptionsCreateRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/app/mcp/approve/$proposalId': {
+      id: '/_authenticated/_app/app/mcp/approve/$proposalId'
+      path: '/app/mcp/approve/$proposalId'
+      fullPath: '/app/mcp/approve/$proposalId'
+      preLoaderRoute: typeof AuthenticatedAppAppMcpApproveProposalIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -1674,6 +1694,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAppSubscriptionsCreateRoute: typeof AuthenticatedAppAppSubscriptionsCreateRoute
   AuthenticatedAppAppAccountsIndexRoute: typeof AuthenticatedAppAppAccountsIndexRoute
   AuthenticatedAppAppSubscriptionsIndexRoute: typeof AuthenticatedAppAppSubscriptionsIndexRoute
+  AuthenticatedAppAppMcpApproveProposalIdRoute: typeof AuthenticatedAppAppMcpApproveProposalIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -1698,6 +1719,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAppAccountsIndexRoute: AuthenticatedAppAppAccountsIndexRoute,
   AuthenticatedAppAppSubscriptionsIndexRoute:
     AuthenticatedAppAppSubscriptionsIndexRoute,
+  AuthenticatedAppAppMcpApproveProposalIdRoute:
+    AuthenticatedAppAppMcpApproveProposalIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

@@ -386,7 +386,7 @@ export async function handleMcpRequest(
       return jsonResponse(jsonRpcSuccess(rpcId, {}), 200);
     }
     case 'tools/list': {
-      return jsonResponse(jsonRpcSuccess(rpcId, buildToolsListResult()), 200);
+      return jsonResponse(jsonRpcSuccess(rpcId, buildToolsListResult(config.writesEnabled)), 200);
     }
     case 'tools/call': {
       if (!toolNameParam || !descriptor) {
@@ -401,11 +401,32 @@ export async function handleMcpRequest(
         });
         return jsonResponse(jsonRpcError(rpcId, -32602, 'Unknown tool'), 200);
       }
+      if (descriptor.scope === 'tracky:write' && !config.writesEnabled) {
+        await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
+          userId: verified.userId,
+          grantId: verified.grantId,
+          clientId: verified.clientId,
+          tool: descriptor.name,
+          outcome: 'denied',
+          jti: verified.jti,
+          requestId,
+        });
+        return jsonResponse(
+          jsonRpcSuccess(rpcId, buildToolCallError('writes_disabled', 'MCP writes are currently disabled')),
+          200,
+        );
+      }
       const result = await executeMcpTool(
         ctx,
         verified.userId,
         descriptor.name,
         rpc.params?.arguments,
+        {
+          grantId: verified.grantId,
+          clientId: verified.clientId,
+          clientName: gate.clientName,
+          resourceOrigin: config.resourceOrigin,
+        },
       );
       await ctx.runMutation(internal.mcp.grants.recordAuditLog, {
         userId: verified.userId,
@@ -414,11 +435,16 @@ export async function handleMcpRequest(
         tool: descriptor.name,
         outcome: result.ok
           ? 'ok'
-          : result.code === 'invalid_arguments'
+          : result.code === 'invalid_arguments' || result.code === 'idempotency_conflict'
             ? 'invalid'
-            : result.code === 'not_found'
+            : result.code === 'not_found' || result.code === 'writes_disabled'
               ? 'denied'
               : 'error',
+        ...(result.ok && result.auditMeta?.entityId ? { entityId: result.auditMeta.entityId } : {}),
+        ...(result.ok && result.auditMeta?.amountMinor !== undefined
+          ? { amountMinor: result.auditMeta.amountMinor }
+          : {}),
+        ...(result.ok && result.auditMeta?.currency ? { currency: result.auditMeta.currency } : {}),
         jti: verified.jti,
         requestId,
       });

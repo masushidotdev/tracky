@@ -38,7 +38,11 @@ export function OnboardingMilestoneFlusher() {
   const signupEmittedRef = React.useRef(false);
 
   const pending = settings?.onboardingMilestones?.pendingClientEvents;
-  const hasPending = Boolean(pending?.firstBankAccountConnected || pending?.firstTransactionBank);
+  const hasPending = Boolean(
+    pending?.firstBankAccountConnected ||
+      pending?.firstTransactionBank ||
+      pending?.mcpFirstAssistantConnected,
+  );
   const needsSignupClaim =
     settings !== undefined &&
     settings.onboardingMilestones?.signupAtMs === undefined &&
@@ -112,6 +116,9 @@ export function OnboardingMilestoneFlusher() {
             }
             if (claimed.firstTransactionBank) {
               trackEvent(analyticsEvents.firstTransactionCreated, buildFirstTransactionCreatedProps('bank'));
+            }
+            if (claimed.mcpFirstAssistantConnected) {
+              trackEvent(analyticsEvents.mcpFirstAssistantConnected);
             }
           })
           .catch(() => {

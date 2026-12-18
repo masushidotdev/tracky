@@ -49,9 +49,10 @@ export function buildInitializeResult(requestedVersion: unknown) {
   };
 }
 
-export function buildToolsListResult() {
+export function buildToolsListResult(writesEnabled = false) {
+  const visibleTools = writesEnabled ? MCP_TOOLS : MCP_TOOLS.filter((tool) => tool.phase === 1);
   return {
-    tools: MCP_TOOLS.map((tool) => ({
+    tools: visibleTools.map((tool) => ({
       name: tool.name,
       title: tool.title,
       description: tool.description,

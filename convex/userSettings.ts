@@ -70,6 +70,7 @@ export const claimPendingOnboardingMilestones = mutation({
   returns: v.object({
     firstBankAccountConnected: v.boolean(),
     firstTransactionBank: v.boolean(),
+    mcpFirstAssistantConnected: v.boolean(),
   }),
   handler: async (ctx) => {
     const user = await requireAuthUser(ctx);
@@ -77,8 +78,13 @@ export const claimPendingOnboardingMilestones = mutation({
     const pending = existing?.onboardingMilestones?.pendingClientEvents;
     const firstBankAccountConnected = Boolean(pending?.firstBankAccountConnected);
     const firstTransactionBank = Boolean(pending?.firstTransactionBank);
-    if (!existing || (!firstBankAccountConnected && !firstTransactionBank)) {
-      return { firstBankAccountConnected: false, firstTransactionBank: false };
+    const mcpFirstAssistantConnected = Boolean(pending?.mcpFirstAssistantConnected);
+    if (!existing || (!firstBankAccountConnected && !firstTransactionBank && !mcpFirstAssistantConnected)) {
+      return {
+        firstBankAccountConnected: false,
+        firstTransactionBank: false,
+        mcpFirstAssistantConnected: false,
+      };
     }
 
     await ctx.db.patch('userSettings', existing._id, {
@@ -89,7 +95,7 @@ export const claimPendingOnboardingMilestones = mutation({
       updatedAtMs: Date.now(),
     });
 
-    return { firstBankAccountConnected, firstTransactionBank };
+    return { firstBankAccountConnected, firstTransactionBank, mcpFirstAssistantConnected };
   },
 });
 

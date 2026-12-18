@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from '../_generated/server';
+import type { QueryCtx } from '../_generated/server';
 import { isAccountDeletionStarted } from '../lib/accountDeletionGuard';
 import { resolveTimeZone } from '../lib/localDate';
 import { mcpRateLimiter } from './rateLimits';
@@ -24,6 +25,11 @@ export const auditToolNameValidator = v.union(
   v.literal('get_long_term_projection'),
   v.literal('get_profile'),
   v.literal('list_categories'),
+  v.literal('add_manual_transaction'),
+  v.literal('assign_to_category'),
+  v.literal('get_proposal'),
+  v.literal('approve_proposal'),
+  v.literal('reject_proposal'),
   v.literal('unknown_tool'),
 );
 
@@ -35,12 +41,17 @@ export type AuditToolName =
   | 'get_long_term_projection'
   | 'get_profile'
   | 'list_categories'
+  | 'add_manual_transaction'
+  | 'assign_to_category'
+  | 'get_proposal'
+  | 'approve_proposal'
+  | 'reject_proposal'
   | 'unknown_tool';
 
 const RATE_LIMIT_AUDIT_COALESCE_MS = 10_000;
 
-async function isUserDeletedOrDeleting(
-  ctx: Parameters<typeof isAccountDeletionStarted>[0],
+export async function isUserDeletedOrDeleting(
+  ctx: Pick<QueryCtx, 'db'>,
   userId: string,
 ): Promise<boolean> {
   if (await isAccountDeletionStarted(ctx, userId)) {
@@ -70,11 +81,13 @@ export const authorizeAndGateCall = internalMutation({
     tokenScopes: v.optional(v.array(v.string())),
     requiredScope: v.optional(scopeValidator),
     applyToolRateLimit: v.boolean(),
+    rateLimitKind: v.optional(v.union(v.literal('read'), v.literal('proposal'))),
   },
   returns: v.union(
     v.object({
       ok: v.literal(true),
       grantId: v.string(),
+      clientName: v.optional(v.string()),
       scopes: v.array(scopeValidator),
     }),
     v.object({
@@ -116,6 +129,10 @@ export const authorizeAndGateCall = internalMutation({
 
     let scopes: Array<McpScope>;
     if (!existing) {
+      const priorGrant = await ctx.db
+        .query('mcpGrants')
+        .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+        .first();
       // Path B (decision 0028): new grants start read-only by default.
       scopes = ['tracky:read'];
       await ctx.db.insert('mcpGrants', {
@@ -127,6 +144,25 @@ export const authorizeAndGateCall = internalMutation({
         createdAtMs: now,
         lastUsedAtMs: now,
       });
+      if (!priorGrant) {
+        const settings = await ctx.db
+          .query('userSettings')
+          .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+          .unique();
+        if (settings && settings.onboardingMilestones?.firstMcpAssistantAtMs === undefined) {
+          await ctx.db.patch('userSettings', settings._id, {
+            onboardingMilestones: {
+              ...settings.onboardingMilestones,
+              firstMcpAssistantAtMs: now,
+              pendingClientEvents: {
+                ...settings.onboardingMilestones?.pendingClientEvents,
+                mcpFirstAssistantConnected: true,
+              },
+            },
+            updatedAtMs: now,
+          });
+        }
+      }
     } else {
       if (existing.revokedAtMs !== undefined) {
         return { ok: false as const, reason: 'revoked' as const };
@@ -149,7 +185,10 @@ export const authorizeAndGateCall = internalMutation({
     }
 
     if (args.applyToolRateLimit) {
-      const grantLimit = await mcpRateLimiter.limit(ctx, 'mcpReadPerGrant', { key: grantTupleKey });
+      const isProposal = args.rateLimitKind === 'proposal';
+      const grantBucket = isProposal ? 'mcpProposalPerGrant' : 'mcpReadPerGrant';
+      const userBucket = isProposal ? 'mcpProposalPerUser' : 'mcpReadPerUser';
+      const grantLimit = await mcpRateLimiter.limit(ctx, grantBucket, { key: grantTupleKey });
       if (!grantLimit.ok) {
         return {
           ok: false as const,
@@ -157,7 +196,7 @@ export const authorizeAndGateCall = internalMutation({
           retryAfterMs: grantLimit.retryAfter,
         };
       }
-      const userLimit = await mcpRateLimiter.limit(ctx, 'mcpReadPerUser', { key: args.userId });
+      const userLimit = await mcpRateLimiter.limit(ctx, userBucket, { key: args.userId });
       if (!userLimit.ok) {
         return {
           ok: false as const,
@@ -167,7 +206,13 @@ export const authorizeAndGateCall = internalMutation({
       }
     }
 
-    return { ok: true as const, grantId: args.grantId, scopes: effectiveScopes };
+    const resolvedClientName = existing?.clientName ?? cleanClientName;
+    return {
+      ok: true as const,
+      grantId: args.grantId,
+      ...(resolvedClientName ? { clientName: resolvedClientName } : {}),
+      scopes: effectiveScopes,
+    };
   },
 });
 
@@ -178,6 +223,9 @@ export const recordAuditLog = internalMutation({
     clientId: v.string(),
     tool: auditToolNameValidator,
     outcome: outcomeValidator,
+    entityId: v.optional(v.string()),
+    amountMinor: v.optional(v.int64()),
+    currency: v.optional(v.string()),
     jti: v.optional(v.string()),
     requestId: v.string(),
   },
@@ -213,6 +261,9 @@ export const recordAuditLog = internalMutation({
       clientId: args.clientId,
       tool: args.tool,
       outcome: args.outcome,
+      ...(args.entityId ? { entityId: args.entityId } : {}),
+      ...(args.amountMinor !== undefined ? { amountMinor: args.amountMinor } : {}),
+      ...(args.currency ? { currency: args.currency } : {}),
       ...(args.jti ? { jti: args.jti } : {}),
       requestId: args.requestId,
       createdAtMs: now,

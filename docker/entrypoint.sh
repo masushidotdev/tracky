@@ -26,6 +26,7 @@ const optional = [
   'APP_PUBLIC_URL',
   'CONVEX_SITE_ORIGIN',
   'MCP_ENABLED',
+  'MCP_WRITES_ENABLED',
 ];
 
 const missing = required.filter((key) => !process.env[key] || !process.env[key].trim());

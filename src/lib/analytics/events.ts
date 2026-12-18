@@ -63,6 +63,10 @@ export const analyticsEvents = {
   accountDeletionFeedbackSubmitted: 'account_deletion_feedback_submitted',
   accountDeletionCancelled: 'account_deletion_cancelled',
   trackingConsentChanged: 'tracking_consent_changed',
+  mcpFirstAssistantConnected: 'mcp_first_assistant_connected',
+  mcpAssistantWriteEnabled: 'mcp_assistant_write_enabled',
+  mcpGrantRevoked: 'mcp_grant_revoked',
+  mcpProposalDecided: 'mcp_proposal_decided',
   commandMenuOpened: 'command_menu_opened',
   notificationOpened: 'notification_opened',
   upgradeCtaClicked: 'upgrade_cta_clicked',
@@ -646,4 +650,33 @@ export function buildDemoCtaClickedProps(params: {
     cta: assertDemoCta(record.cta),
     placement: assertDemoPlacement(record.placement),
   };
+}
+
+export type McpClientKind = 'grok' | 'muse' | 'dot' | 'other';
+
+// Maps a client identifier to a fixed enum allowlist; never sends free-text client names to PostHog (decision 0028).
+export function classifyMcpClientKind(clientId: string): McpClientKind {
+  const normalized = clientId.trim().toLowerCase();
+  if (normalized.includes('grok') || normalized.includes('x.ai')) return 'grok';
+  if (normalized.includes('muse') || normalized.includes('meta.ai')) return 'muse';
+  if (normalized.includes('dot') || normalized.includes('openai') || normalized.includes('chatgpt')) return 'dot';
+  return 'other';
+}
+
+export function buildMcpAssistantWriteEnabledProps(clientId: string) {
+  return { client_kind: classifyMcpClientKind(clientId) } as const;
+}
+
+export function buildMcpGrantRevokedProps(clientId: string) {
+  return { client_kind: classifyMcpClientKind(clientId) } as const;
+}
+
+export function buildMcpProposalDecidedProps(
+  kind: 'add_manual_transaction' | 'assign_to_category',
+  outcome: 'approved' | 'rejected',
+) {
+  return {
+    kind: kind === 'add_manual_transaction' ? ('transaction' as const) : ('assignment' as const),
+    outcome,
+  } as const;
 }
