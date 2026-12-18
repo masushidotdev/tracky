@@ -3,13 +3,36 @@ export const MAX_PAST_TX_DAYS = 366;
 export const MAX_FUTURE_TX_DAYS = 31;
 export const MAX_PAST_PERIOD_MONTHS = 1;
 export const MAX_FUTURE_PERIOD_MONTHS = 12;
+export const MAX_INT64 = 9_223_372_036_854_775_807n;
+
+const ZERO_DECIMAL_CURRENCIES = new Set([
+  'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
+  'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+]);
+
+const THREE_DECIMAL_CURRENCIES = new Set([
+  'BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND',
+]);
+
+export function currencyMinorExponent(currency: string): number {
+  const code = currency.toUpperCase();
+  if (ZERO_DECIMAL_CURRENCIES.has(code)) return 0;
+  if (THREE_DECIMAL_CURRENCIES.has(code)) return 3;
+  return 2;
+}
 
 export function formatMinorAmountForPreview(amountMinor: bigint, currency: string): string {
+  const code = currency.toUpperCase();
+  const exponent = currencyMinorExponent(code);
   const negative = amountMinor < 0n;
   const abs = negative ? -amountMinor : amountMinor;
-  const major = abs / 100n;
-  const minor = (abs % 100n).toString().padStart(2, '0');
-  return `${negative ? '-' : ''}${major.toString()}.${minor} ${currency}`;
+  if (exponent === 0) {
+    return `${negative ? '-' : ''}${abs.toString()} ${code}`;
+  }
+  const factor = 10n ** BigInt(exponent);
+  const major = abs / factor;
+  const minor = (abs % factor).toString().padStart(exponent, '0');
+  return `${negative ? '-' : ''}${major.toString()}.${minor} ${code}`;
 }
 
 export function addDaysToIsoDate(isoDate: string, deltaDays: number): string {

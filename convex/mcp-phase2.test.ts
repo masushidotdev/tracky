@@ -5,17 +5,20 @@ import resendTest from '@convex-dev/resend/test';
 import workOSAuthKitTest from '@convex-dev/workos-authkit/test';
 import { convexTest } from 'convex-test';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { api, components, internal } from './_generated/api';
-import schema from './schema';
-import { MCP_ALL_TOOL_NAMES, MCP_PHASE1_TOOL_NAMES, MCP_SERVER_INSTRUCTIONS } from './mcp/tools';
-import { clearJwksCacheForTests } from './mcp/verify';
-import type { Jwk } from './mcp/verify';
 import {
   buildMcpAssistantWriteEnabledProps,
   buildMcpGrantRevokedProps,
   buildMcpProposalDecidedProps,
   classifyMcpClientKind,
+  normalizeRouteId,
 } from '../src/lib/analytics/events';
+import { api, components, internal } from './_generated/api';
+import schema from './schema';
+import { currentDate } from './banking/planActivity';
+import { addDaysToIsoDate, addMonthsToPeriod, formatMinorAmountForPreview } from './mcp/proposalHelpers';
+import { MCP_ALL_TOOL_NAMES, MCP_PHASE1_TOOL_NAMES, MCP_SERVER_INSTRUCTIONS } from './mcp/tools';
+import { clearJwksCacheForTests } from './mcp/verify';
+import type { Jwk } from './mcp/verify';
 
 vi.hoisted(() => {
   process.env.WORKOS_CLIENT_ID ??= 'client_test';
@@ -25,6 +28,10 @@ vi.hoisted(() => {
 
 const ISSUER = 'https://test-authkit.example.authkit.app';
 const RESOURCE = 'https://www.trytracky.app/mcp';
+const TODAY = currentDate('Europe/Rome');
+const FUTURE_DATE = addDaysToIsoDate(TODAY, 7);
+const CURRENT_PERIOD = TODAY.slice(0, 7);
+const PLAN_START_PERIOD = addMonthsToPeriod(CURRENT_PERIOD, -1);
 
 const modules = import.meta.glob([
   './_generated/*.js',
@@ -161,7 +168,7 @@ async function seedUserFixtures(t: ReturnType<typeof createTestEnv>, userId: str
       provider: 'manual',
       balanceType: 'CLBD',
       amount: { amountMinor: 50000n, currency: 'EUR' },
-      referenceDate: '2026-12-18',
+      referenceDate: TODAY,
       fetchedAtMs: now,
     });
 
@@ -201,7 +208,7 @@ async function seedUserFixtures(t: ReturnType<typeof createTestEnv>, userId: str
       userId,
       name: 'Main Plan',
       currency: 'EUR',
-      startPeriod: '2026-01',
+      startPeriod: PLAN_START_PERIOD,
       accountIds: [cashAcc],
       isDefault: true,
       sortOrder: 0,
@@ -327,7 +334,7 @@ describe('MCP Phase 2: kill switch, tools/list, and Path B read-only default', (
           direction: 'DBIT',
           amountMinor: '1250',
           currency: 'EUR',
-          bookingDate: '2026-12-18',
+          bookingDate: TODAY,
           description: 'Coffee',
         },
       },
@@ -359,7 +366,7 @@ describe('MCP Phase 2: kill switch, tools/list, and Path B read-only default', (
           direction: 'DBIT',
           amountMinor: '500',
           currency: 'EUR',
-          bookingDate: '2026-12-18',
+          bookingDate: TODAY,
           description: 'Blocked',
         },
       },
@@ -405,7 +412,7 @@ describe('MCP Phase 2: kill switch, tools/list, and Path B read-only default', (
           direction: 'DBIT',
           amountMinor: '1000',
           currency: 'EUR',
-          bookingDate: '2026-12-18',
+          bookingDate: TODAY,
           description: 'Unauthorized write',
         },
       },
@@ -436,7 +443,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
           direction: 'DBIT',
           amountMinor: '500',
           currency: 'EUR',
-          bookingDate: '2026-12-28',
+          bookingDate: FUTURE_DATE,
           description: 'Future linked attempt',
         },
       },
@@ -452,7 +459,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
       direction: 'DBIT',
       amountMinor: '1250',
       currency: 'EUR',
-      bookingDate: '2026-12-18',
+      bookingDate: TODAY,
       description: 'Espresso & croissant',
       categoryId: String(categoryId),
     };
@@ -568,7 +575,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
         arguments: {
           idempotencyKey: 'idem-assign-neg-0001',
           bucketId: String(bucketId),
-          period: '2026-12',
+          period: CURRENT_PERIOD,
           amountMinor: '-500',
         },
       },
@@ -587,7 +594,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
         arguments: {
           idempotencyKey: 'idem-assign-set-0001',
           bucketId: String(bucketId),
-          period: '2026-12',
+          period: CURRENT_PERIOD,
           amountMinor: '30000',
         },
       },
@@ -607,7 +614,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
       ctx.db
         .query('planAssignments')
         .withIndex('by_planId_and_period_and_bucketId', (q) =>
-          q.eq('planId', planId).eq('period', '2026-12').eq('bucketId', bucketId),
+          q.eq('planId', planId).eq('period', CURRENT_PERIOD).eq('bucketId', bucketId),
         )
         .unique(),
     );
@@ -623,7 +630,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
         arguments: {
           idempotencyKey: 'idem-assign-clr-0001',
           bucketId: String(bucketId),
-          period: '2026-12',
+          period: CURRENT_PERIOD,
           amountMinor: '0',
         },
       },
@@ -641,7 +648,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
       ctx.db
         .query('planAssignments')
         .withIndex('by_planId_and_period_and_bucketId', (q) =>
-          q.eq('planId', planId).eq('period', '2026-12').eq('bucketId', bucketId),
+          q.eq('planId', planId).eq('period', CURRENT_PERIOD).eq('bucketId', bucketId),
         )
         .unique(),
     );
@@ -673,7 +680,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
           direction: 'DBIT',
           amountMinor: '500',
           currency: 'EUR',
-          bookingDate: '2026-12-18',
+          bookingDate: TODAY,
           description: 'Cross user attack',
         },
       },
@@ -697,7 +704,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
           direction: 'DBIT',
           amountMinor: '500',
           currency: 'EUR',
-          bookingDate: '2026-12-18',
+          bookingDate: TODAY,
           description: 'Lunch',
         },
       },
@@ -757,7 +764,7 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
           direction: 'DBIT',
           amountMinor: '600',
           currency: 'EUR',
-          bookingDate: '2026-12-18',
+          bookingDate: TODAY,
           description: 'Snack',
         },
       },
@@ -802,5 +809,132 @@ describe('MCP Phase 2: PostHog event property allowlists (zero PII)', () => {
       kind: 'assignment',
       outcome: 'rejected',
     });
+  });
+});
+
+describe('MCP Phase 2: Codex review regressions', () => {
+  test('H1: approving an MCP manual expense never reclassifies a matching linked bank transaction as a transfer', async () => {
+    const t = createTestEnv();
+    const { cashAcc, linkedAcc } = await seedUserFixtures(t, 'user_a');
+    const token = await mintWorkosToken({ sub: 'user_a' });
+    await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+    await enableWriteOnGrant(t, 'user_a');
+
+    // Seed an opposite-direction linked bank transaction for the exact same amount & date
+    const linkedTxId = await t.run(async (ctx) => {
+      const acc = await ctx.db.get('financialAccounts', linkedAcc);
+      const now = Date.now();
+      return await ctx.db.insert('transactions', {
+        userId: 'user_a',
+        accountId: linkedAcc,
+        providerConnectionId: acc!.providerConnectionId!,
+        provider: 'enableBanking',
+        dedupeKey: 'bank|tx|opposite-leg',
+        status: 'BOOK',
+        direction: 'CRDT',
+        amount: { amountMinor: 1250n, currency: 'EUR' },
+        bookingDate: TODAY,
+        transactionDate: TODAY,
+        description: 'Incoming refund',
+        classificationKind: 'income',
+        classificationSource: 'system',
+        classificationConfidence: 1,
+        importedAtMs: now,
+        updatedAtMs: now,
+      });
+    });
+
+    const propRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: {
+        name: 'add_manual_transaction',
+        arguments: {
+          idempotencyKey: 'idem-no-transfer-0001',
+          accountId: String(cashAcc),
+          direction: 'DBIT',
+          amountMinor: '1250',
+          currency: 'EUR',
+          bookingDate: TODAY,
+          description: 'Cash coffee',
+        },
+      },
+    });
+    const propId = ((await propRes.json()) as { result: { structuredContent: { proposalId: string } } }).result
+      .structuredContent.proposalId;
+
+    const authedA = t.withIdentity({ subject: 'user_a' });
+    const approved = await authedA.mutation(api.mcp.manage.approveMcpProposal, { proposalId: propId });
+    expect(approved.ok).toBe(true);
+
+    // Linked bank transaction must remain untouched (still 'income', no transferMatchId)
+    const linkedTxAfter = await t.run(async (ctx) => await ctx.db.get('transactions', linkedTxId));
+    expect(linkedTxAfter?.classificationKind).toBe('income');
+    expect(linkedTxAfter?.transferMatchId).toBeUndefined();
+  });
+
+  test('H2: preview amount formatter handles 0-decimal (JPY), 2-decimal (EUR), and 3-decimal (KWD) currencies', () => {
+    expect(formatMinorAmountForPreview(1250n, 'JPY')).toBe('1250 JPY');
+    expect(formatMinorAmountForPreview(1250n, 'EUR')).toBe('12.50 EUR');
+    expect(formatMinorAmountForPreview(1250n, 'KWD')).toBe('1.250 KWD');
+    expect(formatMinorAmountForPreview(0n, 'JPY')).toBe('0 JPY');
+  });
+
+  test('M1 & L1: rejects assign_to_category before plan.startPeriod and enforces int64 upper bound', async () => {
+    const t = createTestEnv();
+    const { planId, bucketId } = await seedUserFixtures(t, 'user_a');
+    await t.run(async (ctx) => {
+      await ctx.db.patch('plans', planId, { startPeriod: CURRENT_PERIOD });
+    });
+    const token = await mintWorkosToken({ sub: 'user_a' });
+    await rpcCall(t, token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+    await enableWriteOnGrant(t, 'user_a');
+
+    // Period before plan.startPeriod (CURRENT_PERIOD - 1 is within window, but < startPeriod)
+    const beforeStartRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: {
+        name: 'assign_to_category',
+        arguments: {
+          idempotencyKey: 'idem-before-start-001',
+          bucketId: String(bucketId),
+          period: addMonthsToPeriod(CURRENT_PERIOD, -1),
+          amountMinor: '1000',
+        },
+      },
+    });
+    const beforeStartBody = (await beforeStartRes.json()) as {
+      result: { isError: boolean; structuredContent: { code: string } };
+    };
+    expect(beforeStartBody.result.isError).toBe(true);
+    expect(beforeStartBody.result.structuredContent.code).toBe('invalid_arguments');
+
+    // Exceeding signed int64 max (9223372036854775808) rejected
+    const overflowRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: {
+        name: 'assign_to_category',
+        arguments: {
+          idempotencyKey: 'idem-int64-overflow-1',
+          bucketId: String(bucketId),
+          period: CURRENT_PERIOD,
+          amountMinor: '9223372036854775808',
+        },
+      },
+    });
+    const overflowBody = (await overflowRes.json()) as {
+      result: { isError: boolean; structuredContent: { code: string } };
+    };
+    expect(overflowBody.result.isError).toBe(true);
+    expect(overflowBody.result.structuredContent.code).toBe('invalid_arguments');
+  });
+
+  test('M2: PostHog normalizeRouteId redacts /app/mcp/approve/<proposalId>', () => {
+    expect(normalizeRouteId('/app/mcp/approve/k57abc123def456')).toBe('/app/mcp/approve/:id');
   });
 });

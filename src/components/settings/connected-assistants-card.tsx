@@ -104,7 +104,7 @@ export function ConnectedAssistantsCard() {
             hint={t('settings.assistants.emptyHint')}
           />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3" data-ph-mask>
             {data.grants.map((grant) => {
               const isRevoked = grant.revokedAtMs !== undefined;
               const hasWrite = grant.scopes.includes('tracky:write');

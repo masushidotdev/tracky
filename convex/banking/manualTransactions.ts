@@ -161,6 +161,7 @@ export async function insertManualTransactionLeg(
     updateBalance?: boolean;
     dedupeKey?: string;
     manualAccountOnly?: boolean;
+    strictApprovedWrite?: boolean;
   },
 ) {
   assertBookingDate(args.bookingDate);
@@ -278,6 +279,7 @@ export async function createManualTransactionCore(
     classificationKind?: 'expense' | 'income' | 'transfer' | 'internal';
     dedupeKey?: string;
     manualAccountOnly?: boolean;
+    strictApprovedWrite?: boolean;
   },
 ) {
   const initialSettings = await getUserSettingsByUserId(ctx, args.userId);
@@ -287,7 +289,7 @@ export async function createManualTransactionCore(
   const description = args.description.trim();
   const counterpartyName = args.counterpartyName?.trim() || undefined;
   const matchingRule =
-    !args.categoryId && args.classificationKind === undefined && args.direction === 'DBIT'
+    !args.strictApprovedWrite && !args.categoryId && args.classificationKind === undefined && args.direction === 'DBIT'
       ? findFirstMatchingCategoryRule(
           await ctx.db
             .query('categoryRules')
@@ -331,8 +333,10 @@ export async function createManualTransactionCore(
     };
   }
 
-  await reconcileImportedTransactionWithPlannedExpenses(ctx, transactionId);
-  await createTransferCandidateForTransaction(ctx, { userId: args.userId, transactionId });
+  if (!args.strictApprovedWrite) {
+    await reconcileImportedTransactionWithPlannedExpenses(ctx, transactionId);
+    await createTransferCandidateForTransaction(ctx, { userId: args.userId, transactionId });
+  }
   await invalidatePlanSnapshots(ctx, args.userId, [args.bookingDate]);
 
   const txDecision = shouldEmitFirstMilestone({

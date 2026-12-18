@@ -97,7 +97,7 @@ export type DeferredOnboardingEvent = {
 
 // Normalize dynamic route segments so pageviews never leak ids:
 // /app/loans/abc123 -> /app/loans/:id
-const DYNAMIC_SEGMENT_PREFIXES = ['/app/loans/', '/app/accounts/', '/app/docs/'] as const;
+const DYNAMIC_SEGMENT_PREFIXES = ['/app/loans/', '/app/accounts/', '/app/docs/', '/app/mcp/approve/'] as const;
 
 export function normalizeRouteId(pathname: string): string {
   for (const prefix of DYNAMIC_SEGMENT_PREFIXES) {

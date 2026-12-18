@@ -1,11 +1,12 @@
 import { ConvexError, v } from 'convex/values';
-import { mutation, query } from '../_generated/server';
+import { env, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
 import { createManualTransactionCore, getOwnedManualAccount } from '../banking/manualTransactions';
 import { setAssignedForUser } from '../banking/plan';
 import { isMcpWritesEnabled } from './config';
 import { isUserDeletedOrDeleting } from './grants';
 import { formatMinorAmountForPreview } from './proposalHelpers';
+import { sanitizeRequiredText } from './sanitize';
 
 function effectiveStatus(
   status: 'pending' | 'executed' | 'rejected' | 'expired',
@@ -47,6 +48,9 @@ export const listMyMcpGrants = query({
   }),
   handler: async (ctx) => {
     const user = await requireAuthUser(ctx);
+    if (await isUserDeletedOrDeleting(ctx, user.id)) {
+      return { writesEnabled: false, grants: [] };
+    }
     const grants = await ctx.db
       .query('mcpGrants')
       .withIndex('by_userId', (q) => q.eq('userId', user.id))
@@ -82,7 +86,7 @@ export const listMyMcpGrants = query({
     );
 
     return {
-      writesEnabled: isMcpWritesEnabled(process.env),
+      writesEnabled: isMcpWritesEnabled(env),
       grants: enriched,
     };
   },
@@ -157,7 +161,7 @@ export const revokeMcpGrant = mutation({
       .order('desc')
       .take(50);
     for (const proposal of pendingProposals) {
-      if (proposal.status === 'pending') {
+      if (proposal.status === 'pending' && proposal.clientId === grant.clientId) {
         await ctx.db.patch('mcpProposals', proposal._id, {
           status: 'expired',
           decidedAtMs: now,
@@ -260,7 +264,7 @@ export const getMcpProposalForApproval = query({
       ...(proposal.decidedAtMs !== undefined ? { decidedAtMs: proposal.decidedAtMs } : {}),
       ...(proposal.resultEntityId ? { resultEntityId: proposal.resultEntityId } : {}),
       ...(proposal.resultSummary ? { resultSummary: proposal.resultSummary } : {}),
-      writesEnabled: isMcpWritesEnabled(process.env),
+      writesEnabled: isMcpWritesEnabled(env),
       grantRevoked,
       grantHasWriteScope,
       ...(proposal.transactionArgs
@@ -340,7 +344,7 @@ export const approveMcpProposal = mutation({
       };
     }
 
-    if (!isMcpWritesEnabled(process.env)) {
+    if (!isMcpWritesEnabled(env)) {
       return {
         ok: false as const,
         reason: 'writes_disabled' as const,
@@ -454,10 +458,12 @@ export const approveMcpProposal = mutation({
         categoryId: txArgs.categoryId,
         dedupeKey: `manual|mcp|${String(proposal._id)}`,
         manualAccountOnly: true,
+        strictApprovedWrite: true,
       });
 
       const resultEntityId = String(result.transactionId);
-      const resultSummary = `Created ${result.status === 'SCHD' ? 'scheduled ' : ''}transaction on ${account.name}`;
+      const safeAccountName = sanitizeRequiredText(account.name, 'Manual account', 80);
+      const resultSummary = `Created ${result.status === 'SCHD' ? 'scheduled ' : ''}transaction on ${safeAccountName}`;
       await ctx.db.patch('mcpProposals', proposal._id, {
         status: 'executed',
         decidedAtMs: now,
@@ -510,6 +516,13 @@ export const approveMcpProposal = mutation({
         message: 'Plan currency changed since the proposal was created',
       };
     }
+    if (assignArgs.period < plan.startPeriod) {
+      return {
+        ok: false as const,
+        reason: 'precondition_failed' as const,
+        message: 'Proposal period is before the plan start period',
+      };
+    }
 
     const bucket = await ctx.db.get('planBuckets', assignArgs.bucketId);
     if (!bucket || bucket.userId !== user.id || bucket.planId !== plan._id) {
@@ -529,10 +542,11 @@ export const approveMcpProposal = mutation({
     });
 
     const resultEntityId = assignmentId ? String(assignmentId) : `cleared:${String(bucket._id)}:${assignArgs.period}`;
+    const safeBucketName = sanitizeRequiredText(bucket.name, 'Bucket', 80);
     const resultSummary =
       assignArgs.amountMinor === 0n
-        ? `Cleared assignment for ${bucket.name} (${assignArgs.period})`
-        : `Updated assignment for ${bucket.name} (${assignArgs.period})`;
+        ? `Cleared assignment for ${safeBucketName} (${assignArgs.period})`
+        : `Updated assignment for ${safeBucketName} (${assignArgs.period})`;
 
     await ctx.db.patch('mcpProposals', proposal._id, {
       status: 'executed',

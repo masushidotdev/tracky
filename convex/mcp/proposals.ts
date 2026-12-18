@@ -339,6 +339,14 @@ export const createAssignmentProposal = internalMutation({
       }
     }
 
+    if (args.period < plan.startPeriod) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: `period must not be before the plan start period (${plan.startPeriod})`,
+      };
+    }
+
     const normalizedBucketId = ctx.db.normalizeId('planBuckets', args.bucketId);
     if (!normalizedBucketId) {
       return { ok: false as const, code: 'not_found' as const, message: 'Plan bucket not found' };

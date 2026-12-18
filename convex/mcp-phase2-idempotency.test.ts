@@ -7,13 +7,13 @@ import { convexTest } from 'convex-test';
 import { describe, expect, test, vi } from 'vitest';
 import schema from './schema';
 
+import { createManualTransactionCore } from './banking/manualTransactions';
+
 vi.hoisted(() => {
   process.env.WORKOS_CLIENT_ID ??= 'client_test';
   process.env.WORKOS_API_KEY ??= 'sk_test';
   process.env.WORKOS_WEBHOOK_SECRET ??= 'whsec_test';
 });
-
-import { createManualTransactionCore } from './banking/manualTransactions';
 
 const modules = import.meta.glob([
   './_generated/*.js',

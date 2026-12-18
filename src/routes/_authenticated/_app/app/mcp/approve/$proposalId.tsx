@@ -101,7 +101,7 @@ function McpProposalApprovalPage() {
             </CardFooter>
           </Card>
         ) : (
-          <Card>
+          <Card data-ph-mask>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle>{proposal.preview}</CardTitle>

@@ -1,10 +1,10 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from '../_generated/server';
-import type { QueryCtx } from '../_generated/server';
 import { isAccountDeletionStarted } from '../lib/accountDeletionGuard';
 import { resolveTimeZone } from '../lib/localDate';
 import { mcpRateLimiter } from './rateLimits';
 import { sanitizeUntrustedText } from './sanitize';
+import type { QueryCtx } from '../_generated/server';
 
 export type McpScope = 'tracky:read' | 'tracky:write';
 
@@ -149,16 +149,30 @@ export const authorizeAndGateCall = internalMutation({
           .query('userSettings')
           .withIndex('by_userId', (q) => q.eq('userId', args.userId))
           .unique();
-        if (settings && settings.onboardingMilestones?.firstMcpAssistantAtMs === undefined) {
-          await ctx.db.patch('userSettings', settings._id, {
+        if (settings) {
+          if (settings.onboardingMilestones?.firstMcpAssistantAtMs === undefined) {
+            await ctx.db.patch('userSettings', settings._id, {
+              onboardingMilestones: {
+                ...settings.onboardingMilestones,
+                firstMcpAssistantAtMs: now,
+                pendingClientEvents: {
+                  ...settings.onboardingMilestones?.pendingClientEvents,
+                  mcpFirstAssistantConnected: true,
+                },
+              },
+              updatedAtMs: now,
+            });
+          }
+        } else {
+          await ctx.db.insert('userSettings', {
+            userId: args.userId,
             onboardingMilestones: {
-              ...settings.onboardingMilestones,
               firstMcpAssistantAtMs: now,
               pendingClientEvents: {
-                ...settings.onboardingMilestones?.pendingClientEvents,
                 mcpFirstAssistantConnected: true,
               },
             },
+            createdAtMs: now,
             updatedAtMs: now,
           });
         }

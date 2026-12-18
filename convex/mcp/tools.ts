@@ -2,7 +2,7 @@ import { ConvexError } from 'convex/values';
 import { z } from 'zod';
 import { internal } from '../_generated/api';
 import { localDate } from '../lib/localDate';
-import { sha256Hex } from './proposalHelpers';
+import { MAX_INT64, sha256Hex } from './proposalHelpers';
 import {
   formatWireMoney,
   sanitizeRequiredText,
@@ -276,7 +276,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
         direction: { type: 'string', enum: ['DBIT', 'CRDT'], description: 'DBIT for expense, CRDT for income.' },
         amountMinor: {
           type: 'string',
-          pattern: '^[0-9]{1,18}$',
+          pattern: '^[0-9]{1,19}$',
           description: 'Positive integer minor units as a decimal string (e.g. "1250" for 12.50).',
         },
         currency: { type: 'string', pattern: '^[A-Z]{3}$', description: '3-letter ISO currency code matching the account.' },
@@ -321,7 +321,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolDescriptor> = [
         },
         amountMinor: {
           type: 'string',
-          pattern: '^[0-9]{1,18}$',
+          pattern: '^[0-9]{1,19}$',
           description: 'Non-negative integer minor units as a decimal string ("0" clears the month).',
         },
         currency: { type: 'string', pattern: '^[A-Z]{3}$', description: 'Optional 3-letter ISO currency code matching the plan.' },
@@ -442,14 +442,15 @@ const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/, 'Expected 3-letter upp
 
 const positiveMinorUnitsSchema = z
   .string()
-  .regex(/^\d{1,18}$/, 'Expected positive integer minor units as decimal string')
+  .regex(/^\d{1,19}$/, 'Expected positive integer minor units as decimal string')
   .transform((value) => BigInt(value))
-  .refine((value) => value > 0n, 'amountMinor must be greater than zero');
+  .refine((value) => value > 0n && value <= MAX_INT64, 'amountMinor must be > 0 and within int64 range');
 
 const nonNegativeMinorUnitsSchema = z
   .string()
-  .regex(/^\d{1,18}$/, 'Expected non-negative integer minor units as decimal string')
-  .transform((value) => BigInt(value));
+  .regex(/^\d{1,19}$/, 'Expected non-negative integer minor units as decimal string')
+  .transform((value) => BigInt(value))
+  .refine((value) => value <= MAX_INT64, 'amountMinor exceeds int64 range');
 
 const addManualTransactionArgsSchema = z
   .object({
@@ -861,7 +862,7 @@ export async function executeMcpTool(
           return {
             ok: false,
             code: 'invalid_arguments',
-            message: parsed.error.issues[0]?.message ?? 'Invalid arguments for add_manual_transaction',
+            message: 'Invalid arguments for add_manual_transaction',
           };
         }
         if (!executionContext) {
@@ -921,7 +922,7 @@ export async function executeMcpTool(
           return {
             ok: false,
             code: 'invalid_arguments',
-            message: parsed.error.issues[0]?.message ?? 'Invalid arguments for assign_to_category',
+            message: 'Invalid arguments for assign_to_category',
           };
         }
         if (!executionContext) {
