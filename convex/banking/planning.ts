@@ -1008,7 +1008,7 @@ export const getFutureCashflowForUser = internalQuery({
     const timeZone = await getUserTimeZone(ctx, args.userId);
     const asOfDate = (args.asOfDate ?? localDate(timeZone)).slice(0, 10);
     const monthsAhead = normalizeMonthsAhead(args.monthsAhead);
-    const limit = Math.min(args.limit ?? 12, 100);
+    const limit = Math.min(args.limit ?? 12, 101);
     const horizonDate = normalizeHorizonDate(asOfDate, args.horizonDate, monthsAhead);
     const projectedCycleMonth = localPeriod(timeZone);
     const upcomingTotals: Array<MoneyAmount> = [];
@@ -1254,6 +1254,7 @@ export const getFutureCashflowForUser = internalQuery({
 
       const creditPaymentGroups = new Map<string, FutureCashflowItem>();
       for (const plan of plans) {
+        if (plan.userId !== args.userId) continue;
         for (const payment of buildInstallmentPaymentSchedule({
           monthlyPaymentAmount: plan.monthlyPaymentAmount,
           outstandingAmount: plan.outstandingAmount,

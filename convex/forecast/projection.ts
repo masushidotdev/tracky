@@ -228,7 +228,7 @@ async function loadScenario(ctx: QueryCtx, userId: string, scenarioId: Id<'forec
   );
 }
 
-async function loadChildren(ctx: QueryCtx, scenarioId: Id<'forecastScenarios'>) {
+async function loadChildren(ctx: QueryCtx, userId: string, scenarioId: Id<'forecastScenarios'>) {
   const [accountAssumptions, incomeSources, lifeEvents] = await Promise.all([
     ctx.db
       .query('forecastAccountAssumptions')
@@ -243,7 +243,11 @@ async function loadChildren(ctx: QueryCtx, scenarioId: Id<'forecastScenarios'>) 
       .withIndex('by_scenarioId', (q) => q.eq('scenarioId', scenarioId))
       .take(MAX_LIFE_EVENTS),
   ]);
-  return { accountAssumptions, incomeSources, lifeEvents };
+  return {
+    accountAssumptions: accountAssumptions.filter((row) => row.userId === userId),
+    incomeSources: incomeSources.filter((row) => row.userId === userId),
+    lifeEvents: lifeEvents.filter((row) => row.userId === userId),
+  };
 }
 
 async function projectionForUser(ctx: QueryCtx, userId: string, scenarioId: Id<'forecastScenarios'> | undefined) {
@@ -256,7 +260,7 @@ async function projectionForUser(ctx: QueryCtx, userId: string, scenarioId: Id<'
   if (!scenario || !settings?.forecastProfile) {
     return { needsOnboarding: true as const };
   }
-  const children = await loadChildren(ctx, scenario._id);
+  const children = await loadChildren(ctx, userId, scenario._id);
   const startDate = localDate(resolveTimeZone(settings));
   const currentYear = Number(startDate.slice(0, 4));
   const currentAge = currentYear - settings.forecastProfile.birthYear;

@@ -24,6 +24,8 @@ const optional = [
   'WORKOS_COOKIE_NAME',
   'WORKOS_COOKIE_DOMAIN',
   'APP_PUBLIC_URL',
+  'CONVEX_SITE_ORIGIN',
+  'MCP_ENABLED',
 ];
 
 const missing = required.filter((key) => !process.env[key] || !process.env[key].trim());
@@ -98,58 +100,3 @@ is_pid_alive() {
   --show-interactive-dev-session=false \
   --persist-to "$STATE_DIR" &
 wrangler_pid=$!
-
-# Wait for Wrangler's loopback listener before exposing port 3000.
-ready=0
-for _ in $(seq 1 240); do
-  if [ "$shutting_down" -eq 1 ]; then
-    wait "$wrangler_pid" 2>/dev/null || true
-    exit 0
-  fi
-
-  if ! is_pid_alive "$wrangler_pid"; then
-    wait "$wrangler_pid" 2>/dev/null || true
-    echo "[tracky] wrangler exited before becoming ready." >&2
-    exit 1
-  fi
-
-  if node -e "const net = require('node:net'); const s = net.connect(${UPSTREAM_PORT}, '${UPSTREAM_HOST}', () => { s.end(); process.exit(0); }); s.setTimeout(500, () => { s.destroy(); process.exit(1); }); s.on('error', () => process.exit(1));" 2>/dev/null; then
-    ready=1
-    break
-  fi
-
-  sleep 0.25 &
-  wait $! 2>/dev/null || true
-done
-
-if [ "$ready" -ne 1 ]; then
-  echo "[tracky] Timed out waiting for wrangler on ${UPSTREAM_HOST}:${UPSTREAM_PORT}." >&2
-  kill -TERM "$wrangler_pid" 2>/dev/null || true
-  wait "$wrangler_pid" 2>/dev/null || true
-  exit 1
-fi
-
-EDGE_HOST="$EDGE_HOST" \
-EDGE_PORT="$EDGE_PORT" \
-UPSTREAM_HOST="$UPSTREAM_HOST" \
-UPSTREAM_PORT="$UPSTREAM_PORT" \
-node /app/docker/edge.mjs &
-proxy_pid=$!
-
-set +e
-wait -n "$wrangler_pid" "$proxy_pid"
-exit_status=$?
-set -e
-
-if [ "$shutting_down" -eq 1 ]; then
-  wait "$proxy_pid" 2>/dev/null || true
-  wait "$wrangler_pid" 2>/dev/null || true
-  exit 0
-fi
-
-echo "[tracky] Runtime process exited unexpectedly (status ${exit_status}); terminating container." >&2
-kill -TERM "$proxy_pid" 2>/dev/null || true
-kill -TERM "$wrangler_pid" 2>/dev/null || true
-wait "$proxy_pid" 2>/dev/null || true
-wait "$wrangler_pid" 2>/dev/null || true
-exit 1

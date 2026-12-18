@@ -121,6 +121,7 @@ type ListTransactionsOffsetPageArgs = {
   };
   limit: number;
   offset: number;
+  excludeNoteFromTextSearch?: boolean;
 };
 
 type TransactionSortLookups = {
@@ -550,6 +551,7 @@ function transactionMatchesPageFilters(
   transaction: Doc<'transactions'>,
   filters: TransactionPageFilters,
   categoriesById: TransactionSortLookups['categoriesById'],
+  excludeNoteFromTextSearch = false,
 ) {
   if (filters.accountId && transaction.accountId !== filters.accountId) return false;
   if (filters.categoryId && transaction.categoryId !== filters.categoryId) return false;
@@ -564,10 +566,10 @@ function transactionMatchesPageFilters(
     const needle = normalizedSearch(filter.value);
     if (!needle) return true;
     const payee = transaction.counterpartyName ?? '';
-    const memo = transaction.note ?? '';
+    const memo = excludeNoteFromTextSearch ? '' : (transaction.note ?? '');
     if (filter.field === 'payee') return normalizedSearch(payee).includes(needle);
     if (filter.field === 'category') return normalizedSearch(categoryName).includes(needle);
-    if (filter.field === 'memo') return normalizedSearch(memo).includes(needle);
+    if (filter.field === 'memo') return excludeNoteFromTextSearch ? false : normalizedSearch(memo).includes(needle);
     return normalizedSearch([transaction.description, payee, categoryName, memo].join(' ')).includes(needle);
   });
 }
@@ -962,7 +964,7 @@ async function listTransactionsOffsetPageForUser(ctx: QueryCtx, userId: string, 
   const lookups = await loadTransactionSortLookups(ctx, userId);
   const scanned = await scanRecentTransactionsForUser(ctx, userId, args.filters);
   const matching = scanned.transactions.filter((transaction) =>
-    transactionMatchesPageFilters(transaction, args.filters, lookups.categoriesById),
+    transactionMatchesPageFilters(transaction, args.filters, lookups.categoriesById, args.excludeNoteFromTextSearch),
   );
   // A matched transfer collapses into one row whose date cell reads as a range starting at the
   // earlier leg. Sorting the surviving leg by its own bookingDate made the date column look
@@ -1022,6 +1024,7 @@ export const listTransactionsOffsetPageForUserQuery = internalQuery({
     sort: v.object({ field: transactionPageSortFieldValidator, direction: sortDirectionValidator }),
     limit: v.number(),
     offset: v.number(),
+    excludeNoteFromTextSearch: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => await listTransactionsOffsetPageForUser(ctx, args.userId, args),
 });

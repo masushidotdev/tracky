@@ -61,6 +61,10 @@ const allowlist = [
   'LANGFUSE_BASE_URL',
   'LANGFUSE_PUBLIC_KEY',
   'LANGFUSE_SECRET_KEY',
+  'MCP_ENABLED',
+  'WORKOS_AUTHKIT_DOMAIN',
+  'MCP_RESOURCE_URL',
+  'MCP_ALLOWED_ORIGINS',
 ];
 
 const lines = [];

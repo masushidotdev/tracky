@@ -1,6 +1,7 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from '../_generated/server';
 import { isAccountDeletionStarted } from '../lib/accountDeletionGuard';
+import { resolveTimeZone } from '../lib/localDate';
 import { mcpRateLimiter } from './rateLimits';
 import { sanitizeUntrustedText } from './sanitize';
 
@@ -15,12 +16,50 @@ const outcomeValidator = v.union(
   v.literal('error'),
 );
 
+export const auditToolNameValidator = v.union(
+  v.literal('list_accounts'),
+  v.literal('get_budget'),
+  v.literal('search_transactions'),
+  v.literal('get_cash_forecast'),
+  v.literal('get_long_term_projection'),
+  v.literal('get_profile'),
+  v.literal('list_categories'),
+  v.literal('unknown_tool'),
+);
+
+export type AuditToolName =
+  | 'list_accounts'
+  | 'get_budget'
+  | 'search_transactions'
+  | 'get_cash_forecast'
+  | 'get_long_term_projection'
+  | 'get_profile'
+  | 'list_categories'
+  | 'unknown_tool';
+
+const RATE_LIMIT_AUDIT_COALESCE_MS = 10_000;
+
+async function isUserDeletedOrDeleting(
+  ctx: Parameters<typeof isAccountDeletionStarted>[0],
+  userId: string,
+): Promise<boolean> {
+  if (await isAccountDeletionStarted(ctx, userId)) {
+    return true;
+  }
+  const profile = await ctx.db
+    .query('userProfiles')
+    .withIndex('by_authUserId', (q) => q.eq('authUserId', userId))
+    .unique();
+  return profile?.status === 'deleted';
+}
+
 /**
  * Single transactional gate per MCP request:
- * 1. Account deletion fence
- * 2. Grant lookup / first-use read-only grant creation / revocation check
- * 3. Scope check (optional, for tool calls)
- * 4. Abuse rate limit (optional, for tool calls)
+ * 1. Account deletion fence (Tracky erasure + WorkOS user.deleted profile status)
+ * 2. General authenticated request rate limit (before grant writes)
+ * 3. Grant lookup / first-use read-only grant creation / revocation check
+ * 4. Scope check (grant scopes intersected with explicit token scopes when present)
+ * 5. Tool-call rate limit (keyed by full userId:clientId:grantId tuple)
  */
 export const authorizeAndGateCall = internalMutation({
   args: {
@@ -28,8 +67,9 @@ export const authorizeAndGateCall = internalMutation({
     grantId: v.string(),
     clientId: v.string(),
     clientName: v.optional(v.string()),
+    tokenScopes: v.optional(v.array(v.string())),
     requiredScope: v.optional(scopeValidator),
-    applyRateLimit: v.boolean(),
+    applyToolRateLimit: v.boolean(),
   },
   returns: v.union(
     v.object({
@@ -49,8 +89,20 @@ export const authorizeAndGateCall = internalMutation({
     }),
   ),
   handler: async (ctx, args) => {
-    if (await isAccountDeletionStarted(ctx, args.userId)) {
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) {
       return { ok: false as const, reason: 'account_deleted' as const };
+    }
+
+    const grantTupleKey = `${args.userId}:${args.clientId}:${args.grantId}`;
+
+    // General authenticated request ceiling before mutating grant state.
+    const reqGrantLimit = await mcpRateLimiter.limit(ctx, 'mcpRequestPerGrant', { key: grantTupleKey });
+    if (!reqGrantLimit.ok) {
+      return { ok: false as const, reason: 'rate_limited' as const, retryAfterMs: reqGrantLimit.retryAfter };
+    }
+    const reqUserLimit = await mcpRateLimiter.limit(ctx, 'mcpRequestPerUser', { key: args.userId });
+    if (!reqUserLimit.ok) {
+      return { ok: false as const, reason: 'rate_limited' as const, retryAfterMs: reqUserLimit.retryAfter };
     }
 
     const now = Date.now();
@@ -86,14 +138,18 @@ export const authorizeAndGateCall = internalMutation({
       });
     }
 
-    if (args.requiredScope && !scopes.includes(args.requiredScope)) {
+    // Effective scopes: local grant intersected with explicit token scopes (if supplied).
+    const effectiveScopes =
+      args.tokenScopes !== undefined
+        ? scopes.filter((scope) => args.tokenScopes!.includes(scope))
+        : scopes;
+
+    if (args.requiredScope && !effectiveScopes.includes(args.requiredScope)) {
       return { ok: false as const, reason: 'insufficient_scope' as const };
     }
 
-    if (args.applyRateLimit) {
-      const grantLimit = await mcpRateLimiter.limit(ctx, 'mcpReadPerGrant', {
-        key: `${args.userId}:${args.grantId}`,
-      });
+    if (args.applyToolRateLimit) {
+      const grantLimit = await mcpRateLimiter.limit(ctx, 'mcpReadPerGrant', { key: grantTupleKey });
       if (!grantLimit.ok) {
         return {
           ok: false as const,
@@ -101,9 +157,7 @@ export const authorizeAndGateCall = internalMutation({
           retryAfterMs: grantLimit.retryAfter,
         };
       }
-      const userLimit = await mcpRateLimiter.limit(ctx, 'mcpReadPerUser', {
-        key: args.userId,
-      });
+      const userLimit = await mcpRateLimiter.limit(ctx, 'mcpReadPerUser', { key: args.userId });
       if (!userLimit.ok) {
         return {
           ok: false as const,
@@ -113,7 +167,7 @@ export const authorizeAndGateCall = internalMutation({
       }
     }
 
-    return { ok: true as const, grantId: args.grantId, scopes };
+    return { ok: true as const, grantId: args.grantId, scopes: effectiveScopes };
   },
 });
 
@@ -122,13 +176,37 @@ export const recordAuditLog = internalMutation({
     userId: v.string(),
     grantId: v.string(),
     clientId: v.string(),
-    tool: v.string(),
+    tool: auditToolNameValidator,
     outcome: outcomeValidator,
     jti: v.optional(v.string()),
     requestId: v.string(),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    // Re-check deletion fence in the same transaction so an in-flight call can never
+    // recreate audit rows after account erasure has started (H2).
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) {
+      return null;
+    }
+
+    const now = Date.now();
+    // Coalesce repeated rate-limit denials over a short window to prevent audit log flooding (H3).
+    if (args.outcome === 'rate_limited') {
+      const recent = await ctx.db
+        .query('mcpAuditLog')
+        .withIndex('by_userId_and_grantId_and_createdAtMs', (q) =>
+          q
+            .eq('userId', args.userId)
+            .eq('grantId', args.grantId)
+            .gte('createdAtMs', now - RATE_LIMIT_AUDIT_COALESCE_MS),
+        )
+        .order('desc')
+        .take(5);
+      if (recent.some((row) => row.outcome === 'rate_limited')) {
+        return null;
+      }
+    }
+
     await ctx.db.insert('mcpAuditLog', {
       userId: args.userId,
       grantId: args.grantId,
@@ -137,7 +215,7 @@ export const recordAuditLog = internalMutation({
       outcome: args.outcome,
       ...(args.jti ? { jti: args.jti } : {}),
       requestId: args.requestId,
-      createdAtMs: Date.now(),
+      createdAtMs: now,
     });
     return null;
   },
@@ -145,7 +223,7 @@ export const recordAuditLog = internalMutation({
 
 /**
  * Returns ONLY { plan, timeZone, locale } for get_profile (decision 0028).
- * Never exposes name, email, userId, or settings internals.
+ * Uses resolveTimeZone(settings) so invalid stored zones fall back to UTC (L4).
  */
 export const getProfileForUser = internalQuery({
   args: { userId: v.string() },
@@ -167,7 +245,7 @@ export const getProfileForUser = internalQuery({
     ]);
     return {
       plan: settings?.planTier === 'pro' ? ('pro' as const) : ('free' as const),
-      timeZone: settings?.timeZone?.trim() || 'UTC',
+      timeZone: resolveTimeZone(settings),
       locale: profile?.locale?.trim() || 'en',
     };
   },

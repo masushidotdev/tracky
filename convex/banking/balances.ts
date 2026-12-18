@@ -109,12 +109,17 @@ export function preferredBookedBalance(balances: Array<Doc<'accountBalances'>>) 
   return preferred;
 }
 
-export async function latestBookedBalance(ctx: BalanceReadCtx, accountId: Id<'financialAccounts'>) {
+export async function latestBookedBalance(
+  ctx: BalanceReadCtx,
+  accountId: Id<'financialAccounts'>,
+  expectedUserId?: string,
+) {
   const balances = await ctx.db
     .query('accountBalances')
     .withIndex('by_accountId_and_fetchedAtMs', (q) => q.eq('accountId', accountId))
     .order('desc')
     .take(LATEST_SNAPSHOT_LOOKBACK);
 
-  return preferredBookedBalance(balances) ?? null;
+  const owned = expectedUserId ? balances.filter((b) => b.userId === expectedUserId) : balances;
+  return preferredBookedBalance(owned) ?? null;
 }

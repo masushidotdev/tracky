@@ -20,6 +20,7 @@ export type VerifiedMcpToken = {
   grantId: string;
   clientId: string;
   jti?: string;
+  tokenScopes?: Array<string>;
   issuer: string;
   audience: string;
   exp: number;
@@ -44,13 +45,15 @@ const JWKS_FETCH_TIMEOUT_MS = 3_000;
 type JwksCacheEntry = {
   keys: Array<Jwk>;
   fetchedAtMs: number;
-  lastForceRefreshMs: number;
+  lastForceRefreshAttemptMs: number;
 };
 
 const jwksCache = new Map<string, JwksCacheEntry>();
+const inFlightJwks = new Map<string, Promise<Array<Jwk>>>();
 
 export function clearJwksCacheForTests(): void {
   jwksCache.clear();
+  inFlightJwks.clear();
 }
 
 function b64urlToBytes(input: string): Uint8Array<ArrayBuffer> {
@@ -117,21 +120,40 @@ export function createJwksKeyProvider(issuer: string, now: () => number = Date.n
     if (cacheValid && !options?.forceRefresh) {
       return cached.keys;
     }
-    if (options?.forceRefresh && cached !== undefined && currentMs - cached.lastForceRefreshMs < JWKS_REFRESH_COOLDOWN_MS) {
-      return cached.keys;
+    if (options?.forceRefresh && cached !== undefined) {
+      const recentlyFetched = currentMs - cached.fetchedAtMs < JWKS_REFRESH_COOLDOWN_MS;
+      const recentlyAttempted = currentMs - cached.lastForceRefreshAttemptMs < JWKS_REFRESH_COOLDOWN_MS;
+      if (recentlyFetched || recentlyAttempted) {
+        return cached.keys;
+      }
+      // Record refresh attempt BEFORE fetching so failed upstream calls still respect cooldown.
+      cached.lastForceRefreshAttemptMs = currentMs;
     }
 
-    const keys = await fetchJwksKeys(issuer);
-    jwksCache.set(issuer, {
-      keys,
-      fetchedAtMs: currentMs,
-      lastForceRefreshMs: options?.forceRefresh ? currentMs : (cached?.lastForceRefreshMs ?? 0),
-    });
-    return keys;
+    const existingFlight = inFlightJwks.get(issuer);
+    if (existingFlight) {
+      return await existingFlight;
+    }
+
+    const promise = fetchJwksKeys(issuer)
+      .then((keys) => {
+        jwksCache.set(issuer, {
+          keys,
+          fetchedAtMs: now(),
+          lastForceRefreshAttemptMs: options?.forceRefresh ? currentMs : (cached?.lastForceRefreshAttemptMs ?? 0),
+        });
+        return keys;
+      })
+      .finally(() => {
+        inFlightJwks.delete(issuer);
+      });
+
+    inFlightJwks.set(issuer, promise);
+    return await promise;
   };
 }
 
-function selectCandidateKeys(keys: Array<Jwk>, kid: unknown): Array<Jwk> {
+function selectCandidateKeys(keys: Array<Jwk>, kid: string | undefined): Array<Jwk> {
   return keys.filter(
     (k) =>
       k.kty === 'RSA' &&
@@ -139,7 +161,7 @@ function selectCandidateKeys(keys: Array<Jwk>, kid: unknown): Array<Jwk> {
       typeof k.e === 'string' &&
       (k.use === undefined || k.use === 'sig') &&
       (k.alg === undefined || k.alg === 'RS256') &&
-      (typeof kid === 'string' ? k.kid === kid : true),
+      (kid !== undefined ? k.kid === kid : true),
   );
 }
 
@@ -167,6 +189,26 @@ async function verifySignatureWithCandidates(
   return false;
 }
 
+function extractTokenScopes(payload: Record<string, unknown>): Array<string> | undefined {
+  // Absent or null scope/scp preserves Path B read-only grant behavior (observed on real WorkOS Connect tokens).
+  if (payload.scope !== undefined && payload.scope !== null) {
+    if (typeof payload.scope !== 'string') {
+      throw new TokenVerificationError('scope');
+    }
+    return payload.scope
+      .trim()
+      .split(/\s+/)
+      .filter((s) => s.length > 0);
+  }
+  if (payload.scp !== undefined && payload.scp !== null) {
+    if (!Array.isArray(payload.scp) || !payload.scp.every((item) => typeof item === 'string')) {
+      throw new TokenVerificationError('scope');
+    }
+    return payload.scp.map((s) => s.trim()).filter((s) => s.length > 0);
+  }
+  return undefined;
+}
+
 export async function verifyMcpAccessToken(
   token: string,
   opts: VerifyAccessTokenOptions,
@@ -188,12 +230,19 @@ export async function verifyMcpAccessToken(
   if (header.crit !== undefined) {
     throw new TokenVerificationError('crit');
   }
+  let kid: string | undefined;
+  if (header.kid !== undefined) {
+    if (typeof header.kid !== 'string' || header.kid.trim().length === 0) {
+      throw new TokenVerificationError('kid');
+    }
+    kid = header.kid;
+  }
 
   let keys = await opts.getKeys({ forceRefresh: false });
-  let candidates = selectCandidateKeys(keys, header.kid);
-  if (candidates.length === 0 && typeof header.kid === 'string') {
+  let candidates = selectCandidateKeys(keys, kid);
+  if (candidates.length === 0 && kid !== undefined) {
     keys = await opts.getKeys({ forceRefresh: true });
-    candidates = selectCandidateKeys(keys, header.kid);
+    candidates = selectCandidateKeys(keys, kid);
   }
   if (candidates.length === 0) {
     throw new TokenVerificationError('no_key');
@@ -220,28 +269,33 @@ export async function verifyMcpAccessToken(
   if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || payload.exp <= nowSec - tol) {
     throw new TokenVerificationError('exp');
   }
-  if (typeof payload.nbf === 'number' && (!Number.isFinite(payload.nbf) || payload.nbf > nowSec + tol)) {
-    throw new TokenVerificationError('nbf');
+  if (payload.nbf !== undefined) {
+    if (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf) || payload.nbf > nowSec + tol) {
+      throw new TokenVerificationError('nbf');
+    }
   }
   if (payload.sub_profile === 'ai_agent') {
     throw new TokenVerificationError('sub_profile');
   }
-  if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
+  if (typeof payload.sub !== 'string' || payload.sub.trim().length === 0) {
     throw new TokenVerificationError('sub');
   }
-  if (typeof payload.sid !== 'string' || payload.sid.length === 0) {
+  if (typeof payload.sid !== 'string' || payload.sid.trim().length === 0) {
     throw new TokenVerificationError('sid');
   }
+  if (typeof payload.client_id !== 'string' || payload.client_id.trim().length === 0) {
+    throw new TokenVerificationError('client_id');
+  }
 
-  const clientId =
-    typeof payload.client_id === 'string' && payload.client_id.length > 0 ? payload.client_id : 'unknown';
-  const jti = typeof payload.jti === 'string' && payload.jti.length > 0 ? payload.jti : undefined;
+  const jti = typeof payload.jti === 'string' && payload.jti.trim().length > 0 ? payload.jti : undefined;
+  const tokenScopes = extractTokenScopes(payload);
 
   return {
     userId: payload.sub,
     grantId: payload.sid,
-    clientId,
+    clientId: payload.client_id,
     jti,
+    tokenScopes,
     issuer: payload.iss,
     audience: payload.aud,
     exp: payload.exp,

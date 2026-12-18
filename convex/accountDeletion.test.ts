@@ -3,6 +3,7 @@
 import { makeFunctionReference } from 'convex/server';
 import { convexTest } from 'convex-test';
 import agentTest from '@convex-dev/agent/test';
+import rateLimiterTest from '@convex-dev/rate-limiter/test';
 import workOSAuthKitTest from '@convex-dev/workos-authkit/test';
 import { afterEach, expect, test, vi } from 'vitest';
 import { components } from './_generated/api';
@@ -37,6 +38,7 @@ function createTest() {
   const t = convexTest(schema, modules);
   workOSAuthKitTest.register(t);
   agentTest.register(t);
+  rateLimiterTest.register(t);
   return t;
 }
 

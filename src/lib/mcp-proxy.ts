@@ -28,7 +28,7 @@ export function isMcpPath(pathname: string): boolean {
 }
 
 export function resolveConvexSiteUrl(envVars: Record<string, string | undefined>): string | null {
-  const explicit = envVars.CONVEX_SITE_URL?.trim();
+  const explicit = envVars.CONVEX_SITE_URL?.trim() || envVars.CONVEX_SITE_ORIGIN?.trim();
   if (explicit) {
     return explicit.replace(/\/+$/, '');
   }
@@ -89,6 +89,18 @@ export async function proxyMcpRequest(request: Request, options: ProxyMcpOptions
     return notFoundResponse();
   }
 
+  // Reject query-string tokens at the Worker edge before forwarding upstream (L5).
+  if (requestUrl.searchParams.has('access_token') || requestUrl.searchParams.has('token')) {
+    return new Response(JSON.stringify({ error: 'invalid_token' }), {
+      status: 401,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
   const upstreamBase = resolveConvexSiteUrl(envVars);
   if (!upstreamBase) {
     return new Response('MCP upstream not configured', {
@@ -101,7 +113,8 @@ export async function proxyMcpRequest(request: Request, options: ProxyMcpOptions
     });
   }
 
-  const upstreamUrl = `${upstreamBase}${requestUrl.pathname}${requestUrl.search}`;
+  // Drop query strings on these three routes so arbitrary parameters never cross into upstream URLs (L5).
+  const upstreamUrl = `${upstreamBase}${requestUrl.pathname}`;
   const headers = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = request.headers.get(name);

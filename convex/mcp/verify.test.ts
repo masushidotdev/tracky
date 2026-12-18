@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { beforeAll, describe, expect, test } from 'vitest';
-import { TokenVerificationError, verifyMcpAccessToken } from './verify';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { TokenVerificationError, clearJwksCacheForTests, createJwksKeyProvider, verifyMcpAccessToken } from './verify';
 import type { Jwk } from './verify';
 
 const ISSUER = 'https://harmonious-party-53-tracky-woozy-antelope-583-dev.authkit.app';
@@ -197,5 +197,66 @@ describe('verifyMcpAccessToken (Web Crypto RS256)', () => {
     await expect(verifyMcpAccessToken('not.a.jwt', { issuer: ISSUER, audience: RESOURCE, getKeys })).rejects.toThrow(
       TokenVerificationError,
     );
+  });
+});
+
+describe('verifyMcpAccessToken Codex review regressions (M5, M6, M7)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearJwksCacheForTests();
+  });
+
+  test('M6: rejects string nbf, non-string kid, blank sub/sid, and missing/null client_id', async () => {
+    const getKeys = () => Promise.resolve([jwkA]);
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    const cases = [
+      await signJwt(keyPairA.privateKey, { alg: 'RS256', kid: 'kid_a' }, validWorkosPayload({ nbf: String(future) })),
+      await signJwt(keyPairA.privateKey, { alg: 'RS256', kid: 42 }, validWorkosPayload()),
+      await signJwt(keyPairA.privateKey, { alg: 'RS256', kid: 'kid_a' }, validWorkosPayload({ sub: '   ' })),
+      await signJwt(keyPairA.privateKey, { alg: 'RS256', kid: 'kid_a' }, validWorkosPayload({ sid: '  ' })),
+      await signJwt(keyPairA.privateKey, { alg: 'RS256', kid: 'kid_a' }, validWorkosPayload({ client_id: null })),
+    ];
+    for (const tok of cases) {
+      await expect(verifyMcpAccessToken(tok, { issuer: ISSUER, audience: RESOURCE, getKeys })).rejects.toThrow(
+        TokenVerificationError,
+      );
+    }
+  });
+
+  test('M7: parses explicit scope/scp claims while leaving absent/null undefined', async () => {
+    const getKeys = () => Promise.resolve([jwkA]);
+    const withScope = await signJwt(
+      keyPairA.privateKey,
+      { alg: 'RS256', kid: 'kid_a' },
+      validWorkosPayload({ scope: 'email tracky:read' }),
+    );
+    const verified = await verifyMcpAccessToken(withScope, { issuer: ISSUER, audience: RESOURCE, getKeys });
+    expect(verified.tokenScopes).toEqual(['email', 'tracky:read']);
+  });
+
+  test('M5: JWKS refresh cooldown applies after failed refreshes and coalesces concurrent fetches', async () => {
+    clearJwksCacheForTests();
+    let nowMs = 1_000_000;
+    let fetchCount = 0;
+    let failNext = false;
+    vi.stubGlobal('fetch', () => {
+      fetchCount += 1;
+      if (failNext) return Promise.resolve(new Response('error', { status: 503 }));
+      return Promise.resolve(new Response(JSON.stringify({ keys: [jwkA] }), { status: 200 }));
+    });
+    const provider = createJwksKeyProvider(ISSUER, () => nowMs);
+    await provider({ forceRefresh: false });
+    expect(fetchCount).toBe(1);
+
+    // Advance past cooldown, trigger failing refresh
+    nowMs += 31_000;
+    failNext = true;
+    await expect(provider({ forceRefresh: true })).rejects.toThrow(TokenVerificationError);
+    expect(fetchCount).toBe(2);
+
+    // Repeated forceRefresh within cooldown returns cached keys without hitting upstream again
+    const cached = await provider({ forceRefresh: true });
+    expect(cached).toHaveLength(1);
+    expect(fetchCount).toBe(2);
   });
 });

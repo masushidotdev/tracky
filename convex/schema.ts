@@ -1089,7 +1089,8 @@ export default defineSchema({
       dimensions: 1536,
       filterFields: ['userId', 'kind'],
     }),
-mcpGrants: defineTable({
+
+  mcpGrants: defineTable({
     userId: v.string(),
     grantId: v.string(),
     clientId: v.string(),
@@ -1123,4 +1124,3 @@ mcpGrants: defineTable({
     .index('by_userId_and_createdAtMs', ['userId', 'createdAtMs'])
     .index('by_userId_and_grantId_and_createdAtMs', ['userId', 'grantId', 'createdAtMs']),
 });
-
