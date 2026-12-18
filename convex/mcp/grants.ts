@@ -27,6 +27,7 @@ export const auditToolNameValidator = v.union(
   v.literal('list_categories'),
   v.literal('add_manual_transaction'),
   v.literal('assign_to_category'),
+  v.literal('propose_csv_import'),
   v.literal('get_proposal'),
   v.literal('approve_proposal'),
   v.literal('reject_proposal'),
@@ -43,6 +44,7 @@ export type AuditToolName =
   | 'list_categories'
   | 'add_manual_transaction'
   | 'assign_to_category'
+  | 'propose_csv_import'
   | 'get_proposal'
   | 'approve_proposal'
   | 'reject_proposal'

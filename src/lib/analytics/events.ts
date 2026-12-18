@@ -67,6 +67,7 @@ export const analyticsEvents = {
   mcpAssistantWriteEnabled: 'mcp_assistant_write_enabled',
   mcpGrantRevoked: 'mcp_grant_revoked',
   mcpProposalDecided: 'mcp_proposal_decided',
+  csvImportUndone: 'csv_import_undone',
   commandMenuOpened: 'command_menu_opened',
   notificationOpened: 'notification_opened',
   upgradeCtaClicked: 'upgrade_cta_clicked',
@@ -672,11 +673,28 @@ export function buildMcpGrantRevokedProps(clientId: string) {
 }
 
 export function buildMcpProposalDecidedProps(
-  kind: 'add_manual_transaction' | 'assign_to_category',
+  kind: 'add_manual_transaction' | 'assign_to_category' | 'propose_csv_import',
   outcome: 'approved' | 'rejected',
 ) {
   return {
-    kind: kind === 'add_manual_transaction' ? ('transaction' as const) : ('assignment' as const),
+    kind:
+      kind === 'add_manual_transaction'
+        ? ('transaction' as const)
+        : kind === 'propose_csv_import'
+          ? ('csv_import' as const)
+          : ('assignment' as const),
     outcome,
   } as const;
+}
+
+export function buildCsvImportUndoneProps(source: 'web' | 'mcp', rowCount: number) {
+  const rows_bucket =
+    rowCount <= 10
+      ? ('1-10' as const)
+      : rowCount <= 50
+        ? ('11-50' as const)
+        : rowCount <= 100
+          ? ('51-100' as const)
+          : ('100+' as const);
+  return { source, rows_bucket } as const;
 }

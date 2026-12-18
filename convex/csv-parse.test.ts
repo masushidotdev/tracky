@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { computeDedupeKey, parseAmount, parseCsv, parseDate, parseTransactionRow } from '../src/lib/csv/parse';
+import { computeDedupeKey as computeConvexDedupeKey } from './lib/csvDedupe';
 
 describe('CSV client parsing', () => {
   test('parses decimal commas, decimal points, grouping, signs, and currency precision', () => {
@@ -93,5 +94,51 @@ describe('CSV client parsing', () => {
     });
     expect(first).toBe(second);
     expect(first).toMatch(/^csv\|[0-9a-f]{64}$/);
+  });
+
+  test('golden vectors prove web and Convex compute identical dedupe keys (including NFKC)', async () => {
+    const vectors = [
+      {
+        input: {
+          bookingDate: '2026-07-16',
+          direction: 'DBIT' as const,
+          amountMinor: 450n,
+          currency: 'EUR',
+          description: '  Corner   Café ',
+        },
+        equivalent: {
+          bookingDate: '2026-07-16',
+          direction: 'DBIT' as const,
+          amountMinor: 450n,
+          currency: 'eur',
+          description: 'corner cafe\u0301', // NFD decomposes to NFKC-equivalent café
+        },
+      },
+      {
+        input: {
+          bookingDate: '2026-12-01',
+          direction: 'CRDT' as const,
+          amountMinor: 250000n,
+          currency: 'USD',
+          description: 'ACME\tCORP  PAYROLL',
+        },
+        equivalent: {
+          bookingDate: '2026-12-01',
+          direction: 'CRDT' as const,
+          amountMinor: 250000n,
+          currency: 'usd',
+          description: 'acme corp payroll',
+        },
+      },
+    ];
+
+    for (const vector of vectors) {
+      const webKey = await computeDedupeKey(vector.input);
+      const convexKey = await computeConvexDedupeKey(vector.input);
+      const equivKey = await computeConvexDedupeKey(vector.equivalent);
+      expect(webKey).toBe(convexKey);
+      expect(convexKey).toBe(equivKey);
+      expect(webKey).toMatch(/^csv\|[0-9a-f]{64}$/);
+    }
   });
 });

@@ -219,12 +219,19 @@ export function CsvImportWizard() {
     let firstCsvImportEmitted = false;
     let firstTransactionEmitted = false;
 
+    let importBatchId: Id<'csvImports'> | undefined;
+
     try {
       for (const batch of batches) {
         const result = await importBatch({
           accountId: selection.accountId,
           rows: batch.map(({ transaction }) => transaction),
+          ...(importBatchId ? { importBatchId } : {}),
+          ...(fileName ? { sourceName: fileName.slice(0, 120) } : {}),
         });
+        if (!importBatchId && result.importBatchId) {
+          importBatchId = result.importBatchId;
+        }
         totalImported += result.imported;
         if (result.milestonesEmitted.firstCsvImport) {
           firstCsvImportEmitted = true;

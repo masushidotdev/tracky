@@ -3,6 +3,13 @@
 const UNSAFE_TEXT_CHARS = /[\u0000-\u001F\u007F-\u009F\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 
 export const MAX_TEXT_FIELD_LEN = 140;
+
+export function containsUnsafeTextChars(value: string): boolean {
+  UNSAFE_TEXT_CHARS.lastIndex = 0;
+  const found = UNSAFE_TEXT_CHARS.test(value);
+  UNSAFE_TEXT_CHARS.lastIndex = 0;
+  return found;
+}
 export const MAX_RESPONSE_BYTES = 65_536;
 
 export function sanitizeUntrustedText(value: string | null | undefined, maxLen = MAX_TEXT_FIELD_LEN): string | null {

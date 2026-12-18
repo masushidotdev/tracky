@@ -147,6 +147,7 @@ describe('CSV transaction import', () => {
     });
 
     expect(result).toEqual({
+      importBatchId: expect.any(String),
       imported: 2,
       skippedDuplicates: 0,
       failed: [],
@@ -182,6 +183,7 @@ describe('CSV transaction import', () => {
       rows: [row('csv|existing'), row('csv|new'), row('csv|new')],
     });
     expect(result).toEqual({
+      importBatchId: expect.any(String),
       imported: 1,
       skippedDuplicates: 2,
       failed: [],

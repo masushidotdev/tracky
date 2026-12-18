@@ -2,6 +2,8 @@ import Papa from 'papaparse';
 
 import { currencyFractionDigits } from '../money';
 
+export { computeDedupeKey, normalizeDescription } from '../../../convex/lib/csvDedupe';
+
 export type CsvRecord = Record<string, string>;
 
 export type CsvParseResult = {
@@ -141,28 +143,7 @@ export function parseDate(value: string, format: CsvDateFormat = 'auto') {
   throw new Error('Unsupported date format');
 }
 
-export function normalizeDescription(value: string) {
-  return value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
-export async function computeDedupeKey(args: {
-  bookingDate: string;
-  direction: 'CRDT' | 'DBIT';
-  amountMinor: bigint;
-  currency: string;
-  description: string;
-}) {
-  const input = [
-    args.bookingDate,
-    args.direction,
-    args.amountMinor.toString(),
-    args.currency.toUpperCase(),
-    normalizeDescription(args.description),
-  ].join('|');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `csv|${hex}`;
-}
+// computeDedupeKey & normalizeDescription are re-exported from convex/lib/csvDedupe.ts
 
 export function parseTransactionRow(row: CsvRecord, mapping: CsvColumnMapping, currency: string): ParsedCsvTransaction {
   const description = (row[mapping.descriptionColumn] ?? '').trim();

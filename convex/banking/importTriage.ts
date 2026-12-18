@@ -218,6 +218,7 @@ export const applyTriageVerdict = internalMutation({
       // never touched: user-visible data stays clean.
       await ctx.db.patch('transactions', transaction._id, {
         classificationConfidence: args.confidence ?? transaction.classificationConfidence,
+        lastSystemTriageAtMs: now,
         updatedAtMs: now,
       });
       return transaction._id;
@@ -226,6 +227,7 @@ export const applyTriageVerdict = internalMutation({
       classificationKind: kind,
       classificationSource: 'system',
       classificationConfidence: args.confidence ?? 0.8,
+      lastSystemTriageAtMs: now,
       updatedAtMs: now,
     });
     return transaction._id;

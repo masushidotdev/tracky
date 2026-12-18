@@ -1,6 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 import { env, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { importManualTransactionsBatchCore } from '../banking/csvImport';
 import { createManualTransactionCore, getOwnedManualAccount } from '../banking/manualTransactions';
 import { setAssignedForUser } from '../banking/plan';
 import { isMcpWritesEnabled } from './config';
@@ -186,7 +187,7 @@ export const getMcpProposalForApproval = query({
     v.object({
       found: v.literal(true),
       proposalId: v.string(),
-      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category')),
+      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
       status: v.union(
         v.literal('pending'),
         v.literal('executed'),
@@ -224,6 +225,32 @@ export const getMcpProposalForApproval = query({
           amountFormatted: v.string(),
           currency: v.string(),
           clearsMonth: v.boolean(),
+        }),
+      ),
+      csvImportDetails: v.optional(
+        v.object({
+          accountName: v.string(),
+          currency: v.string(),
+          sourceName: v.optional(v.string()),
+          totalRows: v.number(),
+          validCount: v.number(),
+          duplicateCount: v.number(),
+          errorCount: v.number(),
+          dateMin: v.optional(v.string()),
+          dateMax: v.optional(v.string()),
+          totalCreditsFormatted: v.string(),
+          totalDebitsFormatted: v.string(),
+          errors: v.array(v.object({ index: v.number(), reason: v.string() })),
+          rows: v.array(
+            v.object({
+              bookingDate: v.string(),
+              direction: v.union(v.literal('CRDT'), v.literal('DBIT')),
+              amountFormatted: v.string(),
+              currency: v.string(),
+              description: v.string(),
+              counterpartyName: v.optional(v.string()),
+            }),
+          ),
         }),
       ),
     }),
@@ -303,6 +330,44 @@ export const getMcpProposalForApproval = query({
             },
           }
         : {}),
+      ...(proposal.csvImportArgs
+        ? {
+            csvImportDetails: {
+              accountName: proposal.csvImportArgs.accountName,
+              currency: proposal.csvImportArgs.currency,
+              ...(proposal.csvImportArgs.sourceName
+                ? { sourceName: proposal.csvImportArgs.sourceName }
+                : {}),
+              totalRows: proposal.csvImportArgs.previewStats.totalRows,
+              validCount: proposal.csvImportArgs.previewStats.validCount,
+              duplicateCount: proposal.csvImportArgs.previewStats.duplicateCount,
+              errorCount: proposal.csvImportArgs.previewStats.errorCount,
+              ...(proposal.csvImportArgs.previewStats.dateMin
+                ? { dateMin: proposal.csvImportArgs.previewStats.dateMin }
+                : {}),
+              ...(proposal.csvImportArgs.previewStats.dateMax
+                ? { dateMax: proposal.csvImportArgs.previewStats.dateMax }
+                : {}),
+              totalCreditsFormatted: formatMinorAmountForPreview(
+                proposal.csvImportArgs.previewStats.totalCreditsMinor,
+                proposal.csvImportArgs.currency,
+              ),
+              totalDebitsFormatted: formatMinorAmountForPreview(
+                proposal.csvImportArgs.previewStats.totalDebitsMinor,
+                proposal.csvImportArgs.currency,
+              ),
+              errors: proposal.csvImportArgs.previewStats.errors,
+              rows: proposal.csvImportArgs.rows.map((r) => ({
+                bookingDate: r.bookingDate,
+                direction: r.direction,
+                amountFormatted: formatMinorAmountForPreview(r.amountMinor, r.currency),
+                currency: r.currency,
+                description: r.description,
+                ...(r.counterpartyName ? { counterpartyName: r.counterpartyName } : {}),
+              })),
+            },
+          }
+        : {}),
     };
   },
 });
@@ -314,7 +379,7 @@ export const approveMcpProposal = mutation({
   returns: v.union(
     v.object({
       ok: v.literal(true),
-      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category')),
+      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
       resultEntityId: v.string(),
       resultSummary: v.string(),
     }),
@@ -491,6 +556,84 @@ export const approveMcpProposal = mutation({
       };
     }
 
+    if (proposal.kind === 'propose_csv_import') {
+      const csvArgs = proposal.csvImportArgs;
+      if (!csvArgs) {
+        return {
+          ok: false as const,
+          reason: 'precondition_failed' as const,
+          message: 'Proposal payload is incomplete',
+        };
+      }
+
+      let account;
+      try {
+        account = await getOwnedManualAccount(ctx, user.id, csvArgs.accountId);
+      } catch (err) {
+        return {
+          ok: false as const,
+          reason: 'precondition_failed' as const,
+          message: err instanceof Error ? err.message : 'Manual account is no longer available',
+        };
+      }
+
+      if (account.currency !== csvArgs.currency) {
+        return {
+          ok: false as const,
+          reason: 'precondition_failed' as const,
+          message: 'Account currency changed since the proposal was created',
+        };
+      }
+
+      const result = await importManualTransactionsBatchCore(ctx, {
+        userId: user.id,
+        accountId: csvArgs.accountId,
+        source: 'mcp',
+        sourceName: csvArgs.sourceName,
+        rows: csvArgs.rows.map((row) => ({
+          direction: row.direction,
+          amount: { amountMinor: row.amountMinor, currency: row.currency },
+          bookingDate: row.bookingDate,
+          description: row.description,
+          counterpartyName: row.counterpartyName,
+          dedupeKey: row.dedupeKey,
+        })),
+      });
+
+      const resultEntityId = result.importBatchId ? String(result.importBatchId) : String(proposal._id);
+      const safeAccountName = sanitizeRequiredText(account.name, 'Manual account', 80);
+      const resultSummary =
+        `Imported ${result.imported} transaction${result.imported === 1 ? '' : 's'} on ${safeAccountName}` +
+        (result.skippedDuplicates > 0
+          ? ` (${result.skippedDuplicates} duplicate${result.skippedDuplicates === 1 ? '' : 's'} skipped)`
+          : '');
+
+      await ctx.db.patch('mcpProposals', proposal._id, {
+        status: 'executed',
+        decidedAtMs: now,
+        resultEntityId,
+        resultSummary,
+      });
+      await ctx.db.insert('mcpAuditLog', {
+        userId: user.id,
+        grantId: proposal.grantId,
+        clientId: proposal.clientId,
+        tool: 'approve_proposal',
+        outcome: 'ok',
+        entityId: resultEntityId,
+        currency: csvArgs.currency,
+        requestId: `approve:${String(proposal._id)}`,
+        createdAtMs: now,
+      });
+
+      return {
+        ok: true as const,
+        kind: 'propose_csv_import' as const,
+        resultEntityId,
+        resultSummary,
+      };
+    }
+
     // assign_to_category
     const assignArgs = proposal.assignmentArgs;
     if (!assignArgs || assignArgs.amountMinor < 0n) {
@@ -583,7 +726,7 @@ export const rejectMcpProposal = mutation({
   returns: v.union(
     v.object({
       ok: v.literal(true),
-      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category')),
+      kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
     }),
     v.object({
       ok: v.literal(false),
