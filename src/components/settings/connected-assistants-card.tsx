@@ -154,14 +154,12 @@ export function ConnectedAssistantsCard() {
                       </Button>
 
                       <AlertDialog>
-                        <AlertDialogTrigger
-                          render={
-                            <Button type="button" size="sm" variant="destructive" disabled={isBusy}>
-                              <Trash2Icon className="size-3.5" />
-                              {t('settings.assistants.revoke')}
-                            </Button>
-                          }
-                        />
+                        <AlertDialogTrigger asChild>
+                          <Button type="button" size="sm" variant="destructive" disabled={isBusy}>
+                            <Trash2Icon className="size-3.5" />
+                            {t('settings.assistants.revoke')}
+                          </Button>
+                        </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>{t('settings.assistants.revokeTitle')}</AlertDialogTitle>
