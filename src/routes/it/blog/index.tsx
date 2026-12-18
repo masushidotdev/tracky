@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexItPosts: Array<BlogPostSummary> = [
   {
+    slug: 'connect-ai-assistant-mcp',
+    href: '/it/blog/connect-ai-assistant-mcp',
+    title: 'Collega il tuo assistente AI a Tracky con MCP (v0.6.0)',
+    description:
+      'Tracky v0.6.0 introduce un server MCP: OAuth 2.1 con WorkOS, 12 tool, modello di permessi a 3 livelli, import CSV con deduplica e self-host Docker.',
+    datePublished: '2026-12-18',
+    dateLabel: '18 dic 2026',
+    tag: 'Rilascio',
+    tagTone: 'marigold',
+  },
+  {
     slug: 'tracky-vs-firefly-iii',
     href: '/it/blog/tracky-vs-firefly-iii',
     title: 'Tracky vs Firefly III: quale scegliere?',
