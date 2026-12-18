@@ -43,7 +43,7 @@ export function buildInitializeResult(requestedVersion: unknown) {
     },
     serverInfo: {
       name: 'tracky',
-      version: '0.5.0',
+      version: '0.6.0',
     },
     instructions: MCP_SERVER_INSTRUCTIONS,
   };

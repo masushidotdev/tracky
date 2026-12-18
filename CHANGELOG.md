@@ -7,9 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
 ### Added
 
-- **MCP server for personal assistants (decision 0028), off by default**: read-only tools, user-confirmed write proposals with an in-app approval page, "Connected assistants" in Settings, CSV import proposals, and "Undo import" in the import history. Gated by `MCP_ENABLED` and `MCP_WRITES_ENABLED` (both `false` by default). Self-hosting setup is documented in `docs/self-hosting.md` / `docs/self-hosting.it.md`. `/llms.txt` and the assistant guide are not published yet.
+- **MCP server for personal assistants (decision 0028), off by default**: optional Model Context Protocol server behind `MCP_ENABLED` and `MCP_WRITES_ENABLED` (both `false` by default), exposing 12 tools (8 read, 4 write) over Streamable HTTP JSON-RPC 2.0 with WorkOS OAuth 2.1 RS256 verification.
+  - **Phase 1 read-only MCP server**: Web Crypto RS256 JWT verifier (`convex/mcp/verify.ts`), JSON-RPC 2.0 Streamable HTTP handler (`convex/mcp/protocol.ts`, `convex/mcp/http.ts`), RFC 9728 well-known protected-resource metadata routes, Cloudflare Worker passthrough (`src/lib/mcp-proxy.ts`), `mcpGrants` (read-only by default) and `mcpAuditLog` tables wired into GDPR export and account erasure, abuse rate limits, and 7 core read tools (`list_accounts`, `get_budget`, `search_transactions`, `get_cash_forecast`, `get_long_term_projection` on Pro, `get_profile`, `list_categories`). ([#134](https://github.com/masushidotdev/tracky/pull/134))
+  - **Phase 2 confirmed write proposals & Connected assistants**: added `add_manual_transaction`, `assign_to_category`, and `get_proposal` with 15-minute TTL and idempotency keys (`mcpProposals`), the `/app/mcp/approve/$proposalId` in-app approval page, the **Connected assistants** / **Assistenti connessi** card in `/app/settings`, `MCP_WRITES_ENABLED` gating across Convex and Docker self-hosting, and consent-gated MCP PostHog events. ([#136](https://github.com/masushidotdev/tracky/pull/136))
+  - **Phase 3 CSV import proposal, shared dedupe & Undo import**: added `propose_csv_import` (up to 100 rows into manual accounts), shared NFKC + SHA-256 deduplication (`convex/lib/csvDedupe.ts`), `csvImports` batch tracking wired into GDPR export and erasure, paginated CSV preview on `/app/mcp/approve/$proposalId`, and atomic **Undo import** in **Settings -> Import history** (`CSV imports`). ([#137](https://github.com/masushidotdev/tracky/pull/137))
+  - **`create_manual_account` & opt-in Direct writes**: added the fourth write tool `create_manual_account` (`CASH`, `CARD`, `CACC`, `SVGS`, `INVS`, `ASST`, optional alias and signed opening balance), expanded **Settings -> Connected assistants** to three per-assistant access levels (**Read-only**, **Write proposals**, **Direct writes**), and allowed all four write tools to execute immediately under opt-in **Direct writes** with transactional grant/kill-switch checks, audit logging, and undoable CSV batches. ([#140](https://github.com/masushidotdev/tracky/pull/140))
+  - **Public `/llms.txt` and assistant guide**: published `public/llms.txt` and `public/assistant/tracky/SKILL.md`, and bumped MCP `serverInfo.version` to `0.6.0`.
+
+### Fixed
+
+- **Phase 1 MCP hardening and review fixes**: rejected WorkOS deleted profiles (`userProfiles.status === 'deleted'`) and re-checked the deletion fence inside `recordAuditLog`, bounded request/response envelopes to 64 KB with streaming reads and strict JSON-RPC/header validation, enforced child `userId` ownership checks and rate-limiter resets during erasure, excluded private `note` text from `search_transactions`, fixed `get_cash_forecast` horizon queries beyond 3 months and already-paid occurrence filtering, and wired self-hosting MCP variables through Docker Compose and the Worker proxy. ([#135](https://github.com/masushidotdev/tracky/pull/135))
+- **WorkOS OIDC token scopes on MCP grants**: ignored non-Tracky OIDC scopes (`openid`, `profile`, `email`, `offline_access`) when intersecting token scope claims with local `mcpGrants` scopes, while continuing to enforce explicit `tracky:*` token scopes as an upper bound. ([#139](https://github.com/masushidotdev/tracky/pull/139))
+- **Manual ↔ CSV deduplication & duplicate-only batch reporting**: matched CSV import rows against existing manual transactions by account, date, direction, amount, currency, and normalized description, and returned `all_rows_duplicates` instead of `invalid_arguments` when every row in `propose_csv_import` already exists. ([#140](https://github.com/masushidotdev/tracky/pull/140))
+
+### Documentation
+
+- Added MCP server sections to `docs/self-hosting.md` and `docs/self-hosting.it.md`, EN/IT user guides (`src/content/user-docs/{en,it}/connect-ai-assistant.mdx`), ADR `docs/decisions/0028-mcp-server.md`, and MCP edge/schema/wire-format test coverage. ([#134](https://github.com/masushidotdev/tracky/pull/134), [#138](https://github.com/masushidotdev/tracky/pull/138))
+- Published the EN/IT Connect an AI assistant user guides (un-drafted and updated for all 12 tools including `create_manual_account`, the 3-level permission model with **Direct writes**, token-scope narrowing, exact disabled-writes banner copy, privacy guidance, and full CSV undo refusal conditions) and updated the MCP sections in `docs/self-hosting.md` and `docs/self-hosting.it.md`.
+
+### Notes
+
+- **Self-hosting**: `docker-compose.yml`, `docker/entrypoint.sh`, `docker/convex-deploy.sh`, and `.env.selfhost.example` now support optional MCP runtime variables (`MCP_ENABLED`, `MCP_WRITES_ENABLED`, `WORKOS_AUTHKIT_DOMAIN`, `MCP_RESOURCE_URL`, `MCP_ALLOWED_ORIGINS`, `CONVEX_SITE_ORIGIN`); MCP remains off by default (`MCP_ENABLED=false`, `MCP_WRITES_ENABLED=false`) with no required changes for existing installs.
+
+**Full changelog**: https://github.com/masushidotdev/tracky/compare/v0.5.0...v0.6.0
 
 ## [0.5.0] - 2026-12-18
 
@@ -236,7 +260,8 @@ First public tagged release of Tracky, covering the initial public release (`654
 
 - Added weekly Dependabot updates and updated dependency families across Node 22-compatible releases, including `streamdown` `2.5.0` → `2.6.0` (#11), `vite` `8.1.5` → `8.3.0` (#9), broad Node 22 updates (#26), security and major framework upgrades including AI SDK 7, Convex components, TanStack, and React (#55), `@cloudflare/vite-plugin`, `wrangler`, `hono`, and ESLint/minimatch security updates (#62), and `svix` `2.8.0` → `2.10.0` (#57).
 
-[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/masushidotdev/tracky/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/masushidotdev/tracky/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/masushidotdev/tracky/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/masushidotdev/tracky/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/masushidotdev/tracky/compare/v0.2.0...v0.3.0
