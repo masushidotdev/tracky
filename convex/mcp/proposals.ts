@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from '../_generated/server';
+import { formatAccountDisplayLabel } from '../banking/csvImport';
 import { getOwnedManualAccount } from '../banking/manualTransactions';
 import { computeDedupeKey } from '../lib/csvDedupe';
 import { currentDate } from '../banking/planActivity';
@@ -11,6 +12,7 @@ import { containsUnsafeTextChars, sanitizeRequiredText, sanitizeUntrustedText } 
 import {
   MAX_FUTURE_PERIOD_MONTHS,
   MAX_FUTURE_TX_DAYS,
+  MAX_INT64,
   MAX_PAST_PERIOD_MONTHS,
   MAX_PAST_TX_DAYS,
   PROPOSAL_TTL_MS,
@@ -454,6 +456,7 @@ const csvProposalPreviewSummaryValidator = v.object({
   totalDebitsMinor: v.string(),
   currency: v.string(),
   errors: v.array(v.object({ index: v.number(), reason: v.string() })),
+  errorsTruncated: v.boolean(),
   sampleRows: v.array(csvProposalSampleRowValidator),
 });
 
@@ -548,7 +551,8 @@ export const createCsvImportProposal = internalMutation({
           totalCreditsMinor: saved.previewStats.totalCreditsMinor.toString(),
           totalDebitsMinor: saved.previewStats.totalDebitsMinor.toString(),
           currency: saved.currency,
-          errors: saved.previewStats.errors,
+          errors: saved.previewStats.errors.slice(0, 20),
+          errorsTruncated: saved.previewStats.errors.length > 20,
           sampleRows: saved.rows.slice(0, 5).map((r) => ({
             bookingDate: r.bookingDate,
             direction: r.direction,
@@ -586,7 +590,8 @@ export const createCsvImportProposal = internalMutation({
 
     const timeZone = await getUserTimeZone(ctx, args.userId);
     const today = currentDate(timeZone);
-    const maxFutureDate = addDaysToIsoDate(today, MAX_FUTURE_TX_DAYS);
+    // M1: Statement CSV imports accept historical/booked dates up to today.
+    const maxFutureDate = today;
 
     const validRows: Array<{
       bookingDate: string;
@@ -607,7 +612,7 @@ export const createCsvImportProposal = internalMutation({
 
     for (const [index, row] of args.rows.entries()) {
       const addError = (reason: string) => {
-        if (errors.length < 20) errors.push({ index, reason });
+        if (errors.length < MAX_CSV_PROPOSAL_ROWS) errors.push({ index, reason });
       };
 
       if (!isValidIsoCalendarDate(row.bookingDate)) {
@@ -708,8 +713,24 @@ export const createCsvImportProposal = internalMutation({
         message: `All rows failed validation (row ${errors[0]?.index ?? 0}: ${errors[0]?.reason ?? 'invalid row'})`,
       };
     }
+    // L3: Reject all-duplicate 0-row proposals rather than creating a no-op executable proposal.
+    if (validRows.length === 0) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: 'All rows are duplicates of existing transactions; nothing to import',
+      };
+    }
+    // M6: Guard aggregate int64 sums before persisting.
+    if (totalCreditsMinor > MAX_INT64 || totalDebitsMinor > MAX_INT64) {
+      return {
+        ok: false as const,
+        code: 'invalid_arguments' as const,
+        message: 'Aggregate credit or debit total exceeds supported 64-bit integer range',
+      };
+    }
 
-    const cleanAccountName = sanitizeRequiredText(account.name, 'Manual account', 80);
+    const cleanAccountName = formatAccountDisplayLabel(account);
     const cleanSourceName = sanitizeUntrustedText(args.sourceName, 120) ?? undefined;
     const cleanClientName = sanitizeUntrustedText(args.clientName, 80) ?? undefined;
     const creditsLabel = formatMinorAmountForPreview(totalCreditsMinor, account.currency);
@@ -778,7 +799,8 @@ export const createCsvImportProposal = internalMutation({
         totalCreditsMinor: totalCreditsMinor.toString(),
         totalDebitsMinor: totalDebitsMinor.toString(),
         currency: account.currency,
-        errors,
+        errors: errors.slice(0, 20),
+        errorsTruncated: errors.length > 20,
         sampleRows: validRows.slice(0, 5).map((r) => ({
           bookingDate: r.bookingDate,
           direction: r.direction,

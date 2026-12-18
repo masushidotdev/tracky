@@ -3,6 +3,7 @@ export const MAX_PAST_TX_DAYS = 366;
 export const MAX_FUTURE_TX_DAYS = 31;
 export const MAX_PAST_PERIOD_MONTHS = 1;
 export const MAX_FUTURE_PERIOD_MONTHS = 12;
+export const MIN_INT64 = -9_223_372_036_854_775_808n;
 export const MAX_INT64 = 9_223_372_036_854_775_807n;
 
 const ZERO_DECIMAL_CURRENCIES = new Set([
@@ -16,6 +17,17 @@ const THREE_DECIMAL_CURRENCIES = new Set([
 
 export function currencyMinorExponent(currency: string): number {
   const code = currency.toUpperCase();
+  try {
+    const resolved = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code,
+    }).resolvedOptions();
+    if (typeof resolved.maximumFractionDigits === 'number') {
+      return resolved.maximumFractionDigits;
+    }
+  } catch {
+    // Fallback below for non-standard currency codes.
+  }
   if (ZERO_DECIMAL_CURRENCIES.has(code)) return 0;
   if (THREE_DECIMAL_CURRENCIES.has(code)) return 3;
   return 2;

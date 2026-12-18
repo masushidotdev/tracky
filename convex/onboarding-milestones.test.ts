@@ -5,6 +5,7 @@ import { convexTest } from 'convex-test';
 import { describe, expect, test, vi } from 'vitest';
 import { api, components, internal } from './_generated/api';
 import { shouldEmitFirstMilestone, shouldEmitSignupMilestone } from './lib/onboardingMilestones';
+import { computeDedupeKey } from './lib/csvDedupe';
 import schema from './schema';
 
 process.env.WORKOS_CLIENT_ID ??= 'client_test';
@@ -54,7 +55,14 @@ async function seedAuthUser(t: TestHarness, userId: string) {
   });
 }
 
-function csvRow(dedupeKey: string, description = 'Coffee shop') {
+async function csvRow(label: string, description = `Coffee shop ${label}`) {
+  const dedupeKey = await computeDedupeKey({
+    bookingDate: '2026-07-10',
+    direction: 'DBIT',
+    amountMinor: 450n,
+    currency: 'EUR',
+    description,
+  });
   return {
     direction: 'DBIT' as const,
     amount: { amountMinor: 450n, currency: 'EUR' },
@@ -399,7 +407,7 @@ describe('first_csv_import_completed and first_transaction_created (csv)', () =>
 
     const first = await asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId,
-      rows: [csvRow('csv|row-1')],
+      rows: [await csvRow('csv|row-1')],
     });
     expect(first.imported).toBe(1);
     expect(first.milestonesEmitted).toEqual({ firstCsvImport: true, firstTransaction: true });
@@ -407,7 +415,7 @@ describe('first_csv_import_completed and first_transaction_created (csv)', () =>
     // Second batch in a multi-batch or repeat import never re-emits.
     const second = await asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId,
-      rows: [csvRow('csv|row-2')],
+      rows: [await csvRow('csv|row-2')],
     });
     expect(second.imported).toBe(1);
     expect(second.milestonesEmitted).toEqual({ firstCsvImport: false, firstTransaction: false });
@@ -452,7 +460,7 @@ describe('first_csv_import_completed and first_transaction_created (csv)', () =>
     // Milestones must still be unmarked so the next real CSV import emits.
     const validBatch = await asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId,
-      rows: [csvRow('csv|good-1')],
+      rows: [await csvRow('csv|good-1')],
     });
     expect(validBatch.imported).toBe(1);
     expect(validBatch.milestonesEmitted).toEqual({ firstCsvImport: true, firstTransaction: true });
@@ -460,7 +468,7 @@ describe('first_csv_import_completed and first_transaction_created (csv)', () =>
     // All-duplicate batch also emits false.
     const duplicateBatch = await asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId,
-      rows: [csvRow('csv|good-1')],
+      rows: [await csvRow('csv|good-1')],
     });
     expect(duplicateBatch.imported).toBe(0);
     expect(duplicateBatch.milestonesEmitted).toEqual({ firstCsvImport: false, firstTransaction: false });
@@ -501,7 +509,7 @@ describe('first_csv_import_completed and first_transaction_created (csv)', () =>
 
     const result = await asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId,
-      rows: [csvRow('csv|after-rollout')],
+      rows: [await csvRow('csv|after-rollout')],
     });
     expect(result.imported).toBe(1);
     expect(result.milestonesEmitted).toEqual({ firstCsvImport: false, firstTransaction: false });
@@ -538,7 +546,7 @@ describe('first_csv_import_completed and first_transaction_created (csv)', () =>
 
     const csv = await asUser.mutation(api.banking.csvImport.importManualTransactionsBatch, {
       accountId,
-      rows: [csvRow('csv|first-csv-after-manual')],
+      rows: [await csvRow('csv|first-csv-after-manual')],
     });
     expect(csv.milestonesEmitted).toEqual({ firstCsvImport: true, firstTransaction: false });
   });

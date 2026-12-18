@@ -1010,7 +1010,7 @@ export async function executeMcpTool(
           ok: true,
           data: {
             ...created.proposal,
-            requiresUserApproval: true,
+            requiresUserApproval: created.proposal.status === 'pending',
           },
           auditMeta: {
             entityId: created.proposal.proposalId,
@@ -1064,7 +1064,7 @@ export async function executeMcpTool(
           ok: true,
           data: {
             ...created.proposal,
-            requiresUserApproval: true,
+            requiresUserApproval: created.proposal.status === 'pending',
           },
           auditMeta: {
             entityId: created.proposal.proposalId,
@@ -1078,13 +1078,15 @@ export async function executeMcpTool(
       case 'propose_csv_import': {
         const parsed = proposeCsvImportArgsSchema.safeParse(argsInput);
         if (!parsed.success) {
-          const firstIssue = parsed.error.issues[0]?.message;
+          const [firstIssue] = parsed.error.issues;
+          const safeIssue =
+            firstIssue.code === 'unrecognized_keys'
+              ? 'Unknown or unsupported argument provided'
+              : firstIssue.message.slice(0, 180);
           return {
             ok: false,
             code: 'invalid_arguments',
-            message: firstIssue
-              ? `Invalid arguments for propose_csv_import: ${firstIssue}`
-              : 'Invalid arguments for propose_csv_import',
+            message: `Invalid arguments for propose_csv_import: ${safeIssue}`,
           };
         }
         if (!executionContext) {
@@ -1132,7 +1134,7 @@ export async function executeMcpTool(
           ok: true,
           data: {
             ...created.proposal,
-            requiresUserApproval: true,
+            requiresUserApproval: created.proposal.status === 'pending',
             csvPreview: created.csvPreview,
           },
           auditMeta: {

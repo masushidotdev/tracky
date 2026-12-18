@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 import { env, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
-import { importManualTransactionsBatchCore } from '../banking/csvImport';
+import { formatAccountDisplayLabel, importManualTransactionsBatchCore } from '../banking/csvImport';
 import { createManualTransactionCore, getOwnedManualAccount } from '../banking/manualTransactions';
 import { setAssignedForUser } from '../banking/plan';
 import { isMcpWritesEnabled } from './config';
@@ -382,6 +382,14 @@ export const approveMcpProposal = mutation({
       kind: v.union(v.literal('add_manual_transaction'), v.literal('assign_to_category'), v.literal('propose_csv_import')),
       resultEntityId: v.string(),
       resultSummary: v.string(),
+      milestonesEmitted: v.optional(
+        v.object({
+          firstCsvImport: v.boolean(),
+          firstTransaction: v.boolean(),
+          importedCount: v.number(),
+        }),
+      ),
+      replayed: v.optional(v.boolean()),
     }),
     v.object({
       ok: v.literal(false),
@@ -397,6 +405,7 @@ export const approveMcpProposal = mutation({
       ),
       message: v.string(),
       resultEntityId: v.optional(v.string()),
+      resultSummary: v.optional(v.string()),
     }),
   ),
   handler: async (ctx, args) => {
@@ -427,11 +436,23 @@ export const approveMcpProposal = mutation({
     }
 
     if (proposal.status === 'executed') {
+      // Decision 0028: a second approval returns the first result. No writes, no audit entry,
+      // and no milestones, so a retry cannot duplicate data or analytics.
+      if (proposal.resultEntityId && proposal.resultSummary) {
+        return {
+          ok: true as const,
+          kind: proposal.kind,
+          resultEntityId: proposal.resultEntityId,
+          resultSummary: proposal.resultSummary,
+          replayed: true as const,
+        };
+      }
       return {
         ok: false as const,
         reason: 'already_executed' as const,
         message: 'Proposal has already been approved and executed',
         ...(proposal.resultEntityId ? { resultEntityId: proposal.resultEntityId } : {}),
+        ...(proposal.resultSummary ? { resultSummary: proposal.resultSummary } : {}),
       };
     }
     if (proposal.status === 'rejected') {
@@ -585,28 +606,42 @@ export const approveMcpProposal = mutation({
         };
       }
 
-      const result = await importManualTransactionsBatchCore(ctx, {
-        userId: user.id,
-        accountId: csvArgs.accountId,
-        source: 'mcp',
-        sourceName: csvArgs.sourceName,
-        rows: csvArgs.rows.map((row) => ({
-          direction: row.direction,
-          amount: { amountMinor: row.amountMinor, currency: row.currency },
-          bookingDate: row.bookingDate,
-          description: row.description,
-          counterpartyName: row.counterpartyName,
-          dedupeKey: row.dedupeKey,
-        })),
-      });
+      let result;
+      try {
+        result = await importManualTransactionsBatchCore(ctx, {
+          userId: user.id,
+          accountId: csvArgs.accountId,
+          source: 'mcp',
+          sourceName: csvArgs.sourceName,
+          strictApprovedWrite: true,
+          extraSkippedDuplicates: csvArgs.previewStats.duplicateCount,
+          rows: csvArgs.rows.map((row) => ({
+            direction: row.direction,
+            amount: { amountMinor: row.amountMinor, currency: row.currency },
+            bookingDate: row.bookingDate,
+            description: row.description,
+            counterpartyName: row.counterpartyName,
+            dedupeKey: row.dedupeKey,
+          })),
+        });
+      } catch (err) {
+        return {
+          ok: false as const,
+          reason: 'precondition_failed' as const,
+          message: err instanceof Error ? err.message : 'Failed to import CSV rows',
+        };
+      }
 
-      const resultEntityId = result.importBatchId ? String(result.importBatchId) : String(proposal._id);
-      const safeAccountName = sanitizeRequiredText(account.name, 'Manual account', 80);
+      const totalDuplicates = result.skippedDuplicates + csvArgs.previewStats.duplicateCount;
+      const resultEntityId = result.importBatchId ? String(result.importBatchId) : `noop:${String(proposal._id)}`;
+      const safeAccountName = formatAccountDisplayLabel(account);
       const resultSummary =
-        `Imported ${result.imported} transaction${result.imported === 1 ? '' : 's'} on ${safeAccountName}` +
-        (result.skippedDuplicates > 0
-          ? ` (${result.skippedDuplicates} duplicate${result.skippedDuplicates === 1 ? '' : 's'} skipped)`
-          : '');
+        result.imported === 0
+          ? `No new transactions imported on ${safeAccountName} (${totalDuplicates} duplicate${totalDuplicates === 1 ? '' : 's'} skipped)`
+          : `Imported ${result.imported} transaction${result.imported === 1 ? '' : 's'} on ${safeAccountName}` +
+            (totalDuplicates > 0
+              ? ` (${totalDuplicates} duplicate${totalDuplicates === 1 ? '' : 's'} skipped)`
+              : '');
 
       await ctx.db.patch('mcpProposals', proposal._id, {
         status: 'executed',
@@ -631,6 +666,11 @@ export const approveMcpProposal = mutation({
         kind: 'propose_csv_import' as const,
         resultEntityId,
         resultSummary,
+        milestonesEmitted: {
+          firstCsvImport: result.milestonesEmitted.firstCsvImport,
+          firstTransaction: result.milestonesEmitted.firstTransaction,
+          importedCount: result.imported,
+        },
       };
     }
 

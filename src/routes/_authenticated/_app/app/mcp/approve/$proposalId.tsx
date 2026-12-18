@@ -11,7 +11,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { analyticsEvents, buildMcpProposalDecidedProps, trackEvent } from '@/lib/analytics/events';
+import {
+  analyticsEvents,
+  buildFirstCsvImportCompletedProps,
+  buildFirstTransactionCreatedProps,
+  buildMcpProposalDecidedProps,
+  trackEvent,
+} from '@/lib/analytics/events';
 import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute('/_authenticated/_app/app/mcp/approve/$proposalId')({
@@ -20,6 +26,10 @@ export const Route = createFileRoute('/_authenticated/_app/app/mcp/approve/$prop
 
 function McpProposalApprovalPage() {
   const { proposalId } = Route.useParams();
+  return <McpProposalApprovalContent key={proposalId} proposalId={proposalId} />;
+}
+
+function McpProposalApprovalContent({ proposalId }: { proposalId: string }) {
   const { t, locale } = useI18n();
   const proposal = useQuery(api.mcp.manage.getMcpProposalForApproval, { proposalId });
   const approveProposal = useMutation(api.mcp.manage.approveMcpProposal);
@@ -41,7 +51,18 @@ function McpProposalApprovalPage() {
     try {
       const result = await approveProposal({ proposalId });
       if (result.ok) {
-        trackEvent(analyticsEvents.mcpProposalDecided, buildMcpProposalDecidedProps(result.kind, 'approved'));
+        if (!result.replayed) {
+          trackEvent(analyticsEvents.mcpProposalDecided, buildMcpProposalDecidedProps(result.kind, 'approved'));
+          if (result.milestonesEmitted?.firstCsvImport) {
+            trackEvent(
+              analyticsEvents.firstCsvImportCompleted,
+              buildFirstCsvImportCompletedProps(result.milestonesEmitted.importedCount),
+            );
+          }
+          if (result.milestonesEmitted?.firstTransaction) {
+            trackEvent(analyticsEvents.firstTransactionCreated, buildFirstTransactionCreatedProps('csv'));
+          }
+        }
         toast.success(t('mcp.approve.approvedToast'));
       } else {
         setErrorMessage(result.message);
@@ -109,11 +130,7 @@ function McpProposalApprovalPage() {
                 <CardTitle>{proposal.preview}</CardTitle>
                 <Badge
                   variant={
-                    proposal.status === 'executed'
-                      ? 'default'
-                      : proposal.status === 'pending'
-                        ? 'secondary'
-                        : 'outline'
+                    proposal.status === 'executed' ? 'default' : proposal.status === 'pending' ? 'secondary' : 'outline'
                   }
                 >
                   {proposal.status}
@@ -231,66 +248,68 @@ function McpProposalApprovalPage() {
 
                   {proposal.csvImportDetails.rows.length === 0 ? (
                     <p className="text-sm text-muted-foreground">{t('mcp.approve.csvNoRows')}</p>
-                  ) : (() => {
-                    const rows = proposal.csvImportDetails.rows;
-                    const totalPages = Math.max(1, Math.ceil(rows.length / CSV_PAGE_SIZE));
-                    const safePage = Math.min(csvPage, totalPages - 1);
-                    const pageRows = rows.slice(safePage * CSV_PAGE_SIZE, (safePage + 1) * CSV_PAGE_SIZE);
-                    return (
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                          <span className="font-medium text-foreground">
-                            {t('mcp.approve.csvRowsHeading', { count: rows.length })}
-                          </span>
-                          {totalPages > 1 ? (
-                            <span>{t('mcp.approve.csvPage', { page: safePage + 1, totalPages })}</span>
-                          ) : null}
-                        </div>
-                        <div className="divide-y divide-border/60 rounded-xl border text-sm">
-                          {pageRows.map((row, idx) => (
-                            <div
-                              key={`${safePage * CSV_PAGE_SIZE + idx}-${row.bookingDate}-${row.amountFormatted}`}
-                              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate font-medium">{row.description}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  {row.bookingDate}
-                                  {row.counterpartyName ? ` · ${row.counterpartyName}` : ''}
+                  ) : (
+                    (() => {
+                      const rows = proposal.csvImportDetails.rows;
+                      const totalPages = Math.max(1, Math.ceil(rows.length / CSV_PAGE_SIZE));
+                      const safePage = Math.min(csvPage, totalPages - 1);
+                      const pageRows = rows.slice(safePage * CSV_PAGE_SIZE, (safePage + 1) * CSV_PAGE_SIZE);
+                      return (
+                        <div className="flex flex-col gap-2">
+                          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground">
+                              {t('mcp.approve.csvRowsHeading', { count: rows.length })}
+                            </span>
+                            {totalPages > 1 ? (
+                              <span>{t('mcp.approve.csvPage', { page: safePage + 1, totalPages })}</span>
+                            ) : null}
+                          </div>
+                          <div className="divide-y divide-border/60 rounded-xl border text-sm">
+                            {pageRows.map((row, idx) => (
+                              <div
+                                key={`${safePage * CSV_PAGE_SIZE + idx}-${row.bookingDate}-${row.amountFormatted}`}
+                                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate font-medium">{row.description}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {row.bookingDate}
+                                    {row.counterpartyName ? ` · ${row.counterpartyName}` : ''}
+                                  </div>
+                                </div>
+                                <div className="font-medium whitespace-nowrap" data-amount>
+                                  {row.direction === 'CRDT' ? '+' : '-'}
+                                  {row.amountFormatted}
                                 </div>
                               </div>
-                              <div className="font-medium whitespace-nowrap" data-amount>
-                                {row.direction === 'CRDT' ? '+' : '-'}
-                                {row.amountFormatted}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        {totalPages > 1 ? (
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={safePage === 0}
-                              onClick={() => setCsvPage((p) => Math.max(0, p - 1))}
-                            >
-                              {t('mcp.approve.csvPrevPage')}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={safePage >= totalPages - 1}
-                              onClick={() => setCsvPage((p) => Math.min(totalPages - 1, p + 1))}
-                            >
-                              {t('mcp.approve.csvNextPage')}
-                            </Button>
+                            ))}
                           </div>
-                        ) : null}
-                      </div>
-                    );
-                  })()}
+                          {totalPages > 1 ? (
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={safePage === 0}
+                                onClick={() => setCsvPage(Math.max(0, safePage - 1))}
+                              >
+                                {t('mcp.approve.csvPrevPage')}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={safePage >= totalPages - 1}
+                                onClick={() => setCsvPage(Math.min(totalPages - 1, safePage + 1))}
+                              >
+                                {t('mcp.approve.csvNextPage')}
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })()
+                  )}
                 </div>
               ) : null}
 
@@ -313,9 +332,7 @@ function McpProposalApprovalPage() {
                     <dd className="font-medium">
                       {proposal.assignmentDetails.amountFormatted}
                       {proposal.assignmentDetails.clearsMonth ? (
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          ({t('mcp.approve.clearsMonth')})
-                        </span>
+                        <span className="ml-2 text-xs text-muted-foreground">({t('mcp.approve.clearsMonth')})</span>
                       ) : null}
                     </dd>
                   </div>

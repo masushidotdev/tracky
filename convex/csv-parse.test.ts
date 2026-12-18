@@ -132,13 +132,17 @@ describe('CSV client parsing', () => {
       },
     ];
 
-    for (const vector of vectors) {
+    const expectedHashes = [
+      'csv|054553404f37f4c697a028c493592eb422e1747a05475faa967d03b20e152f66',
+      'csv|5388164a5c975f91bfeaa1316c12d7db7087e39e372290e3fad913f1cd688bfb',
+    ];
+    for (const [idx, vector] of vectors.entries()) {
       const webKey = await computeDedupeKey(vector.input);
       const convexKey = await computeConvexDedupeKey(vector.input);
       const equivKey = await computeConvexDedupeKey(vector.equivalent);
-      expect(webKey).toBe(convexKey);
-      expect(convexKey).toBe(equivKey);
-      expect(webKey).toMatch(/^csv\|[0-9a-f]{64}$/);
+      expect(webKey).toBe(expectedHashes[idx]);
+      expect(convexKey).toBe(expectedHashes[idx]);
+      expect(equivKey).toBe(expectedHashes[idx]);
     }
   });
 });

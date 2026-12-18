@@ -9,7 +9,7 @@ import { internal } from '../_generated/api';
 import { internalAction, internalMutation, internalQuery } from '../_generated/server';
 import { decide, jevChoice, jevNoul, minimizeJevText } from '../lib/jev';
 import { JEV_IMPORT } from '../lib/jevThresholds';
-import { isAccountDeletionStarted } from '../lib/accountDeletionGuard';
+import { isUserDeletedOrDeleting } from '../mcp/grants';
 import { normalizeMerchantKey } from './subscriptionDetection';
 import type { Id } from '../_generated/dataModel';
 
@@ -66,7 +66,7 @@ export const triageBudgetForUser = internalQuery({
 export const recordTriageSpend = internalMutation({
   args: { userId: v.string(), today: v.string(), count: v.number() },
   handler: async (ctx, args) => {
-    if (await isAccountDeletionStarted(ctx, args.userId)) return;
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) return;
     const settings = await ctx.db
       .query('userSettings')
       .withIndex('by_userId', (q) => q.eq('userId', args.userId))
@@ -96,6 +96,7 @@ export const recordTriageSpend = internalMutation({
 export const triageRowForUser = internalQuery({
   args: { userId: v.string(), transactionId: v.id('transactions') },
   handler: async (ctx, args) => {
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) return null;
     const transaction = await ctx.db.get('transactions', args.transactionId);
     if (!transaction || transaction.userId !== args.userId) return null;
     if (transaction.classificationKind !== 'uncategorized') return null;
@@ -116,7 +117,7 @@ export const triageRowForUser = internalQuery({
 export const requestRowTriage = internalMutation({
   args: { userId: v.string(), transactionId: v.id('transactions'), today: v.string(), dailyBudget: v.number() },
   handler: async (ctx, args): Promise<{ routing: TriageRouting; queued: boolean }> => {
-    if (await isAccountDeletionStarted(ctx, args.userId)) return { routing: 'queue', queued: false };
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) return { routing: 'queue', queued: false };
     const transaction = await ctx.db.get('transactions', args.transactionId);
     if (!transaction || transaction.userId !== args.userId) return { routing: 'queue', queued: false };
     if (transaction.classificationKind !== 'uncategorized') return { routing: 'queue', queued: false };
@@ -202,8 +203,15 @@ export const applyTriageVerdict = internalMutation({
     confidence: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    if (await isUserDeletedOrDeleting(ctx, args.userId)) return null;
     const transaction = await ctx.db.get('transactions', args.transactionId);
     if (!transaction || transaction.userId !== args.userId) return null;
+    const priorUserModifiedAtMs =
+      transaction.userModifiedAtMs ??
+      (transaction.updatedAtMs !== transaction.importedAtMs &&
+      transaction.updatedAtMs !== transaction.lastSystemTriageAtMs
+        ? transaction.updatedAtMs
+        : undefined);
     if (transaction.classificationKind !== 'uncategorized') return null;
     if (transaction.classificationSource === 'user') return null;
     const now = Date.now();
@@ -219,6 +227,7 @@ export const applyTriageVerdict = internalMutation({
       await ctx.db.patch('transactions', transaction._id, {
         classificationConfidence: args.confidence ?? transaction.classificationConfidence,
         lastSystemTriageAtMs: now,
+        ...(priorUserModifiedAtMs !== undefined ? { userModifiedAtMs: priorUserModifiedAtMs } : {}),
         updatedAtMs: now,
       });
       return transaction._id;
@@ -228,6 +237,7 @@ export const applyTriageVerdict = internalMutation({
       classificationSource: 'system',
       classificationConfidence: args.confidence ?? 0.8,
       lastSystemTriageAtMs: now,
+      ...(priorUserModifiedAtMs !== undefined ? { userModifiedAtMs: priorUserModifiedAtMs } : {}),
       updatedAtMs: now,
     });
     return transaction._id;

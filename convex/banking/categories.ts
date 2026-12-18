@@ -237,7 +237,14 @@ export const cleanupDeletedCategory = internalMutation({
     ]);
 
     await Promise.all([
-      ...transactions.map((transaction) => ctx.db.patch('transactions', transaction._id, { categoryId: undefined })),
+      ...transactions.map((transaction) => {
+        const cleanedAt = Date.now();
+        return ctx.db.patch('transactions', transaction._id, {
+          categoryId: undefined,
+          userModifiedAtMs: cleanedAt,
+          updatedAtMs: cleanedAt,
+        });
+      }),
       ...rules.map((rule) => ctx.db.delete('categoryRules', rule._id)),
       ...subscriptions.map((subscription) =>
         ctx.db.patch('subscriptions', subscription._id, { categoryId: undefined, updatedAtMs: Date.now() }),

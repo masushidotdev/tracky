@@ -2615,6 +2615,7 @@ const messages = {
     'accounts.importJobs.csvLegacyNote': 'Older CSV imports created without a batch ID cannot be undone.',
     'accounts.importJobs.csvSource.web': 'Web',
     'accounts.importJobs.csvSource.mcp': 'Assistant (MCP)',
+    'accounts.importJobs.csvStatus.importing': 'Importing…',
     'accounts.importJobs.csvStatus.active': 'Active',
     'accounts.importJobs.csvStatus.undone': 'Undone',
     'accounts.importJobs.csvRows': '{count} imported',
@@ -2624,6 +2625,8 @@ const messages = {
     'accounts.importJobs.csvUndoSuccess': 'Removed {count} imported transactions and restored account balance.',
     'accounts.importJobs.csvUndoAlreadyDone': 'This CSV import was already undone.',
     'accounts.importJobs.csvUndoneAt': 'Undone {date}',
+    'accounts.importJobs.csvActiveOnly': 'Active only',
+    'accounts.importJobs.csvLoadMore': 'Load older imports',
   },
   it: {
     'common.loading': 'Caricamento…',
@@ -5239,6 +5242,7 @@ const messages = {
     'accounts.importJobs.csvLegacyNote': 'Le importazioni CSV precedenti create senza ID di batch non possono essere annullate.',
     'accounts.importJobs.csvSource.web': 'Web',
     'accounts.importJobs.csvSource.mcp': 'Assistente (MCP)',
+    'accounts.importJobs.csvStatus.importing': 'Importazione…',
     'accounts.importJobs.csvStatus.active': 'Attiva',
     'accounts.importJobs.csvStatus.undone': 'Annullata',
     'accounts.importJobs.csvRows': '{count} importate',
@@ -5248,6 +5252,8 @@ const messages = {
     'accounts.importJobs.csvUndoSuccess': 'Rimosse {count} transazioni importate e saldo del conto ripristinato.',
     'accounts.importJobs.csvUndoAlreadyDone': 'Questa importazione CSV era già stata annullata.',
     'accounts.importJobs.csvUndoneAt': 'Annullata {date}',
+    'accounts.importJobs.csvActiveOnly': 'Solo attive',
+    'accounts.importJobs.csvLoadMore': 'Carica importazioni precedenti',
   },
 } as const;
 

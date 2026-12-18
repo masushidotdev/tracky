@@ -60,7 +60,12 @@ export function fitEnvelopeWithinByteCap<T extends Record<string, unknown>>(
   }
   if (!listKey || !Array.isArray(payload[listKey])) {
     const trimmed = { ...payload, truncated: true };
-    return { payload: trimmed, serialized: serializeEnvelope(trimmed) };
+    const trimmedSerialized = serializeEnvelope(trimmed);
+    if (byteLengthUtf8(trimmedSerialized) <= maxBytes) {
+      return { payload: trimmed, serialized: trimmedSerialized };
+    }
+    const minimal = { truncated: true, message: 'Response exceeded maximum 64 KB size limit' } as unknown as T;
+    return { payload: minimal, serialized: serializeEnvelope(minimal) };
   }
 
   const items = payload[listKey] as Array<unknown>;

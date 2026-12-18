@@ -251,6 +251,7 @@ export default defineSchema({
     ibanMasked: v.optional(v.string()),
     status: connectionStatusValidator,
     syncEnabled: v.boolean(),
+    manualBalanceResetAtMs: v.optional(v.number()),
     createdAtMs: v.number(),
     updatedAtMs: v.number(),
   })
@@ -404,6 +405,7 @@ export default defineSchema({
     providerMetadata: v.optional(metadataValidator),
     importBatchId: v.optional(v.id('csvImports')),
     lastSystemTriageAtMs: v.optional(v.number()),
+    userModifiedAtMs: v.optional(v.number()),
     importedAtMs: v.number(),
     updatedAtMs: v.number(),
   })
@@ -429,7 +431,7 @@ export default defineSchema({
     sourceName: v.optional(v.string()),
     rowCount: v.number(),
     skippedDuplicates: v.optional(v.number()),
-    status: v.union(v.literal('active'), v.literal('undone')),
+    status: v.union(v.literal('importing'), v.literal('active'), v.literal('undone')),
     createdAtMs: v.number(),
     undoneAtMs: v.optional(v.number()),
   })

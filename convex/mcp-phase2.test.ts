@@ -526,10 +526,13 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
     const app1 = await authedA.mutation(api.mcp.manage.approveMcpProposal, { proposalId });
     expect(app1.ok).toBe(true);
 
-    // Second approve attempt -> already_executed, balance shifted ONLY once
+    // Second approve attempt -> first result replayed, balance shifted ONLY once
     const app2 = await authedA.mutation(api.mcp.manage.approveMcpProposal, { proposalId });
-    expect(app2.ok).toBe(false);
-    if (!app2.ok) expect(app2.reason).toBe('already_executed');
+    expect(app2.ok).toBe(true);
+    if (app2.ok) {
+      expect(app2.replayed).toBe(true);
+      if (app1.ok) expect(app2.resultEntityId).toBe(app1.resultEntityId);
+    }
 
     const { txCount, balanceMinor } = await t.run(async (ctx) => {
       const txs = await ctx.db.query('transactions').collect();
