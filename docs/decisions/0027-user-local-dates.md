@@ -355,3 +355,13 @@ Each row is one merged PR. The env override `TRACKY_DEFAULT_TIME_ZONE` from the 
    settings cards, a native select of the zones the browser knows (plus UTC and the current value). It saves with `setTimeZone` as soon as
    the choice changes; while no zone is stored it shows the browser's, not the UTC default. EN and IT strings. Changing it remounts the app
    subtree (step 4), so every screen recomputes today. Existing data is not rewritten.
+6. `DatePickerInput` & core banking server producers (PR #130): `parsePickerDate` in `src/lib/picker-date.ts` parses `YYYY-MM-DD`
+   at local midnight so `DatePickerInput` no longer shifts a day backward west of Greenwich. Migrated `credit.ts` (including per-user
+   `autoCloseDueUsageCycles`), `creditMath.ts`, `loans.ts`, `payDown.ts`, `manualAccounts.ts`, `accounts.ts`, `enableBanking.ts`,
+   `providerQueries.ts`, `providerMutations.ts`, and `csvImport.ts` to `localDate`/`localPeriod` with `getUserTimeZone`.
+7. Remaining server producers, server invariant test, and docs: migrated `planning.ts`, `planningMath.ts`, `planningReconciliation.ts`,
+   `planningSuggestionFunctions.ts`, `subscriptionDetection.ts`, `subscriptions.ts`, `forecast/projection.ts`, `forecast/scenarios.ts`,
+   `forecast/seeds.ts`, `analyst/queries.ts`, `analyst/tools/*`, and `analyst/proactive/jobs.ts` (per-user `asOfDate`/`period`).
+   Added `convex/no-utc-clock.test.ts` forbidding raw UTC wall-clock date reads in `convex/` (allowlisting only `convex/lib/localDate.ts`
+   and the historical one-off `convex/migrations.ts`). Documented the Time zone setting and known SSR/open-tab midnight limit in the EN
+   and IT Settings user docs.

@@ -34,6 +34,14 @@ administering it. Adding an account is still one click from the sidebar.
 
 The Profile card shows the name, email address, and locale associated with your signed-in profile. It is read-only: there are no profile-editing controls on this page.
 
+## Time zone
+
+Tracky uses your IANA time zone (for example `Europe/Rome` or `America/New_York`) to decide what **today** and **this month** mean across the Plan, default form dates, scheduled transaction promotion, card statement cycles, reminders, forecasts, and Analyst checks.
+
+- On your first visit, Tracky automatically seeds your browser's time zone. Accounts without a stored zone default to `UTC`.
+- You can change the time zone anytime in the **Time zone** card; every screen immediately recomputes **today** without rewriting historical dates.
+- **Known midnight limit:** if a page is server-rendered during the gap between local midnight and UTC midnight (or a tab stays open across local midnight), reload the page once to refresh the active day and month.
+
 ## Free and Pro plans
 
 The Plan card shows your current tier and daily Analyst allowance:

@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE, localDate } from '../lib/localDate';
 import { absoluteMinorUnits } from '../lib/money';
 
 type MoneyAmount = {
@@ -13,6 +14,7 @@ export type MoneyBoxFundingInput = {
   targetDate: string;
   createdAtMs: number;
   asOfDate?: string;
+  timeZone?: string;
   growthRatePct?: number;
   monthlyFundingPaceMinor?: bigint;
 };
@@ -24,10 +26,6 @@ const MAX_PROJECTION_MONTHS = 600;
 
 function utcDate(value: string) {
   return new Date(`${value}T00:00:00.000Z`);
-}
-
-function isoDateFromMs(value: number) {
-  return new Date(value).toISOString().slice(0, 10);
 }
 
 export function calendarMonthsInclusive(fromDate: string, toDate: string) {
@@ -98,13 +96,14 @@ function projectCompletionDate(input: {
 }
 
 export function buildMoneyBoxFundingPlan(input: MoneyBoxFundingInput) {
-  const asOfDate = input.asOfDate ?? isoDateFromMs(Date.now());
+  const timeZone = input.timeZone ?? DEFAULT_TIME_ZONE;
+  const asOfDate = input.asOfDate ?? localDate(timeZone);
   const remainingMinor =
     input.targetAmount.amountMinor > input.savedAmount.amountMinor
       ? input.targetAmount.amountMinor - input.savedAmount.amountMinor
       : 0n;
   const monthsRemaining = calendarMonthsInclusive(asOfDate, input.targetDate);
-  const totalMonths = calendarMonthsInclusive(isoDateFromMs(input.createdAtMs), input.targetDate);
+  const totalMonths = calendarMonthsInclusive(localDate(timeZone, input.createdAtMs), input.targetDate);
   const elapsedMonths = Math.max(0, Math.min(totalMonths, totalMonths - monthsRemaining));
   const expectedSavedMinor = positiveCeilDivide(
     input.targetAmount.amountMinor * BigInt(elapsedMonths),

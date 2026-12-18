@@ -425,6 +425,7 @@ describe('analyst queries', () => {
       });
 
       expect(result).toEqual({
+        asOfDate: '2026-07-01',
         currency: 'EUR',
         liquidMinor: 600_000n,
         investedMinor: 700_000n,

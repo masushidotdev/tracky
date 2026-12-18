@@ -35,6 +35,14 @@ laterale.
 
 La scheda Profilo mostra nome, indirizzo email e lingua associati al profilo con cui hai effettuato l'accesso. È una vista di sola lettura: da qui non puoi modificare questi dati.
 
+## Fuso orario
+
+Tracky usa il tuo fuso orario IANA (ad esempio `Europe/Rome` o `America/New_York`) per stabilire che giorno è **oggi** e qual è il **mese corrente** nel Piano, nelle date predefinite dei moduli, nella promozione delle transazioni programmate, nei cicli delle carte, nei promemoria, nelle previsioni e nei controlli dell'Analyst.
+
+- Al primo accesso Tracky imposta automaticamente il fuso orario del browser. Gli account senza un fuso salvato usano `UTC` come valore predefinito.
+- Puoi cambiarlo in qualsiasi momento dalla scheda **Fuso orario**: tutte le schermate ricalcolano subito **oggi**, senza riscrivere le date storiche già salvate.
+- **Limite noto a mezzanotte:** se una pagina viene renderizzata dal server nella finestra tra la mezzanotte locale e la mezzanotte UTC (oppure se una scheda resta aperta oltre la mezzanotte locale), ricarica la pagina per aggiornare giorno e mese correnti.
+
 ## Piani Free e Pro
 
 La scheda Piano mostra il livello attuale e il limite giornaliero dell'Analyst:

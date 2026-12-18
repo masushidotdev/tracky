@@ -4,6 +4,7 @@ import { internalQuery, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
 import { latestBookedBalance } from '../banking/balances';
 import { FEATURES, resolveTier } from '../lib/entitlements';
+import { localDate, resolveTimeZone } from '../lib/localDate';
 import { projectForecast } from './forecastCore';
 import type { Doc, Id } from '../_generated/dataModel';
 import type {
@@ -256,7 +257,7 @@ async function projectionForUser(ctx: QueryCtx, userId: string, scenarioId: Id<'
     return { needsOnboarding: true as const };
   }
   const children = await loadChildren(ctx, scenario._id);
-  const startDate = new Date().toISOString().slice(0, 10);
+  const startDate = localDate(resolveTimeZone(settings));
   const currentYear = Number(startDate.slice(0, 4));
   const currentAge = currentYear - settings.forecastProfile.birthYear;
   const events: Array<ForecastLifeEvent> = [];
@@ -441,6 +442,7 @@ async function projectionForUser(ctx: QueryCtx, userId: string, scenarioId: Id<'
   );
 
   return {
+    startDate,
     scenario: {
       id: scenario._id,
       name: scenario.name,

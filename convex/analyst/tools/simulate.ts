@@ -1,5 +1,6 @@
 import { createTool } from '@convex-dev/agent';
 import { z } from 'zod';
+import { localDate } from '../../lib/localDate';
 import { minorUnitFactor } from '../../lib/money';
 import { analystFunctionRefs } from '../functionRefs';
 import { applyWhatIfScenario } from '../whatIfCore';
@@ -82,7 +83,9 @@ export const simulateWhatIf: Tool = createTool({
   }),
   execute: async (ctx, input) => {
     if (!ctx.userId) throw new Error('Unauthorized');
-    const asOfDate = (input.asOfDate ?? new Date().toISOString()).slice(0, 10);
+    const asOfDate = (
+      input.asOfDate ?? localDate(await ctx.runQuery(analystFunctionRefs.userTimeZoneForUser, { userId: ctx.userId }))
+    ).slice(0, 10);
     const startMonth = asOfDate.slice(0, 7);
     const horizonExclusive = new Date(`${addMonths(startMonth, input.horizonMonths)}-01T00:00:00.000Z`);
     horizonExclusive.setUTCDate(horizonExclusive.getUTCDate() - 1);

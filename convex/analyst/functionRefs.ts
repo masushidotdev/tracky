@@ -11,6 +11,9 @@ export const analystFunctionRefs = {
   entitlementsForUser: makeFunctionReference<'query', { userId: string }, Entitlements>(
     'entitlements:getEntitlementsForUser',
   ),
+  userTimeZoneForUser: makeFunctionReference<'query', { userId: string }, string>(
+    'analyst/queries:userTimeZoneForUser',
+  ),
   streamReply: makeFunctionReference<
     'action',
     {
@@ -230,6 +233,7 @@ export const analystFunctionRefs = {
     'query',
     { userId: string; currency?: string },
     {
+      asOfDate?: string;
       currency: string;
       liquidMinor: bigint;
       investedMinor: bigint;
@@ -243,6 +247,7 @@ export const analystFunctionRefs = {
     | { upgradeRequired: true }
     | { needsOnboarding: true }
     | {
+        startDate: string;
         scenario: {
           id: Id<'forecastScenarios'>;
           name: string;
