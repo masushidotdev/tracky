@@ -1,6 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 import { action, env, internalAction } from '../_generated/server';
 import { internal } from '../_generated/api';
+import { localDate } from '../lib/localDate';
 import { requireAuthUser } from '../auth';
 import { createBankingState, createEnableBankingJwt } from './enableBankingCrypto';
 import { buildConnectionHealth } from './connectionHealth';
@@ -214,10 +215,6 @@ function requiresReauthorizationError(errorCode: string, error: unknown) {
     normalized.includes('AUTHORIZATION_REVOKED') ||
     normalized.includes('AUTHORIZATION_EXPIRED')
   );
-}
-
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function stringArray(value: unknown) {
@@ -804,7 +801,7 @@ export const syncAccount = internalAction({
     const { dateFrom, dateTo } = enableBankingSyncWindow({
       lastBookedDate: bundle.syncState.lastBookedDate,
       backfillFromDate: bundle.syncState.backfillFromDate,
-      today: todayIsoDate(),
+      today: localDate(bundle.timeZone),
     });
     const importJobId: Id<'importJobs'> = await ctx.runMutation(
       internal.banking.providerMutations.startImportJob,

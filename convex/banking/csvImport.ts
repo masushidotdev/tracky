@@ -2,6 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import { mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate, resolveTimeZone } from '../lib/localDate';
 import { entitlementsForTier, resolveTier } from '../lib/entitlements';
 import { JEV_IMPORT } from '../lib/jevThresholds';
 import {
@@ -227,11 +228,11 @@ export const importManualTransactionsBatch = mutation({
     // UC1: schedule jev triage for the uncategorized residue, bounded per
     // batch (Q5) and per tier-day (Q2). requestRowTriage enforces the daily
     // budget before scheduling the triage action per row.
-    const today = new Date().toISOString().slice(0, 10);
     const settings = await ctx.db
       .query('userSettings')
       .withIndex('by_userId', (q) => q.eq('userId', user.id))
       .unique();
+    const today = localDate(resolveTimeZone(settings));
     const dailyBudget = entitlementsForTier(resolveTier(settings)).limits.jevDecisionsDaily;
     let triageQueued = 0;
     for (const transactionId of triageTransactionIds.slice(0, JEV_IMPORT.maxRowsPerBatch)) {

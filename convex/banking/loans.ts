@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { isLoanFacilityType, moneyAmountValidator } from '../lib/validators';
 import {
   createInstallmentPlanForUserCore,
@@ -25,10 +27,6 @@ const loanFacilityTypeValidator = v.union(
   v.literal('autoLoan'),
   v.literal('personalLoan'),
 );
-
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function assertIsoDate(value: string, label: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -286,7 +284,8 @@ export const createLoanAccount = mutation({
     assertSameCurrency('Escrow amount', escrowAmount, args.currentBalance.currency);
     assertFinalPayment(args.finalPaymentAmount, args.currentBalance);
     assertOriginalPrincipal(args.originalPrincipalAmount, args.currentBalance);
-    const firstPaymentDate = args.firstPaymentDate ?? addMonthsToIsoDate(todayIsoDate(), 1);
+    const today = localDate(await getUserTimeZone(ctx, user.id));
+    const firstPaymentDate = args.firstPaymentDate ?? addMonthsToIsoDate(today, 1);
     assertIsoDate(firstPaymentDate, 'First payment date');
 
     if (args.settlementAccountId) {
@@ -299,7 +298,7 @@ export const createLoanAccount = mutation({
     // The balance entered is today's, so the schedule starts at the next instalment still to come.
     // A loan added years into its life keeps its contractual first payment on the facility, but its
     // plan must not project instalments that were paid before Tracky knew about it.
-    const scheduleStartDate = nextDueDateOnOrAfter(firstPaymentDate, todayIsoDate());
+    const scheduleStartDate = nextDueDateOnOrAfter(firstPaymentDate, today);
     assertMaturityDate(args.maturityDate, scheduleStartDate);
     const term = resolveLoanTerm({
       outstandingMinor: args.currentBalance.amountMinor,
@@ -495,9 +494,10 @@ export const updateLoanTerms = mutation({
       await validatePairedPlanBucket(ctx, user.id, args.pairedPlanBucketId, currency);
     }
 
+    const today = localDate(await getUserTimeZone(ctx, user.id));
     const firstPaymentDate = nextDueDateOnOrAfter(
-      plan.nextPaymentDate ?? facility.firstPaymentDate ?? addMonthsToIsoDate(todayIsoDate(), 1),
-      todayIsoDate(),
+      plan.nextPaymentDate ?? facility.firstPaymentDate ?? addMonthsToIsoDate(today, 1),
+      today,
     );
     const maturityDate =
       args.maturityDate === undefined ? facility.maturityDate : (args.maturityDate ?? undefined);
@@ -560,7 +560,8 @@ export const updateLoanBalance = mutation({
     const plan = await getLoanPlan(ctx, user.id, facility._id);
     assertMoney('Current balance', args.currentBalance, { allowZero: true });
     assertSameCurrency('Current balance', args.currentBalance, facility.limitAmount.currency);
-    const adjustmentDate = args.adjustmentDate ?? todayIsoDate();
+    const today = localDate(await getUserTimeZone(ctx, user.id));
+    const adjustmentDate = args.adjustmentDate ?? today;
     assertIsoDate(adjustmentDate, 'Adjustment date');
 
     const adjustmentMinor = plan.outstandingAmount.amountMinor - args.currentBalance.amountMinor;
@@ -570,7 +571,7 @@ export const updateLoanBalance = mutation({
 
     const firstPaymentDate = nextDueDateOnOrAfter(
       plan.nextPaymentDate ?? facility.firstPaymentDate ?? addMonthsToIsoDate(adjustmentDate, 1),
-      todayIsoDate(),
+      today,
     );
     const minimumPaymentAmount = facility.minimumPaymentAmount ?? plan.monthlyPaymentAmount;
     assertFinalPayment(facility.finalPaymentAmount, args.currentBalance);
@@ -624,11 +625,12 @@ export const getLoanOverview = query({
     const facility = await getOwnedFacility(ctx, user.id, args.creditFacilityId);
     assertLoanFacility(facility);
     const plan = await getLoanPlan(ctx, user.id, facility._id);
+    const today = localDate(await getUserTimeZone(ctx, user.id));
     const activePlan = plan.status === 'active' ? plan : null;
     const outstandingAmount = activePlan?.outstandingAmount ?? facility.usedAmount;
     const firstPaymentDate = nextDueDateOnOrAfter(
-      activePlan?.nextPaymentDate ?? facility.firstPaymentDate ?? todayIsoDate(),
-      todayIsoDate(),
+      activePlan?.nextPaymentDate ?? facility.firstPaymentDate ?? today,
+      today,
     );
     const payoffProjection = facility.minimumPaymentAmount
       ? buildLoanProjection({
@@ -700,6 +702,7 @@ export const listLoans = query({
       .withIndex('by_userId_and_status', (q) => q.eq('userId', user.id).eq('status', 'active'))
       .take(200);
     const loans = facilities.filter((facility) => isLoanFacilityType(facility.facilityType));
+    const today = localDate(await getUserTimeZone(ctx, user.id));
 
     return await Promise.all(
       loans.map(async (facility) => {
@@ -712,8 +715,8 @@ export const listLoans = query({
         const activePlan = plans.find((plan) => plan.userId === user.id) ?? null;
         const outstandingAmount = activePlan?.outstandingAmount ?? facility.usedAmount;
         const firstPaymentDate = nextDueDateOnOrAfter(
-          activePlan?.nextPaymentDate ?? facility.firstPaymentDate ?? todayIsoDate(),
-          todayIsoDate(),
+          activePlan?.nextPaymentDate ?? facility.firstPaymentDate ?? today,
+          today,
         );
         const payoffProjection = facility.minimumPaymentAmount
           ? buildLoanProjection({
