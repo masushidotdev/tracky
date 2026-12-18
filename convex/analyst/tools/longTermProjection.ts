@@ -1,5 +1,6 @@
 import { createTool } from '@convex-dev/agent';
 import { z } from 'zod';
+import { DEFAULT_TIME_ZONE, localDate } from '../../lib/localDate';
 import { minorUnitFactor } from '../../lib/money';
 import { projectForecast } from '../../forecast/forecastCore';
 import {
@@ -187,7 +188,7 @@ export async function executeLongTermProjection(
   });
   const currency = baseline.currency.toUpperCase();
   const assumptions = normalizeAssumptions(input, baseline, currency);
-  const startDate = new Date().toISOString().slice(0, 10);
+  const startDate = baseline.asOfDate ?? localDate(DEFAULT_TIME_ZONE);
   const startYear = Number(startDate.slice(0, 4));
   // Synthetic age keeps the requested horizon exact; the legacy tool has no birth-year input.
   const currentAge = 40;

@@ -1,5 +1,6 @@
 import { createTool } from '@convex-dev/agent';
 import { z } from 'zod';
+import { localDate, localPeriod } from '../../lib/localDate';
 import { moneyToMajor } from '../format';
 import { analystFunctionRefs } from '../functionRefs';
 import type { Doc, Id } from '../../_generated/dataModel';
@@ -186,9 +187,11 @@ export const getPlanWithProgress: Tool = createTool({
     'Get the active Plan for a month with bucket assignments, signed activity, availability, target needs, underfunding, status, totals, and Ready to Assign.',
   inputSchema: z.object({ period: z.string().optional() }),
   execute: async (ctx, input) => {
-    const period = input.period ?? new Date().toISOString().slice(0, 7);
+    const userId = requireUserId(ctx.userId);
+    const period =
+      input.period ?? localPeriod(await ctx.runQuery(analystFunctionRefs.userTimeZoneForUser, { userId }));
     const result = await ctx.runQuery(analystFunctionRefs.planWithProgressForUser, {
-      userId: requireUserId(ctx.userId),
+      userId,
       ...input,
     });
     if (!result) return { period, plan: null, readyToAssign: null, totals: null, buckets: [], truncated: false };
@@ -453,9 +456,12 @@ export const getLatestHealthScore: Tool = createTool({
       .optional(),
   }),
   execute: async (ctx, input) => {
-    const asOfDate = (input.asOfDate ?? new Date().toISOString()).slice(0, 10);
+    const userId = requireUserId(ctx.userId);
+    const asOfDate = (
+      input.asOfDate ?? localDate(await ctx.runQuery(analystFunctionRefs.userTimeZoneForUser, { userId }))
+    ).slice(0, 10);
     const snapshot = await ctx.runQuery(analystFunctionRefs.latestHealthScoreForUser, {
-      userId: requireUserId(ctx.userId),
+      userId,
       asOfDate,
       currency: input.currency?.toUpperCase(),
     });

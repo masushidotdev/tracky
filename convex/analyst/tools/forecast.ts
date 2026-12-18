@@ -74,7 +74,7 @@ export async function executeGetForecast(
 
   const currency = result.scenario.currency.toUpperCase();
   const yearly = compactYearly(result.projection.yearly);
-  const startDate = new Date().toISOString().slice(0, 10);
+  const startDate = result.startDate;
   return {
     upgradeRequired: false as const,
     needsOnboarding: false as const,

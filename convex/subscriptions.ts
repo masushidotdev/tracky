@@ -1,6 +1,8 @@
 import { ConvexError, v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import { requireAuthUser } from './auth';
+import { localDate } from './lib/localDate';
+import { getUserTimeZone } from './lib/userTimeZone';
 import {
   addRecurringInterval,
   findMatchingSubscription,
@@ -67,12 +69,10 @@ async function assertOwnedCategory(
   return category._id;
 }
 
-function withDerivedNextDueDate(subscription: Doc<'subscriptions'>) {
+function withDerivedNextDueDate(subscription: Doc<'subscriptions'>, today: string) {
   if (subscription.nextDueDate) {
     return subscription;
   }
-
-  const today = new Date().toISOString().slice(0, 10);
   let nextDueDate = subscription.startDate.slice(0, 10);
   for (let i = 0; i < 240 && nextDueDate < today; i += 1) {
     nextDueDate = addRecurringInterval(nextDueDate, subscription.interval, subscription.intervalCount);
@@ -91,6 +91,7 @@ export const getSubscriptions = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
+    const today = localDate(await getUserTimeZone(ctx, user.id));
     const limit = Math.min(args.limit ?? 100, 200);
 
     if (args.status) {
@@ -98,14 +99,14 @@ export const getSubscriptions = query({
         .query('subscriptions')
         .withIndex('by_userId_and_status', (q) => q.eq('userId', user.id).eq('status', args.status!))
         .take(limit);
-      return subscriptions.map(withDerivedNextDueDate);
+      return subscriptions.map((subscription) => withDerivedNextDueDate(subscription, today));
     }
 
     const subscriptions = await ctx.db
       .query('subscriptions')
       .withIndex('by_userId', (q) => q.eq('userId', user.id))
       .take(limit);
-    return subscriptions.map(withDerivedNextDueDate);
+    return subscriptions.map((subscription) => withDerivedNextDueDate(subscription, today));
   },
 });
 
@@ -117,6 +118,7 @@ export const listUpcomingSubscriptions = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
+    const today = localDate(await getUserTimeZone(ctx, user.id));
     const limit = Math.min(args.limit ?? 20, 100);
     const subscriptions = await ctx.db
       .query('subscriptions')
@@ -124,7 +126,7 @@ export const listUpcomingSubscriptions = query({
       .take(200);
 
     return subscriptions
-      .map(withDerivedNextDueDate)
+      .map((subscription) => withDerivedNextDueDate(subscription, today))
       .filter((subscription) => !args.status || subscription.status === args.status)
       .filter((subscription) => !args.fromDate || !subscription.nextDueDate || subscription.nextDueDate >= args.fromDate)
       .sort((left, right) => {

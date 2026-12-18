@@ -212,9 +212,13 @@ export async function reconcileImportedTransactionWithPlannedExpenses(
   });
 }
 
-export function occurrencePaymentCandidateDateRange(expense: Doc<'plannedTransactions'>, dueDate: string) {
+export function occurrencePaymentCandidateDateRange(
+  expense: Doc<'plannedTransactions'>,
+  dueDate: string,
+  today: string,
+) {
   return {
     fromDateExclusive: previousPlannedExpenseOccurrenceDate(expense, dueDate),
-    toDate: new Date().toISOString().slice(0, 10),
+    toDate: today,
   };
 }

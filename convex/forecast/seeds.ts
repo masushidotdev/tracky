@@ -2,6 +2,8 @@ import { v } from 'convex/values';
 
 import { query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localPeriod } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { latestBookedBalance } from '../banking/balances';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
@@ -14,10 +16,10 @@ const MAX_TRANSACTIONS_PER_DIRECTION = 5_000;
 type SeedContext = QueryCtx | MutationCtx;
 type MissingFacilityField = 'rate' | 'payment' | 'currency';
 
-function completeMonthWindow() {
-  const now = new Date();
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 12, 1));
+function completeMonthWindow(timeZone: string) {
+  const [year, month] = localPeriod(timeZone).split('-').map(Number);
+  const end = new Date(Date.UTC(year, month - 1, 1));
+  const start = new Date(Date.UTC(year, month - 13, 1));
   return {
     startDate: start.toISOString().slice(0, 10),
     endDate: end.toISOString().slice(0, 10),
@@ -100,7 +102,7 @@ export async function loadForecastSeeds(ctx: SeedContext, userId: string) {
     .withIndex('by_userId_and_status', (q) => q.eq('userId', userId).eq('status', 'active'))
     .take(MAX_ACCOUNTS);
   const currency = dominantCurrency(activeAccounts);
-  const { startDate, endDate } = completeMonthWindow();
+  const { startDate, endDate } = completeMonthWindow(await getUserTimeZone(ctx, userId));
   const [incomeTransactions, expenseTransactions, incomeName] = await Promise.all([
     loadTransactions(ctx, userId, 'CRDT', currency, startDate, endDate),
     loadTransactions(ctx, userId, 'DBIT', currency, startDate, endDate),

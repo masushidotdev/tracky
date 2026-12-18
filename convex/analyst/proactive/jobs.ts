@@ -3,6 +3,8 @@ import { v } from 'convex/values';
 import { internalAction, internalMutation } from '../../_generated/server';
 import { decide, jevChoice, jevNoul, minimizeJevText } from '../../lib/jev';
 import { isAccountDeletionStarted } from '../../lib/accountDeletionGuard';
+import { localDate } from '../../lib/localDate';
+import { getUserTimeZone } from '../../lib/userTimeZone';
 import { anomalyGateQuestions, routeAnomalyGate } from './jevGates';
 import { detectSpendingAnomalies, toPersistedSpendingAnomaly } from './anomalyCore';
 import { computeHealthScore } from './healthScoreCore';
@@ -109,10 +111,6 @@ const refs = {
     'analyst/proactive/mutations:reconcileTerminalMonthlyReport',
   ),
 };
-
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function previousPeriod(asOfDate: string) {
   const [year, month] = asOfDate.slice(0, 7).split('-').map(Number);
@@ -506,13 +504,18 @@ export const reviewSubscriptionsForUser = internalAction({
 export const dispatchHealthScores = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), asOfDate: v.optional(v.string()) },
   handler: async (ctx, args): Promise<null> => {
-    const asOfDate = args.asOfDate ?? todayIso();
     const result = await profilePage(ctx, args.cursor);
     for (const profile of result.page) {
+      const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, profile.authUserId));
       await enqueueJob(ctx, { userId: profile.authUserId, kind: 'healthScore', asOfDate, locale: profile.locale ?? 'en' });
     }
     await ctx.scheduler.runAfter(0, refs.watchdog, {});
-    if (!result.isDone) await ctx.scheduler.runAfter(0, refs.dispatchHealth, { cursor: result.continueCursor, asOfDate });
+    if (!result.isDone) {
+      await ctx.scheduler.runAfter(0, refs.dispatchHealth, {
+        cursor: result.continueCursor,
+        ...(args.asOfDate ? { asOfDate: args.asOfDate } : {}),
+      });
+    }
     return null;
   },
 });
@@ -520,13 +523,18 @@ export const dispatchHealthScores = internalMutation({
 export const dispatchSpendingAnomalies = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), asOfDate: v.optional(v.string()) },
   handler: async (ctx, args): Promise<null> => {
-    const asOfDate = args.asOfDate ?? todayIso();
     const result = await profilePage(ctx, args.cursor);
     for (const profile of result.page) {
+      const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, profile.authUserId));
       await enqueueJob(ctx, { userId: profile.authUserId, kind: 'spendingAnomaly', asOfDate, locale: profile.locale ?? 'en' });
     }
     await ctx.scheduler.runAfter(0, refs.watchdog, {});
-    if (!result.isDone) await ctx.scheduler.runAfter(0, refs.dispatchAnomalies, { cursor: result.continueCursor, asOfDate });
+    if (!result.isDone) {
+      await ctx.scheduler.runAfter(0, refs.dispatchAnomalies, {
+        cursor: result.continueCursor,
+        ...(args.asOfDate ? { asOfDate: args.asOfDate } : {}),
+      });
+    }
     return null;
   },
 });
@@ -534,14 +542,20 @@ export const dispatchSpendingAnomalies = internalMutation({
 export const dispatchSubscriptionReviews = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), asOfDate: v.optional(v.string()), period: v.optional(v.string()) },
   handler: async (ctx, args): Promise<null> => {
-    const asOfDate = args.asOfDate ?? todayIso();
-    const period = args.period ?? asOfDate.slice(0, 7);
     const result = await profilePage(ctx, args.cursor);
     for (const profile of result.page) {
+      const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, profile.authUserId));
+      const period = args.period ?? asOfDate.slice(0, 7);
       await enqueueJob(ctx, { userId: profile.authUserId, kind: 'subscriptionReview', asOfDate, period, locale: profile.locale ?? 'en' });
     }
     await ctx.scheduler.runAfter(0, refs.watchdog, {});
-    if (!result.isDone) await ctx.scheduler.runAfter(0, refs.dispatchSubscriptions, { cursor: result.continueCursor, asOfDate, period });
+    if (!result.isDone) {
+      await ctx.scheduler.runAfter(0, refs.dispatchSubscriptions, {
+        cursor: result.continueCursor,
+        ...(args.asOfDate ? { asOfDate: args.asOfDate } : {}),
+        ...(args.period ? { period: args.period } : {}),
+      });
+    }
     return null;
   },
 });
@@ -549,14 +563,20 @@ export const dispatchSubscriptionReviews = internalMutation({
 export const dispatchMonthlyReports = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), asOfDate: v.optional(v.string()), period: v.optional(v.string()) },
   handler: async (ctx, args): Promise<null> => {
-    const asOfDate = args.asOfDate ?? todayIso();
-    const period = args.period ?? previousPeriod(asOfDate);
     const result = await profilePage(ctx, args.cursor);
     for (const profile of result.page) {
+      const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, profile.authUserId));
+      const period = args.period ?? previousPeriod(asOfDate);
       await enqueueJob(ctx, { userId: profile.authUserId, kind: 'monthlyReport', asOfDate, period, locale: profile.locale ?? 'en' });
     }
     await ctx.scheduler.runAfter(0, refs.watchdog, {});
-    if (!result.isDone) await ctx.scheduler.runAfter(0, refs.dispatchReports, { cursor: result.continueCursor, asOfDate, period });
+    if (!result.isDone) {
+      await ctx.scheduler.runAfter(0, refs.dispatchReports, {
+        cursor: result.continueCursor,
+        ...(args.asOfDate ? { asOfDate: args.asOfDate } : {}),
+        ...(args.period ? { period: args.period } : {}),
+      });
+    }
     return null;
   },
 });

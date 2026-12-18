@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE, localDate } from '../lib/localDate';
 import { absoluteMinorUnits } from '../lib/money';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import type { Doc, Id } from '../_generated/dataModel';
@@ -154,7 +155,7 @@ export function inferCadenceFromTransactions(
   } = { interval: 'month', intervalCount: 1 },
 ): SubscriptionCadence {
   const sortedDates = Array.from(new Set(transactions.map((transaction) => transaction.bookingDate.slice(0, 10)))).sort();
-  const lastDate = sortedDates.at(-1) ?? new Date().toISOString().slice(0, 10);
+  const lastDate = sortedDates.at(-1) ?? localDate(DEFAULT_TIME_ZONE);
   let best = {
     confidence: 1,
     interval: fallback.interval,

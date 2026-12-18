@@ -3,6 +3,7 @@ import { internalQuery } from '../_generated/server';
 import { latestBookedBalance } from '../banking/balances';
 import { effectiveFacilityUsedAmount } from '../banking/overdraft';
 import { currentPeriod, periodEndDate } from '../banking/planActivity';
+import { localDate } from '../lib/localDate';
 import { getUserTimeZone } from '../lib/userTimeZone';
 import { activePlanForUser, computePlanMonthState } from '../banking/planRead';
 import { buildMoneyBoxFundingPlan } from '../banking/planningMath';
@@ -59,6 +60,7 @@ export const accountsOverviewForUser = internalQuery({
 export const getLongTermBaselineForUser = internalQuery({
   args: { userId: v.string(), currency: v.optional(v.string()) },
   returns: v.object({
+    asOfDate: v.string(),
     currency: v.string(),
     liquidMinor: v.int64(),
     investedMinor: v.int64(),
@@ -91,7 +93,8 @@ export const getLongTermBaselineForUser = internalQuery({
           : total,
       0n,
     );
-    const asOfDate = new Date().toISOString().slice(0, 10);
+    const timeZone = await getUserTimeZone(ctx, args.userId);
+    const asOfDate = localDate(timeZone);
     const startMonth = asOfDate.slice(0, 7);
     const futureCashflow = await ctx.runQuery(analystFunctionRefs.getFutureCashflowForUser, {
       userId: args.userId,
@@ -108,6 +111,7 @@ export const getLongTermBaselineForUser = internalQuery({
     );
 
     return {
+      asOfDate,
       currency,
       liquidMinor,
       investedMinor,
@@ -259,9 +263,17 @@ export const planWithProgressForUser = internalQuery({
   },
 });
 
+export const userTimeZoneForUser = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    return await getUserTimeZone(ctx, args.userId);
+  },
+});
+
 export const moneyBoxesForUser = internalQuery({
   args: { userId: v.string() },
   handler: async (ctx, args): Promise<unknown> => {
+    const timeZone = await getUserTimeZone(ctx, args.userId);
     const moneyBoxes = await ctx.db
       .query('moneyBoxes')
       .withIndex('by_userId_and_status', (q) => q.eq('userId', args.userId).eq('status', 'active'))
@@ -273,6 +285,7 @@ export const moneyBoxesForUser = internalQuery({
         savedAmount: moneyBox.savedAmount,
         targetDate: moneyBox.targetDate,
         createdAtMs: moneyBox.createdAtMs,
+        timeZone,
       }),
     }));
   },
@@ -281,6 +294,7 @@ export const moneyBoxesForUser = internalQuery({
 export const moneyBoxOptimizationInputsForUser = internalQuery({
   args: { userId: v.string(), currency: v.string() },
   handler: async (ctx, args) => {
+    const timeZone = await getUserTimeZone(ctx, args.userId);
     const currency = args.currency.toUpperCase();
     const moneyBoxes = await ctx.db
       .query('moneyBoxes')
@@ -301,6 +315,7 @@ export const moneyBoxOptimizationInputsForUser = internalQuery({
             savedAmount: moneyBox.savedAmount,
             targetDate: moneyBox.targetDate,
             createdAtMs: moneyBox.createdAtMs,
+            timeZone,
           });
           return {
             id: moneyBox._id,

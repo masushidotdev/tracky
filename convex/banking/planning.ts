@@ -2,6 +2,8 @@ import { ConvexError, v } from 'convex/values';
 import { internalQuery, mutation, query } from '../_generated/server';
 import { internal } from '../_generated/api';
 import { requireAuthUser } from '../auth';
+import { localDate, localPeriod } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { isAssetAccountType, isSpendableAccountType } from '../lib/accountTypes';
 import { absoluteMinorUnits } from '../lib/money';
 import {
@@ -269,11 +271,6 @@ function moneyBoxResult(moneyBox: Doc<'moneyBoxes'>) {
   };
 }
 
-function todayIsoDate() {
-  // Server-side planning dates use UTC; user-local rollover is tracked as a follow-up.
-  return new Date().toISOString().slice(0, 10);
-}
-
 function isIsoDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -392,10 +389,10 @@ function currentCycleStartForMonthInterval(input: {
 
 function buildPlanningCycleWindow(input: {
   preference: Pick<PlanningPreference, 'cycleInterval' | 'cycleIntervalCount' | 'anchorDate'>;
-  asOfDate?: string;
+  asOfDate: string;
   cycleOffset?: number;
 }): PlanningCycleWindow {
-  const asOfDate = (input.asOfDate ?? todayIsoDate()).slice(0, 10);
+  const asOfDate = input.asOfDate.slice(0, 10);
   const cycleOffset = input.cycleOffset ?? 0;
   if (!Number.isInteger(cycleOffset) || cycleOffset < -120 || cycleOffset > 120) {
     throw new ConvexError('Cycle offset must be an integer between -120 and 120');
@@ -865,7 +862,7 @@ export const listNextLedgerPlannedOccurrencesForUser = internalQuery({
     asOfDate: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<Array<LedgerPlannedOccurrence>> => {
-    const asOfDate = (args.asOfDate ?? todayIsoDate()).slice(0, 10);
+    const asOfDate = (args.asOfDate ?? localDate(await getUserTimeZone(ctx, args.userId))).slice(0, 10);
     assertIsoDate(asOfDate, 'As-of date');
 
     const paidOccurrences = await ctx.db
@@ -1008,11 +1005,12 @@ export const getFutureCashflowForUser = internalQuery({
     contributionAsOfDate: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<FutureCashflowSummary> => {
-    const asOfDate = (args.asOfDate ?? todayIsoDate()).slice(0, 10);
+    const timeZone = await getUserTimeZone(ctx, args.userId);
+    const asOfDate = (args.asOfDate ?? localDate(timeZone)).slice(0, 10);
     const monthsAhead = normalizeMonthsAhead(args.monthsAhead);
     const limit = Math.min(args.limit ?? 12, 100);
     const horizonDate = normalizeHorizonDate(asOfDate, args.horizonDate, monthsAhead);
-    const projectedCycleMonth = todayIsoDate().slice(0, 7);
+    const projectedCycleMonth = localPeriod(timeZone);
     const upcomingTotals: Array<MoneyAmount> = [];
     const monthlyFundingTotals: Array<MoneyAmount> = [];
     const occurrencePayments = await ctx.db
@@ -1646,6 +1644,7 @@ export const getFutureCashflowForUser = internalQuery({
             targetDate: moneyBox.targetDate,
             createdAtMs: moneyBox.createdAtMs,
             asOfDate,
+            timeZone,
             growthRatePct: moneyBox.growthRatePct,
           });
           const cycleContributions =
@@ -1702,6 +1701,7 @@ export const getFutureCashflowForUser = internalQuery({
                 targetDate: moneyBox.targetDate,
                 createdAtMs: moneyBox.createdAtMs,
                 asOfDate,
+                timeZone,
                 growthRatePct: moneyBox.growthRatePct,
               })
             : funding;
@@ -1810,7 +1810,7 @@ export const getPlanningCashflowViewForUser = internalQuery({
   },
   handler: async (ctx, args): Promise<PlanningCashflowView> => {
     const limit = Math.min(args.limit ?? 100, 200);
-    const currentAsOfDate = (args.asOfDate ?? todayIsoDate()).slice(0, 10);
+    const currentAsOfDate = (args.asOfDate ?? localDate(await getUserTimeZone(ctx, args.userId))).slice(0, 10);
     const storedPreference = await getPlanningPreferenceForUser(ctx, args.userId);
     const preference = normalizePlanningPreferenceForCycle(
       storedPreference ?? defaultPlanningPreference(currentAsOfDate),
@@ -2072,7 +2072,7 @@ export const getPlanningPreference = query({
     const user = await requireAuthUser(ctx);
     const preference = await getPlanningPreferenceForUser(ctx, user.id);
     if (!preference) {
-      return defaultPlanningPreference(todayIsoDate());
+      return defaultPlanningPreference(localDate(await getUserTimeZone(ctx, user.id)));
     }
 
     return {
@@ -2144,6 +2144,7 @@ export const listMoneyBoxFundingPlans = query({
   },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
+    const timeZone = await getUserTimeZone(ctx, user.id);
     const limit = Math.min(args.limit ?? 100, 200);
     const moneyBoxes = args.status
       ? await ctx.db
@@ -2180,6 +2181,7 @@ export const listMoneyBoxFundingPlans = query({
           targetDate: moneyBox.targetDate,
           createdAtMs: moneyBox.createdAtMs,
           asOfDate: args.asOfDate,
+          timeZone,
           growthRatePct: moneyBox.growthRatePct,
         }),
       });
@@ -3272,7 +3274,8 @@ export const listPlannedExpensePaymentCandidates = query({
       throw new ConvexError('Planned expense occurrence not found');
     }
 
-    const { fromDateExclusive, toDate } = occurrencePaymentCandidateDateRange(expense, args.dueDate);
+    const today = localDate(await getUserTimeZone(ctx, user.id));
+    const { fromDateExclusive, toDate } = occurrencePaymentCandidateDateRange(expense, args.dueDate, today);
     const transactions = await ctx.db
       .query('transactions')
       .withIndex('by_userId_and_accountId_and_bookingDate', (q) =>
@@ -3376,7 +3379,8 @@ export const linkPlannedExpenseOccurrenceTransaction = mutation({
     }
 
     const expectedDirection = plannedExpenseDirection(expense) === 'inflow' ? 'CRDT' : 'DBIT';
-    const { fromDateExclusive, toDate } = occurrencePaymentCandidateDateRange(expense, args.dueDate);
+    const today = localDate(await getUserTimeZone(ctx, user.id));
+    const { fromDateExclusive, toDate } = occurrencePaymentCandidateDateRange(expense, args.dueDate, today);
     if (
       transaction.status !== 'BOOK' ||
       transaction.accountId !== expense.accountId ||

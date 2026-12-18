@@ -2,6 +2,8 @@ import { ConvexError, v } from 'convex/values';
 
 import { mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
+import { localDate, resolveTimeZone } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import {
   HEX_COLOR_REGEX,
   SCENARIO_COLOR_VAR_REGEX,
@@ -81,8 +83,7 @@ function integerInRange(value: number, minimum: number, maximum: number, label: 
   return value;
 }
 
-function validateBirthYear(birthYear: number) {
-  const currentYear = new Date().getUTCFullYear();
+function validateBirthYear(birthYear: number, currentYear: number) {
   if (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > currentYear) {
     throw new ConvexError(`Birth year must be an integer from 1900 to ${currentYear}`);
   }
@@ -209,8 +210,7 @@ async function validateTarget(ctx: MutationCtx, userId: string, target: Doc<'for
   if (!facility || facility.userId !== userId) throw new ConvexError('Credit facility not found');
 }
 
-function validateLifeEvent(event: ForecastEvent, scenario: Doc<'forecastScenarios'>) {
-  const currentYear = new Date().getUTCFullYear();
+function validateLifeEvent(event: ForecastEvent, scenario: Doc<'forecastScenarios'>, currentYear: number) {
   const validateEventMoney = (amount: MoneyAmount, label: string) => validateMoney(amount, scenario.currency, label);
   switch (event.kind) {
     case 'retirement':
@@ -327,8 +327,9 @@ export const initializeForecast = mutation({
         .query('userSettings')
         .withIndex('by_userId', (q) => q.eq('userId', user.id))
         .unique();
+      const currentYear = Number(localDate(resolveTimeZone(settings)).slice(0, 4));
       if (!settings?.forecastProfile) {
-        validateBirthYear(args.birthYear);
+        validateBirthYear(args.birthYear, currentYear);
         validateAge(args.defaultRetirementAge, 'Default retirement age');
         await upsertProfile(ctx, user.id, {
           birthYear: args.birthYear,
@@ -339,10 +340,11 @@ export const initializeForecast = mutation({
       return existing[0]._id;
     }
 
-    validateBirthYear(args.birthYear);
+    const currentYear = Number(localDate(await getUserTimeZone(ctx, user.id)).slice(0, 4));
+    validateBirthYear(args.birthYear, currentYear);
     validateAge(args.defaultRetirementAge, 'Default retirement age');
     if (args.retirementAge !== undefined) validateAge(args.retirementAge, 'Retirement age');
-    const currentAge = new Date().getUTCFullYear() - args.birthYear;
+    const currentAge = currentYear - args.birthYear;
     if (
       args.defaultRetirementAge < currentAge ||
       (args.retirementAge !== undefined && args.retirementAge < currentAge)
@@ -478,9 +480,8 @@ export const updateScenario = mutation({
         .query('userSettings')
         .withIndex('by_userId', (q) => q.eq('userId', user.id))
         .unique();
-      const currentAge = settings?.forecastProfile
-        ? new Date().getUTCFullYear() - settings.forecastProfile.birthYear
-        : null;
+      const currentYear = Number(localDate(resolveTimeZone(settings)).slice(0, 4));
+      const currentAge = settings?.forecastProfile ? currentYear - settings.forecastProfile.birthYear : null;
       if (currentAge !== null && args.endAge <= currentAge) {
         throw new ConvexError('End age must be greater than the current age');
       }
@@ -737,7 +738,8 @@ export const upsertLifeEvent = mutation({
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
     const scenario = await ownedScenario(ctx, user.id, args.scenarioId);
-    validateLifeEvent(args.event, scenario);
+    const currentYear = Number(localDate(await getUserTimeZone(ctx, user.id)).slice(0, 4));
+    validateLifeEvent(args.event, scenario, currentYear);
     const rows = await ctx.db
       .query('forecastLifeEvents')
       .withIndex('by_scenarioId', (q) => q.eq('scenarioId', scenario._id))
@@ -783,11 +785,6 @@ export const updateForecastProfile = mutation({
   args: { birthYear: v.number(), defaultRetirementAge: v.number() },
   handler: async (ctx, args) => {
     const user = await requireAuthUser(ctx);
-    validateBirthYear(args.birthYear);
-    validateAge(args.defaultRetirementAge, 'Default retirement age');
-    const currentAge = new Date().getUTCFullYear() - args.birthYear;
-    if (args.defaultRetirementAge < currentAge)
-      throw new ConvexError('Default retirement age cannot be lower than the current age');
     const [existing, scenarios] = await Promise.all([
       ctx.db
         .query('userSettings')
@@ -798,6 +795,12 @@ export const updateForecastProfile = mutation({
         .withIndex('by_userId_and_sortOrder', (q) => q.eq('userId', user.id))
         .take(MAX_SCENARIOS),
     ]);
+    const currentYear = Number(localDate(resolveTimeZone(existing)).slice(0, 4));
+    validateBirthYear(args.birthYear, currentYear);
+    validateAge(args.defaultRetirementAge, 'Default retirement age');
+    const currentAge = currentYear - args.birthYear;
+    if (args.defaultRetirementAge < currentAge)
+      throw new ConvexError('Default retirement age cannot be lower than the current age');
     if (scenarios.some((scenario) => scenario.endAge < args.defaultRetirementAge || scenario.endAge <= currentAge)) {
       throw new ConvexError('Forecast profile ages must remain within every scenario end age');
     }

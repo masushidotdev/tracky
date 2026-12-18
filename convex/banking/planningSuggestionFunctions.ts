@@ -1,5 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 import { internalMutation, internalQuery } from '../_generated/server';
+import { localDate } from '../lib/localDate';
+import { getUserTimeZone } from '../lib/userTimeZone';
 import { moneyAmountValidator } from '../lib/validators';
 import { invalidatePlanSnapshots } from './planSnapshotInvalidation';
 import { buildPlannedExpenseSuggestions } from './planningSuggestions';
@@ -38,7 +40,7 @@ async function loadSuggestions(
     .flat()
     .sort((left, right) => left.dueDate.localeCompare(right.dueDate) || left._creationTime - right._creationTime)
     .slice(0, 300);
-  const asOfDate = args.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = args.asOfDate ?? localDate(await getUserTimeZone(ctx, args.userId));
   const minAmountMinor = args.minAmount?.amountMinor ?? DEFAULT_MIN_SUGGESTION_AMOUNT_MINOR;
   const filteredTransactions = args.minAmount
     ? transactions.filter((transaction) => transaction.amount.currency === args.minAmount!.currency)
