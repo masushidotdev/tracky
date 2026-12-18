@@ -378,7 +378,7 @@ export async function handleMcpRequest(
 
   switch (rpc.method) {
     case 'initialize': {
-      const result = buildInitializeResult(rpc.params?.protocolVersion);
+      const result = buildInitializeResult(rpc.params?.protocolVersion, config.resourceOrigin);
       return jsonResponse(jsonRpcSuccess(rpcId, result), 200, {
         'MCP-Protocol-Version': result.protocolVersion,
       });

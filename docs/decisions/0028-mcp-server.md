@@ -17,6 +17,11 @@ All Phase 0 unknowns were empirically settled against `https://staging.tracky-oo
 
 ## Implementation notes (2026-12-18)
 
+For MCP 2025-11-25 over HTTPS, `initialize` advertises the two PNGs from Tracky's web manifest in
+`serverInfo.icons`. The URLs and `websiteUrl` use the configured `MCP_RESOURCE_URL` origin so self-hosted
+clients fetch the logo from their own instance. The 2025-06-18 handshake omits these fields. Clients
+choose whether to display server icons and may manage the plugin logo separately.
+
 | Phase | Status | PR |
 | --- | --- | --- |
 | 0 spike | done on staging | none (spike only) |
