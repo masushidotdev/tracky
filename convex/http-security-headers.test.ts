@@ -42,6 +42,7 @@ const modules = import.meta.glob([
   './entitlements.ts',
   './http.ts',
   './lib/*.ts',
+  './mcp/*.ts',
 ]);
 
 const SECRET = 'a'.repeat(40);

@@ -1,0 +1,139 @@
+const MCP_PATHS = new Set([
+  '/mcp',
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/mcp',
+]);
+
+const FORWARDED_REQUEST_HEADERS = [
+  'authorization',
+  'content-type',
+  'accept',
+  'mcp-protocol-version',
+  'origin',
+  'content-length',
+] as const;
+
+const FORWARDED_RESPONSE_HEADERS = [
+  'content-type',
+  'www-authenticate',
+  'mcp-protocol-version',
+  'retry-after',
+  'allow',
+  'cache-control',
+  'x-content-type-options',
+] as const;
+
+export function isMcpPath(pathname: string): boolean {
+  return MCP_PATHS.has(pathname);
+}
+
+export function resolveConvexSiteUrl(envVars: Record<string, string | undefined>): string | null {
+  const explicit = envVars.CONVEX_SITE_URL?.trim();
+  if (explicit) {
+    return explicit.replace(/\/+$/, '');
+  }
+  const convexUrl = envVars.VITE_CONVEX_URL?.trim();
+  if (!convexUrl) return null;
+  const trimmed = convexUrl.replace(/\/+$/, '');
+  if (trimmed.endsWith('.convex.cloud')) {
+    return trimmed.slice(0, -'.convex.cloud'.length) + '.convex.site';
+  }
+  return null;
+}
+
+function readWorkerEnv(): Record<string, string | undefined> {
+  const fromProcess = typeof process !== 'undefined' ? process.env : {};
+  const viteConvexUrl =
+    typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONVEX_URL;
+  return {
+    ...fromProcess,
+    ...(viteConvexUrl && !fromProcess.VITE_CONVEX_URL ? { VITE_CONVEX_URL: viteConvexUrl } : {}),
+  };
+}
+
+function notFoundResponse(): Response {
+  return new Response('Not Found', {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+function isNonCanonicalApexHost(requestUrl: URL, appPublicUrl: string | undefined): boolean {
+  const configured = appPublicUrl?.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!configured || !configured.startsWith('www.')) return false;
+  const apex = configured.slice(4);
+  return requestUrl.host.toLowerCase() === apex;
+}
+
+export type ProxyMcpOptions = {
+  envVars?: Record<string, string | undefined>;
+  fetchImpl?: typeof fetch;
+};
+
+export async function proxyMcpRequest(request: Request, options: ProxyMcpOptions = {}): Promise<Response> {
+  const envVars = options.envVars ?? readWorkerEnv();
+  if (envVars.MCP_ENABLED !== 'true') {
+    return notFoundResponse();
+  }
+
+  const requestUrl = new URL(request.url);
+  if (!isMcpPath(requestUrl.pathname)) {
+    return notFoundResponse();
+  }
+
+  if (isNonCanonicalApexHost(requestUrl, envVars.APP_PUBLIC_URL)) {
+    return notFoundResponse();
+  }
+
+  const upstreamBase = resolveConvexSiteUrl(envVars);
+  if (!upstreamBase) {
+    return new Response('MCP upstream not configured', {
+      status: 503,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const upstreamUrl = `${upstreamBase}${requestUrl.pathname}${requestUrl.search}`;
+  const headers = new Headers();
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = request.headers.get(name);
+    if (value !== null) {
+      headers.set(name, value);
+    }
+  }
+
+  const method = request.method.toUpperCase();
+  const hasBody = method !== 'GET' && method !== 'HEAD';
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  const upstreamResponse = await fetchImpl(upstreamUrl, {
+    method,
+    headers,
+    body: hasBody ? request.body : undefined,
+    redirect: 'manual',
+  });
+
+  const responseHeaders = new Headers();
+  for (const name of FORWARDED_RESPONSE_HEADERS) {
+    const value = upstreamResponse.headers.get(name);
+    if (value !== null) {
+      responseHeaders.set(name, value);
+    }
+  }
+  responseHeaders.set('Cache-Control', 'no-store');
+  responseHeaders.set('X-Content-Type-Options', 'nosniff');
+
+  return new Response(upstreamResponse.body, {
+    status: upstreamResponse.status,
+    statusText: upstreamResponse.statusText,
+    headers: responseHeaders,
+  });
+}

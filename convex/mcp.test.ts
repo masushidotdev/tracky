@@ -1,0 +1,664 @@
+/// <reference types="vite/client" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import agentTest from '@convex-dev/agent/test';
+import rateLimiterTest from '@convex-dev/rate-limiter/test';
+import resendTest from '@convex-dev/resend/test';
+import workOSAuthKitTest from '@convex-dev/workos-authkit/test';
+import { convexTest } from 'convex-test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { internal } from './_generated/api';
+import schema from './schema';
+import { MCP_PHASE1_TOOL_NAMES, MCP_SERVER_INSTRUCTIONS } from './mcp/tools';
+import { clearJwksCacheForTests } from './mcp/verify';
+import type { Jwk } from './mcp/verify';
+
+process.env.WORKOS_CLIENT_ID ??= 'client_test';
+process.env.WORKOS_API_KEY ??= 'sk_test';
+process.env.WORKOS_WEBHOOK_SECRET ??= 'whsec_test';
+
+const ISSUER = 'https://test-authkit.example.authkit.app';
+const RESOURCE = 'https://www.trytracky.app/mcp';
+
+const modules = import.meta.glob([
+  './_generated/*.js',
+  './accountDeletion.ts',
+  './accountDeletionActions.ts',
+  './accountDeletionBanking.ts',
+  './accountDeletionPlanning.ts',
+  './analyst/**/*.ts',
+  '!./analyst/**/*.test.ts',
+  './auth.ts',
+  './authProfiles.ts',
+  './banking/**/*.ts',
+  '!./banking/**/*.test.ts',
+  './dataExport.ts',
+  './entitlements.ts',
+  './forecast/**/*.ts',
+  '!./forecast/**/*.test.ts',
+  './http.ts',
+  './lib/**/*.ts',
+  '!./lib/**/*.test.ts',
+  './mcp/*.ts',
+  '!./mcp/*.test.ts',
+  './userSettings.ts',
+]);
+
+let keyPair: CryptoKeyPair;
+let publicJwk: Jwk;
+const originalFetch = globalThis.fetch;
+
+function b64url(input: Uint8Array | string): string {
+  const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
+  return Buffer.from(bytes).toString('base64url');
+}
+
+async function mintWorkosToken(claims: Record<string, unknown>): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: 'RS256', kid: 'test_kid_1' };
+  const payload = {
+    iss: ISSUER,
+    aud: RESOURCE,
+    sub: 'user_a',
+    sid: 'app_grant_a',
+    client_id: 'client_grok',
+    jti: `jti_${Math.random().toString(36).slice(2)}`,
+    iat: now,
+    auth_time: now,
+    exp: now + 300,
+    ...claims,
+  };
+  const h = b64url(JSON.stringify(header));
+  const p = b64url(JSON.stringify(payload));
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keyPair.privateKey, new TextEncoder().encode(`${h}.${p}`));
+  return `${h}.${p}.${b64url(new Uint8Array(sig))}`;
+}
+
+function createTestEnv() {
+  const t = convexTest(schema, modules);
+  workOSAuthKitTest.register(t);
+  agentTest.register(t);
+  rateLimiterTest.register(t);
+  resendTest.register(t);
+  return t;
+}
+
+async function rpcCall(
+  t: ReturnType<typeof createTestEnv>,
+  token: string,
+  body: unknown,
+  extraHeaders: Record<string, string> = {},
+) {
+  return await t.fetch('/mcp', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+beforeAll(async () => {
+  keyPair = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true,
+    ['sign', 'verify'],
+  );
+  const exported = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as Jwk;
+  publicJwk = { kty: 'RSA', kid: 'test_kid_1', alg: 'RS256', use: 'sig', n: exported.n, e: exported.e };
+
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (url === `${ISSUER}/oauth2/jwks`) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ keys: [publicJwk] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    return originalFetch(input, init);
+  });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+  delete process.env.MCP_ENABLED;
+  delete process.env.WORKOS_AUTHKIT_DOMAIN;
+  delete process.env.MCP_RESOURCE_URL;
+  delete process.env.MCP_ALLOWED_ORIGINS;
+});
+
+beforeEach(() => {
+  clearJwksCacheForTests();
+  process.env.MCP_ENABLED = 'true';
+  process.env.WORKOS_AUTHKIT_DOMAIN = ISSUER;
+  process.env.MCP_RESOURCE_URL = RESOURCE;
+  process.env.MCP_ALLOWED_ORIGINS = '';
+});
+
+describe('MCP Phase 1: flag, metadata, protocol, and security headers', () => {
+  test('returns 404 on all MCP and well-known routes when MCP_ENABLED is off', async () => {
+    process.env.MCP_ENABLED = 'false';
+    const t = createTestEnv();
+    expect((await t.fetch('/.well-known/oauth-protected-resource', { method: 'GET' })).status).toBe(404);
+    expect((await t.fetch('/.well-known/oauth-protected-resource/mcp', { method: 'GET' })).status).toBe(404);
+    expect((await t.fetch('/mcp', { method: 'POST' })).status).toBe(404);
+
+    delete process.env.MCP_ENABLED;
+    expect((await t.fetch('/mcp', { method: 'POST' })).status).toBe(404);
+  });
+
+  test('serves RFC 9728 metadata on both well-known paths when enabled', async () => {
+    const t = createTestEnv();
+    for (const path of ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp']) {
+      const res = await t.fetch(path, { method: 'GET' });
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as Record<string, unknown>;
+      expect(json).toEqual({
+        resource: RESOURCE,
+        authorization_servers: [ISSUER],
+        bearer_methods_supported: ['header'],
+      });
+    }
+  });
+
+  test('rejects missing bearer, query-string token, and foreign Origin', async () => {
+    const t = createTestEnv();
+    const unauth = await t.fetch('/mcp', { method: 'POST' });
+    expect(unauth.status).toBe(401);
+    expect(unauth.headers.get('www-authenticate')).toContain('resource_metadata=');
+    expect(unauth.headers.get('cache-control')).toBe('no-store');
+    expect(unauth.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(unauth.headers.get('access-control-allow-origin')).toBeNull();
+
+    const token = await mintWorkosToken({ sub: 'user_a' });
+    const queryTok = await t.fetch(`/mcp?access_token=${token}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+    });
+    expect(queryTok.status).toBe(401);
+
+    const foreignOrigin = await rpcCall(
+      t,
+      token,
+      { jsonrpc: '2.0', id: 1, method: 'ping' },
+      { Origin: 'https://evil.example' },
+    );
+    expect(foreignOrigin.status).toBe(403);
+  });
+
+  test('handles initialize, notifications/initialized, ping, GET/DELETE 405, and unsupported version', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_a' });
+
+    const initRes = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25', clientInfo: { name: 'MCP Inspector' } },
+    });
+    expect(initRes.status).toBe(200);
+    expect(initRes.headers.get('mcp-protocol-version')).toBe('2025-11-25');
+    const initJson = (await initRes.json()) as { result: { protocolVersion: string; instructions: string } };
+    expect(initJson.result.protocolVersion).toBe('2025-11-25');
+    expect(initJson.result.instructions).toBe(MCP_SERVER_INSTRUCTIONS);
+
+    const notifRes = await rpcCall(t, token, { jsonrpc: '2.0', method: 'notifications/initialized' });
+    expect(notifRes.status).toBe(202);
+
+    const pingRes = await rpcCall(t, token, { jsonrpc: '2.0', id: 2, method: 'ping' });
+    expect(pingRes.status).toBe(200);
+    expect(await pingRes.json()).toEqual({ jsonrpc: '2.0', id: 2, result: {} });
+
+    const getRes = await t.fetch('/mcp', { method: 'GET', headers: { Authorization: `Bearer ${token}` } });
+    expect(getRes.status).toBe(405);
+
+    const badVer = await rpcCall(
+      t,
+      token,
+      { jsonrpc: '2.0', id: 3, method: 'ping' },
+      { 'MCP-Protocol-Version': '1999-01-01' },
+    );
+    expect(badVer.status).toBe(400);
+  });
+});
+
+describe('MCP Phase 1: excluded-surfaces snapshot & tool-name drift', () => {
+  test('tools/list exposes ONLY the 7 canonical Phase 1 read-only tools and zero excluded surfaces', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_a' });
+
+    const res = await rpcCall(t, token, { jsonrpc: '2.0', id: 10, method: 'tools/list' });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      result: { tools: Array<{ name: string; inputSchema: { properties?: Record<string, unknown>; additionalProperties?: boolean } }> };
+    };
+    const names = body.result.tools.map((tool) => tool.name);
+
+    expect(names).toEqual([
+      'list_accounts',
+      'get_budget',
+      'search_transactions',
+      'get_cash_forecast',
+      'get_long_term_projection',
+      'get_profile',
+      'list_categories',
+    ]);
+    expect(names).toEqual([...MCP_PHASE1_TOOL_NAMES]);
+
+    // Every canonical tool name appears in MCP_SERVER_INSTRUCTIONS (no drift)
+    for (const name of names) {
+      expect(MCP_SERVER_INSTRUCTIONS).toContain(name);
+    }
+
+    // No excluded surface names and no userId input property anywhere
+    const forbiddenPattern = /delete|export|bank|telegram|analytics|consent|settings|write|add_manual|assign_to|propose_csv/i;
+    for (const tool of body.result.tools) {
+      expect(tool.name).not.toMatch(forbiddenPattern);
+      expect(tool.inputSchema.additionalProperties).toBe(false);
+      expect(Object.keys(tool.inputSchema.properties ?? {})).not.toContain('userId');
+    }
+  });
+
+  test('rejects unknown keys (including userId) in tool arguments', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_a' });
+
+    const res = await rpcCall(t, token, {
+      jsonrpc: '2.0',
+      id: 11,
+      method: 'tools/call',
+      params: { name: 'get_profile', arguments: { userId: 'user_b' } },
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { isError: boolean; structuredContent: { code: string } } };
+    expect(body.result.isError).toBe(true);
+    expect(body.result.structuredContent.code).toBe('invalid_arguments');
+  });
+});
+
+describe('MCP Phase 1: two-user isolation, DTO hygiene, plan gating, revocation, erasure & export', () => {
+  test('isolates user A from user B across accounts, categories, transactions, profile, and rejects cross-user IDs', async () => {
+    const t = createTestEnv();
+    const now = Date.now();
+
+    const seeded = await t.run(async (ctx) => {
+      await ctx.db.insert('userProfiles', {
+        authUserId: 'user_a',
+        email: 'secret-a@example.com',
+        name: 'Alice Secret',
+        locale: 'it',
+        status: 'active',
+        createdAtMs: now,
+        updatedAtMs: now,
+        lastSyncedAtMs: now,
+      });
+      await ctx.db.insert('userSettings', {
+        userId: 'user_a',
+        planTier: 'free',
+        timeZone: 'Europe/Rome',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      await ctx.db.insert('userSettings', {
+        userId: 'user_b',
+        planTier: 'pro',
+        timeZone: 'America/New_York',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+
+      const connA = await ctx.db.insert('providerConnections', {
+        userId: 'user_a',
+        provider: 'manual',
+        status: 'active',
+        displayName: 'Manual Accounts',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      const accA = await ctx.db.insert('financialAccounts', {
+        userId: 'user_a',
+        providerConnectionId: connA,
+        provider: 'manual',
+        providerAccountId: 'SECRET_PROVIDER_ACC_A',
+        providerAccountHash: 'SECRET_HASH_A',
+        name: 'Alice Checking',
+        currency: 'EUR',
+        status: 'active',
+        syncEnabled: false,
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      await ctx.db.insert('accountBalances', {
+        userId: 'user_a',
+        accountId: accA,
+        providerConnectionId: connA,
+        provider: 'manual',
+        balanceType: 'CLBD',
+        amount: { amountMinor: 123450n, currency: 'EUR' },
+        referenceDate: '2026-12-18',
+        fetchedAtMs: now,
+      });
+
+      const connB = await ctx.db.insert('providerConnections', {
+        userId: 'user_b',
+        provider: 'manual',
+        status: 'active',
+        displayName: 'Bob Manual',
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      const accB = await ctx.db.insert('financialAccounts', {
+        userId: 'user_b',
+        providerConnectionId: connB,
+        provider: 'manual',
+        name: 'Bob Secret Vault',
+        currency: 'USD',
+        status: 'active',
+        syncEnabled: false,
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+
+      const catA = await ctx.db.insert('categories', {
+        userId: 'user_a',
+        name: 'Groceries',
+        kind: 'expense',
+        budgetEligible: true,
+        archived: false,
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+      const catB = await ctx.db.insert('categories', {
+        userId: 'user_b',
+        name: 'Bob Private Category',
+        kind: 'expense',
+        budgetEligible: true,
+        archived: false,
+        createdAtMs: now,
+        updatedAtMs: now,
+      });
+
+      await ctx.db.insert('transactions', {
+        userId: 'user_a',
+        accountId: accA,
+        providerConnectionId: connA,
+        provider: 'manual',
+        dedupeKey: 'manual|tx_a_1',
+        bookingDate: '2026-12-17',
+        amount: { amountMinor: 1250n, currency: 'EUR' },
+        direction: 'DBIT',
+        status: 'BOOK',
+        description: `Coffee\u202E\u200B${'x'.repeat(200)}`,
+        counterpartyName: 'Cafe\u0007Roma',
+        remittanceInformation: ['SENSITIVE_REMITTANCE'],
+        referenceNumber: 'SENSITIVE_REF',
+        note: 'PRIVATE_NOTE_DO_NOT_LEAK',
+        categoryId: catA,
+        classificationKind: 'expense',
+        classificationSource: 'user',
+        importedAtMs: now,
+        updatedAtMs: now,
+      });
+
+      await ctx.db.insert('transactions', {
+        userId: 'user_b',
+        accountId: accB,
+        providerConnectionId: connB,
+        provider: 'manual',
+        dedupeKey: 'manual|tx_b_1',
+        bookingDate: '2026-12-17',
+        amount: { amountMinor: 999900n, currency: 'USD' },
+        direction: 'DBIT',
+        status: 'BOOK',
+        description: 'Bob Secret Purchase',
+        categoryId: catB,
+        classificationKind: 'expense',
+        classificationSource: 'user',
+        importedAtMs: now,
+        updatedAtMs: now,
+      });
+
+      return { accA, accB, catA, catB };
+    });
+
+    const tokenA = await mintWorkosToken({ sub: 'user_a', sid: 'app_grant_a' });
+
+    // 1. get_profile returns ONLY plan, timeZone, locale (never email/name/userId)
+    const profileRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'get_profile', arguments: {} },
+    });
+    const profileJson = (await profileRes.json()) as { result: { structuredContent: Record<string, unknown> } };
+    expect(profileJson.result.structuredContent).toEqual({
+      plan: 'free',
+      timeZone: 'Europe/Rome',
+      locale: 'it',
+    });
+    expect(Object.keys(profileJson.result.structuredContent).sort()).toEqual(['locale', 'plan', 'timeZone']);
+
+    // 2. list_accounts returns only User A, decimal string amounts, no provider internals
+    const accRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/call',
+      params: { name: 'list_accounts', arguments: {} },
+    });
+    const accText = await accRes.text();
+    expect(accText).not.toContain('Bob Secret Vault');
+    expect(accText).not.toContain('SECRET_PROVIDER_ACC_A');
+    expect(accText).not.toContain('SECRET_HASH_A');
+    const accJson = JSON.parse(accText) as {
+      result: { structuredContent: { accounts: Array<{ name: string; balance: { amountMinor: string; currency: string } }> } };
+    };
+    expect(accJson.result.structuredContent.accounts).toHaveLength(1);
+    expect(accJson.result.structuredContent.accounts[0].balance).toEqual({ amountMinor: '123450', currency: 'EUR' });
+
+    // 3. search_transactions returns only User A, sanitized & truncated, no sensitive fields or cursors
+    const txRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'search_transactions', arguments: {} },
+    });
+    const txText = await txRes.text();
+    expect(txText).not.toContain('Bob Secret Purchase');
+    expect(txText).not.toContain('SENSITIVE_REMITTANCE');
+    expect(txText).not.toContain('SENSITIVE_REF');
+    expect(txText).not.toContain('PRIVATE_NOTE_DO_NOT_LEAK');
+    expect(txText).not.toContain('continueCursor');
+    const txJson = JSON.parse(txText) as {
+      result: { structuredContent: { rows: Array<{ description: string; counterpartyName: string; amount: { amountMinor: string } }> } };
+    };
+    expect(txJson.result.structuredContent.rows).toHaveLength(1);
+    expect(txJson.result.structuredContent.rows[0].description.length).toBeLessThanOrEqual(140);
+    expect(txJson.result.structuredContent.rows[0].description).not.toMatch(/[\u202E\u200B]/);
+    expect(txJson.result.structuredContent.rows[0].counterpartyName).toBe('CafeRoma');
+    expect(txJson.result.structuredContent.rows[0].amount.amountMinor).toBe('1250');
+
+    // 4. Cross-user accountId / categoryId rejected with generic not_found
+    const crossAccRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'search_transactions', arguments: { accountId: seeded.accB } },
+    });
+    const crossAccJson = (await crossAccRes.json()) as { result: { isError: boolean; structuredContent: { code: string } } };
+    expect(crossAccJson.result.isError).toBe(true);
+    expect(crossAccJson.result.structuredContent.code).toBe('not_found');
+
+    const crossCatRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: { name: 'search_transactions', arguments: { categoryId: seeded.catB } },
+    });
+    const crossCatJson = (await crossCatRes.json()) as { result: { isError: boolean; structuredContent: { code: string } } };
+    expect(crossCatJson.result.isError).toBe(true);
+    expect(crossCatJson.result.structuredContent.code).toBe('not_found');
+
+    // 5. list_categories sees only User A
+    const catRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: { name: 'list_categories', arguments: {} },
+    });
+    const catText = await catRes.text();
+    expect(catText).toContain('Groceries');
+    expect(catText).not.toContain('Bob Private Category');
+
+    // 6. Plan gating: Free user gets upgrade_required on get_long_term_projection, but succeeds on get_cash_forecast
+    const freeProjRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'get_long_term_projection', arguments: {} },
+    });
+    const freeProjJson = (await freeProjRes.json()) as { result: { isError: boolean; structuredContent: { status: string } } };
+    expect(freeProjJson.result.isError).toBe(false);
+    expect(freeProjJson.result.structuredContent).toEqual({ status: 'upgrade_required' });
+
+    const freeCashRes = await rpcCall(t, tokenA, {
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'tools/call',
+      params: { name: 'get_cash_forecast', arguments: {} },
+    });
+    const freeCashJson = (await freeCashRes.json()) as { result: { isError: boolean; structuredContent: { mode: string } } };
+    expect(freeCashJson.result.isError).toBe(false);
+    expect(freeCashJson.result.structuredContent.mode).toBe('cycle');
+
+    // Pro user (user_b) is NOT blocked by upgrade_required on get_long_term_projection
+    const tokenB = await mintWorkosToken({ sub: 'user_b', sid: 'app_grant_b' });
+    const proProjRes = await rpcCall(t, tokenB, {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'tools/call',
+      params: { name: 'get_long_term_projection', arguments: {} },
+    });
+    const proProjJson = (await proProjRes.json()) as { result: { isError: boolean; structuredContent: { status: string } } };
+    expect(proProjJson.result.isError).toBe(false);
+    expect(proProjJson.result.structuredContent.status).not.toBe('upgrade_required');
+
+    // 7. Data export includes mcpGrants and mcpAuditLog with no tokens/secrets
+    const exportedGrants = await t.query(internal.dataExport.collectExportPage, {
+      userId: 'user_a',
+      table: 'mcpGrants',
+      paginationOpts: { cursor: null, numItems: 50 },
+    });
+    expect(exportedGrants.page).toHaveLength(1);
+    const exportedAudit = await t.query(internal.dataExport.collectExportPage, {
+      userId: 'user_a',
+      table: 'mcpAuditLog',
+      paginationOpts: { cursor: null, numItems: 50 },
+    });
+    expect(exportedAudit.page.length).toBeGreaterThanOrEqual(5);
+    expect(JSON.stringify(exportedAudit.page)).not.toContain('Bearer');
+
+    // 8. Immediate grant revocation -> 401
+    await t.run(async (ctx) => {
+      const grant = await ctx.db
+        .query('mcpGrants')
+        .withIndex('by_userId', (q) => q.eq('userId', 'user_a'))
+        .unique();
+      if (grant) await ctx.db.patch('mcpGrants', grant._id, { revokedAtMs: Date.now() });
+    });
+    const afterRevoke = await rpcCall(t, tokenA, { jsonrpc: '2.0', id: 10, method: 'ping' });
+    expect(afterRevoke.status).toBe(401);
+
+    // 9. Account erasure wipes user_a's mcpGrants & mcpAuditLog while keeping user_b intact
+    let done = false;
+    while (!done) {
+      const step = await t.mutation(internal.accountDeletionPlanning.wipePlanningBatch, {
+        userId: 'user_a',
+        stage: 'misc',
+      });
+      done = step.done;
+    }
+    const remaining = await t.run(async (ctx) => ({
+      aGrants: await ctx.db.query('mcpGrants').withIndex('by_userId', (q) => q.eq('userId', 'user_a')).collect(),
+      aAudit: await ctx.db.query('mcpAuditLog').withIndex('by_userId', (q) => q.eq('userId', 'user_a')).collect(),
+      bGrants: await ctx.db.query('mcpGrants').withIndex('by_userId', (q) => q.eq('userId', 'user_b')).collect(),
+    }));
+    expect(remaining.aGrants).toHaveLength(0);
+    expect(remaining.aAudit).toHaveLength(0);
+    expect(remaining.bGrants).toHaveLength(1);
+
+    // 10. Account deletion fence rejects token even for a new sid
+    await t.run(async (ctx) => {
+      await ctx.db.insert('accountDeletions', {
+        userId: 'user_a',
+        userHash: 'hash_a',
+        status: 'wiping',
+        currentStep: 'disconnect',
+        requestedAtMs: now,
+        updatedAtMs: now,
+        attemptCount: 0,
+        workosDeleted: false,
+      });
+    });
+    const freshTokenDeletedUser = await mintWorkosToken({ sub: 'user_a', sid: 'app_grant_a_new' });
+    const deletedRes = await rpcCall(t, freshTokenDeletedUser, { jsonrpc: '2.0', id: 11, method: 'ping' });
+    expect(deletedRes.status).toBe(401);
+  });
+});
+
+describe('MCP Phase 1: abuse rate limiting', () => {
+  test('rate-limited response says "Rate limited, retry later" and never implies business/plan caps', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({ sub: 'user_rate', sid: 'app_grant_rate' });
+
+    let limitedBody: { result?: { isError?: boolean; structuredContent?: { code?: string; message?: string } } } | null = null;
+    for (let i = 0; i < 65; i += 1) {
+      const res = await rpcCall(t, token, {
+        jsonrpc: '2.0',
+        id: 100 + i,
+        method: 'tools/call',
+        params: { name: 'get_profile', arguments: {} },
+      });
+      const json = (await res.json()) as { result?: { isError?: boolean; structuredContent?: { code?: string; message?: string } } };
+      if (json.result?.isError && json.result.structuredContent?.code === 'rate_limited') {
+        limitedBody = json;
+        break;
+      }
+    }
+
+    expect(limitedBody).not.toBeNull();
+    expect(limitedBody?.result?.structuredContent?.message).toBe('Rate limited, retry later');
+    expect(limitedBody?.result?.structuredContent?.message?.toLowerCase()).not.toContain('limit reached');
+  });
+});
+
+describe('MCP Phase 1: architectural invariant', () => {
+  test('every Convex function reachable from convex/mcp/tools.ts is an allowlisted *ForUser internal query passing userId', () => {
+    const source = readFileSync(join(process.cwd(), 'convex/mcp/tools.ts'), 'utf8');
+    const calls = [...source.matchAll(/ctx\.(runQuery|runMutation|runAction)\(\s*([^,]+),\s*\{([\s\S]*?)\}\s*\)/g)];
+    expect(calls.length).toBeGreaterThanOrEqual(7);
+
+    const allowedTargets = new Set([
+      'internal.analyst.queries.accountsOverviewForUser',
+      'internal.analyst.queries.userTimeZoneForUser',
+      'internal.analyst.queries.planWithProgressForUser',
+      'internal.banking.transactions.listTransactionsOffsetPageForUserQuery',
+      'internal.banking.planning.getFutureCashflowForUser',
+      'internal.banking.planning.getPlanningCashflowViewForUser',
+      'internal.forecast.projection.getProjectionForUser',
+      'internal.mcp.grants.getProfileForUser',
+      'internal.banking.categories.listCategoriesForUser',
+    ]);
+
+    for (const [, kind, rawTarget, argsBlock] of calls) {
+      expect(kind).toBe('runQuery');
+      const target = rawTarget.trim();
+      expect(allowedTargets.has(target)).toBe(true);
+      expect(argsBlock).toMatch(/\buserId\b/);
+    }
+  });
+});

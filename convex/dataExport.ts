@@ -39,6 +39,8 @@ const exportTableValidator = v.union(
   v.literal('notifications'),
   v.literal('agentMemories'),
   v.literal('userSettings'),
+  v.literal('mcpGrants'),
+  v.literal('mcpAuditLog'),
 );
 
 type ExportTable =
@@ -62,7 +64,9 @@ type ExportTable =
   | 'plannedTransfers'
   | 'notifications'
   | 'agentMemories'
-  | 'userSettings';
+  | 'userSettings'
+  | 'mcpGrants'
+  | 'mcpAuditLog';
 
 const EXPORT_TABLES: ReadonlyArray<ExportTable> = [
   'financialAccounts',
@@ -88,6 +92,8 @@ const EXPORT_TABLES: ReadonlyArray<ExportTable> = [
   'notifications',
   'agentMemories',
   'userSettings',
+  'mcpGrants',
+  'mcpAuditLog',
 ];
 
 type ExportPage = {
@@ -409,6 +415,17 @@ export const collectExportPage = internalQuery({
         return await ctx.db
           .query('userSettings')
           .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+          .paginate(args.paginationOpts);
+      case 'mcpGrants':
+        return await ctx.db
+          .query('mcpGrants')
+          .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+          .paginate(args.paginationOpts);
+      case 'mcpAuditLog':
+        return await ctx.db
+          .query('mcpAuditLog')
+          .withIndex('by_userId_and_createdAtMs', (q) => q.eq('userId', args.userId))
+          .order('desc')
           .paginate(args.paginationOpts);
     }
   },
