@@ -7,14 +7,15 @@ import {
 } from './config';
 import {
   MAX_MCP_REQUEST_BYTES,
-  SUPPORTED_PROTOCOL_VERSIONS,
+  buildDiscoverResult,
   buildInitializeResult,
   buildToolCallError,
   buildToolCallSuccess,
   buildToolsListResult,
+  createSuccessResponse,
   jsonRpcError,
-  jsonRpcSuccess,
   parseJsonRpcMessage,
+  resolveRequestProtocol,
 } from './protocol';
 import { byteLengthUtf8, fitEnvelopeWithinByteCap } from './sanitize';
 import { executeMcpTool, getToolDescriptor } from './tools';
@@ -239,19 +240,6 @@ export async function handleMcpRequest(
     return jsonResponse(jsonRpcError(null, -32600, 'Content-Type must be application/json'), 415);
   }
 
-  const protocolHeader = request.headers.get('mcp-protocol-version');
-  if (
-    protocolHeader !== null &&
-    !(SUPPORTED_PROTOCOL_VERSIONS as ReadonlyArray<string>).includes(protocolHeader)
-  ) {
-    return jsonResponse(
-      jsonRpcError(null, -32600, 'Unsupported MCP-Protocol-Version', {
-        supported: SUPPORTED_PROTOCOL_VERSIONS,
-      }),
-      400,
-    );
-  }
-
   const bodyResult = await readRequestBodyWithCap(request, MAX_MCP_REQUEST_BYTES);
   if (!bodyResult.ok) {
     return jsonResponse(jsonRpcError(null, -32600, 'Request body too large'), 413);
@@ -263,17 +251,13 @@ export async function handleMcpRequest(
   }
 
   const rpc = parsed.request;
+  const protocol = resolveRequestProtocol(rpc, request.headers);
+  if (!protocol.ok) return jsonResponse(protocol.error, 400);
+  const { modern, clientName } = protocol;
+  const jsonRpcSuccess = createSuccessResponse(modern, rpc.method, config.resourceOrigin);
   const isNotification = rpc.id === undefined;
   const requestId = crypto.randomUUID();
   const isToolCall = !isNotification && rpc.method === 'tools/call';
-  const clientName =
-    rpc.method === 'initialize' &&
-    rpc.params &&
-    typeof rpc.params.clientInfo === 'object' &&
-    rpc.params.clientInfo !== null &&
-    typeof (rpc.params.clientInfo as Record<string, unknown>).name === 'string'
-      ? ((rpc.params.clientInfo as Record<string, unknown>).name as string)
-      : undefined;
 
   const toolNameParam =
     isToolCall && typeof rpc.params?.name === 'string' ? rpc.params.name : undefined;
@@ -360,7 +344,7 @@ export async function handleMcpRequest(
         ? Math.max(1, Math.ceil(gate.retryAfterMs / 1000))
         : null;
     const retryHeaders = retryAfterSec !== null ? { 'Retry-After': String(retryAfterSec) } : undefined;
-    if (rpc.id === undefined) {
+    if (rpc.id === undefined || (modern && !isToolCall)) {
       return emptyResponse(429, retryHeaders);
     }
     return jsonResponse(
@@ -377,7 +361,11 @@ export async function handleMcpRequest(
   const rpcId = rpc.id;
 
   switch (rpc.method) {
+    case 'server/discover': {
+      return jsonResponse(jsonRpcSuccess(rpcId, buildDiscoverResult()), 200);
+    }
     case 'initialize': {
+      if (modern) return jsonResponse(jsonRpcError(rpcId, -32601, 'Method not found'), 404);
       const result = buildInitializeResult(rpc.params?.protocolVersion, config.resourceOrigin);
       return jsonResponse(jsonRpcSuccess(rpcId, result), 200, {
         'MCP-Protocol-Version': result.protocolVersion,
@@ -480,7 +468,7 @@ export async function handleMcpRequest(
       return jsonStringResponse(fitted.serialized, 200);
     }
     default: {
-      return jsonResponse(jsonRpcError(rpcId, -32601, 'Method not found'), 200);
+      return jsonResponse(jsonRpcError(rpcId, -32601, 'Method not found'), modern ? 404 : 200);
     }
   }
 }

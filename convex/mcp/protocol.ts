@@ -1,7 +1,8 @@
 import { MCP_SERVER_INSTRUCTIONS, MCP_TOOLS } from './tools';
 
-export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18'] as const;
-export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
+const HANDSHAKE_VERSIONS = ['2025-11-25', '2025-06-18'] as const;
+export const LATEST_PROTOCOL_VERSION = '2026-07-28';
+export const SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, ...HANDSHAKE_VERSIONS] as const;
 export const MAX_MCP_REQUEST_BYTES = 65_536;
 export const MAX_JSON_RPC_ID_LENGTH = 256;
 
@@ -14,17 +15,63 @@ export type JsonRpcRequest = {
   params?: Record<string, unknown>;
 };
 
-export function negotiateProtocolVersion(requested: unknown): string {
-  if (typeof requested === 'string') {
-    if ((SUPPORTED_PROTOCOL_VERSIONS as ReadonlyArray<string>).includes(requested)) {
-      return requested;
-    }
-  }
-  return LATEST_PROTOCOL_VERSION;
+export function negotiateProtocolVersion(requested: unknown) {
+  // initialize can only negotiate versions that use a handshake.
+  return HANDSHAKE_VERSIONS.find((version) => version === requested) ?? HANDSHAKE_VERSIONS[0];
 }
 
-export function jsonRpcSuccess(id: JsonRpcId, result: unknown) {
-  return { jsonrpc: '2.0' as const, id, result };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function clientName(info: unknown) {
+  return isRecord(info) && typeof info.name === 'string' ? info.name : undefined;
+}
+
+function decodeName(header: string | null): string | null {
+  if (!header || !/^[\x20-\x7e\t]+$/.test(header)) return null;
+  if (!header.startsWith('=?base64?') || !header.endsWith('?=')) return header;
+  try {
+    const bytes = Uint8Array.from(atob(header.slice(9, -2)), (c) => c.charCodeAt(0));
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+export function resolveRequestProtocol(rpc: JsonRpcRequest, headers: Headers) {
+  const version = headers.get('mcp-protocol-version');
+  const meta = isRecord(rpc.params?._meta) ? rpc.params._meta : undefined;
+  const declared = meta?.['io.modelcontextprotocol/protocolVersion'];
+  const fail = (code: number, message: string, data?: unknown) =>
+    ({ ok: false as const, error: jsonRpcError(rpc.id ?? null, code, message, data) });
+
+  if (version !== null && !SUPPORTED_PROTOCOL_VERSIONS.some((v) => v === version)) {
+    return fail(-32022, 'Unsupported protocol version', { requested: version, supported: SUPPORTED_PROTOCOL_VERSIONS });
+  }
+  if (version !== LATEST_PROTOCOL_VERSION && declared === undefined && rpc.method !== 'server/discover') {
+    return {
+      ok: true as const,
+      modern: false,
+      clientName: rpc.method === 'initialize' ? clientName(rpc.params?.clientInfo) : undefined,
+    };
+  }
+  if (version !== LATEST_PROTOCOL_VERSION || (declared !== undefined && declared !== version)) {
+    return fail(-32020, 'MCP-Protocol-Version must match the request metadata');
+  }
+  if (!declared || !isRecord(meta['io.modelcontextprotocol/clientCapabilities'])) {
+    return fail(-32602, 'Missing or invalid MCP request metadata');
+  }
+  if (headers.get('mcp-method') !== rpc.method) {
+    return fail(-32020, 'Mcp-Method must match the request method');
+  }
+  if (rpc.method === 'tools/call' || rpc.method === 'prompts/get' || rpc.method === 'resources/read') {
+    const name = rpc.method === 'resources/read' ? rpc.params?.uri : rpc.params?.name;
+    if (typeof name !== 'string' || decodeName(headers.get('mcp-name')) !== name) {
+      return fail(-32020, 'Mcp-Name must match the request parameter');
+    }
+  }
+  return { ok: true as const, modern: true, clientName: clientName(meta['io.modelcontextprotocol/clientInfo']) };
 }
 
 export function jsonRpcError(id: JsonRpcId | null, code: number, message: string, data?: unknown) {
@@ -35,29 +82,52 @@ export function jsonRpcError(id: JsonRpcId | null, code: number, message: string
   };
 }
 
+function serverInfo(resourceOrigin: string, supportsIcons = true) {
+  return {
+    name: 'tracky',
+    title: 'Tracky',
+    version: '0.6.0',
+    ...(supportsIcons && resourceOrigin.startsWith('https://') && {
+      websiteUrl: resourceOrigin,
+      icons: ['192x192', '512x512'].map((size) => ({
+        src: `${resourceOrigin}/android-chrome-${size}.png`,
+        mimeType: 'image/png',
+        sizes: [size],
+      })),
+    }),
+  };
+}
+
+const serverDescription = {
+  capabilities: { tools: { listChanged: false } },
+  instructions: MCP_SERVER_INSTRUCTIONS,
+};
+
 export function buildInitializeResult(requestedVersion: unknown, resourceOrigin: string) {
   const protocolVersion = negotiateProtocolVersion(requestedVersion);
-  const supportsIcons = protocolVersion === '2025-11-25' && resourceOrigin.startsWith('https://');
   return {
     protocolVersion,
-    capabilities: {
-      tools: { listChanged: false },
-    },
-    serverInfo: {
-      name: 'tracky',
-      title: 'Tracky',
-      version: '0.6.0',
-      ...(supportsIcons && {
-        websiteUrl: resourceOrigin,
-        icons: ['192x192', '512x512'].map((size) => ({
-          src: `${resourceOrigin}/android-chrome-${size}.png`,
-          mimeType: 'image/png',
-          sizes: [size],
-        })),
-      }),
-    },
-    instructions: MCP_SERVER_INSTRUCTIONS,
+    ...serverDescription,
+    serverInfo: serverInfo(resourceOrigin, protocolVersion === '2025-11-25'),
   };
+}
+
+export function buildDiscoverResult() {
+  return { supportedVersions: SUPPORTED_PROTOCOL_VERSIONS, ...serverDescription };
+}
+
+// Include response metadata before measuring or trimming serialized tool output.
+export function createSuccessResponse(modern: boolean, method: string, resourceOrigin: string) {
+  const metadata = modern && {
+    resultType: 'complete',
+    _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo(resourceOrigin) },
+    ...((method === 'server/discover' || method === 'tools/list') && { ttlMs: 0, cacheScope: 'private' }),
+  };
+  return (id: JsonRpcId, result: Record<string, unknown>) => ({
+    jsonrpc: '2.0' as const,
+    id,
+    result: metadata ? { ...result, ...metadata } : result,
+  });
 }
 
 export function buildToolsListResult(writesEnabled = false) {

@@ -41,6 +41,7 @@ resume from source-controlled context instead of chat history.
 - `execution-plans/banking-mvp.md` - active execution plan and verification checklist.
 - `execution-plans/new-user-auth-sync.md` - first sign-in AuthKit sync race, app bootstrap gate, and verification.
 - `execution-plans/mcp-reconnection.md` - ChatGPT reconnection after revocation, WorkOS consent cleanup and verification.
+- `execution-plans/mcp-protocol-2026.md` - MCP 2026-07-28 discovery, per-request validation and compatibility with 2025 clients.
 - `execution-plans/credit-card-and-financing-planning.md` - card-cycle and financing planning implementation.
 - `execution-plans/card-statement-auto-close.md` - automated card-statement closing, facility editing, and live Planning projection.
 - `execution-plans/planning-cashflow-cycle-preferences.md` - planning cashflow cycle preferences and projected balances.

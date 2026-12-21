@@ -7,7 +7,7 @@ import { isBlockedEdgePath } from '../../docker/edge-path.mjs';
 
 const EDGE_SCRIPT = fileURLToPath(new URL('../../docker/edge.mjs', import.meta.url));
 
-type Seen = { method: string; url: string; authorization?: string; body: string };
+type Seen = { method: string; url: string; headers: http.IncomingHttpHeaders; body: string };
 
 async function request(
   port: number,
@@ -44,7 +44,7 @@ describe('self-host edge proxy (docker/edge.mjs) MCP routing', () => {
         seen.push({
           method: req.method ?? '',
           url: req.url ?? '',
-          authorization: typeof req.headers.authorization === 'string' ? req.headers.authorization : undefined,
+          headers: req.headers,
           body: Buffer.concat(chunks).toString('utf8'),
         });
         // Stand-in for the Worker: MCP disabled -> 404, otherwise echo.
@@ -142,12 +142,18 @@ describe('self-host edge proxy (docker/edge.mjs) MCP routing', () => {
   });
 
   test('forwards /mcp and both well-known paths to the Worker with method, body, and Authorization intact', async () => {
-    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    const mcpHeaders = {
+      authorization: 'Bearer test-token',
+      'mcp-protocol-version': '2026-07-28',
+      'mcp-method': 'tools/call',
+      'mcp-name': 'get_profile',
+    };
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_profile' } });
     const post = await request(
       edgePort,
       'POST',
       '/mcp',
-      { authorization: 'Bearer test-token', 'content-type': 'application/json', 'x-mcp-enabled': 'true' },
+      { ...mcpHeaders, 'content-type': 'application/json', 'x-mcp-enabled': 'true' },
       body,
     );
     expect(post.status).toBe(200);
@@ -169,7 +175,7 @@ describe('self-host edge proxy (docker/edge.mjs) MCP routing', () => {
       ['GET', '/.well-known/oauth-protected-resource'],
       ['GET', '/.well-known/oauth-protected-resource/mcp'],
     ]);
-    expect(seen[0]).toMatchObject({ authorization: 'Bearer test-token', body });
+    expect(seen[0]).toMatchObject({ headers: mcpHeaders, body });
   });
 
   test('passes the Worker 404 through unchanged when MCP is disabled', async () => {

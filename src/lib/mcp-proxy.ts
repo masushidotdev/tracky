@@ -9,6 +9,8 @@ const FORWARDED_REQUEST_HEADERS = [
   'content-type',
   'accept',
   'mcp-protocol-version',
+  'mcp-method',
+  'mcp-name',
   'origin',
   'content-length',
 ] as const;
@@ -122,6 +124,10 @@ export async function proxyMcpRequest(request: Request, options: ProxyMcpOptions
       headers.set(name, value);
     }
   }
+  // Streamable HTTP intermediaries must pass through mirrored tool parameters.
+  request.headers.forEach((value, name) => {
+    if (name.startsWith('mcp-param-')) headers.set(name, value);
+  });
 
   const method = request.method.toUpperCase();
   const hasBody = method !== 'GET' && method !== 'HEAD';

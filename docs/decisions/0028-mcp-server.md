@@ -15,10 +15,20 @@ All Phase 0 unknowns were empirically settled against `https://staging.tracky-oo
 - **Worker passthrough & logging**: Bypass `authkitMiddleware()` on MCP and well-known paths to keep cookie/session logic off bearer routes. Verified via `wrangler tail` that `Authorization` values are redacted and never logged.
 - **Client registration**: MCP Inspector v2.20.0 required DCR; CIMD vs DCR support for Grok, Muse, and Dot will be confirmed before production enablement.
 
-## Implementation notes (2026-12-18)
+## Implementation notes (2026-12-21)
+
+ChatGPT sent a 2026-07-28 `server/discover` probe, received HTTP 400 and retried with
+`initialize`. Convex only accepted the two 2025 revisions and the Worker stripped the
+method and name headers. Adding the version alone would still leave discovery unavailable.
+Use [per-request versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+for 2026-07-28. Validate the [Streamable HTTP headers](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+against each request before grant creation. Keep discovery optional and authorize it like any tool request.
+The discovery and tool catalog responses are private with zero TTL so clients can refresh the catalog
+when the server's write setting changes. Only the two 2025 revisions participate in handshake negotiation.
 
 For MCP 2025-11-25 over HTTPS, `initialize` advertises the two PNGs from Tracky's web manifest in
-`serverInfo.icons`. The URLs and `websiteUrl` use the configured `MCP_RESOURCE_URL` origin so self-hosted
+`serverInfo.icons`. MCP 2026-07-28 returns the same server information in `result._meta` under
+`io.modelcontextprotocol/serverInfo`. The URLs and `websiteUrl` use the configured `MCP_RESOURCE_URL` origin so self-hosted
 clients fetch the logo from their own instance. The 2025-06-18 handshake omits these fields. Clients
 choose whether to display server icons and may manage the plugin logo separately.
 
@@ -454,7 +464,7 @@ Each step is a small PR, tests first, CI green before the next, rollback by rede
 - **Idempotency**: replay of the same `idempotencyKey` gives one row and one balance delta; concurrent approvals; same key with different args fails; expired proposal cannot be approved.
 - **Money and dates**: minor units, currency mismatch, month boundaries in Europe/Rome and America/Los_Angeles using the 0027 helpers; the `spent` sign test.
 - **Limits and audit**: bucket exhaustion returns 429-style errors with `Retry-After`; every call, including denied ones, writes an audit row; no token or transaction text appears in the log.
-- **Protocol**: unsupported version returns the supported list; `Origin` rules; notifications get 202; both the modern stateless call and the legacy `initialize` call if the spike says we need dual-era.
+- **Protocol** checks cover unsupported versions, `Origin`, notification status 202, stateless discovery, direct tool calls and both 2025 handshakes.
 - **End to end** against a WorkOS test setup with a real MCP client, then one manual run with each of Grok, Muse and Dot. **Self-host**: compose up, the route works through `docker/edge.mjs`, MCP is off by default and `/cdn-cgi` stays blocked.
 - **Load**: a burst of 100 read calls with a seeded large account; check the Convex function limits and the output caps.
 - **Tier gating**: `get_long_term_projection` returns `upgrade_required` and no data for a free user, data for a Pro user; `get_cash_forecast` works for both tiers. `get_profile` returns exactly `plan`, `timeZone`, `locale` (snapshot), never name or email.
@@ -500,7 +510,7 @@ Risk to note: this touches the web import path (`importBatchId`), which every us
 
 **Goal.** A user hands their own assistant (Grok, Muse, Dot) one thing and it knows what Tracky is, how to connect, which tool to use when, and what it must never do.
 
-**What I verified** (2026-12-14): `https://www.trytracky.app/llms.txt` returns 404 today (the app's HTML 404 page). The llms.txt proposal (v2.1, llmstxt.org) is a Markdown file at `/llms.txt` with an H1 (the only required part), a blockquote summary, optional notes, and H2 sections of link lists `[name](url): notes`, plus an optional `Base URL:` line; pages can also offer `.md` twins. It targets agents that fetch a site on demand. The proposal text I read does not define an `llms-full.txt`; that name appears only as a link in an example. Agent Skills (agentskills.io specification): a folder with `SKILL.md`, YAML frontmatter with required `name` (1-64 chars, lowercase, hyphens, same as the folder) and `description` (up to 1024 chars, says what it does and when to use it), progressive loading, body under 500 lines and about 5000 tokens recommended. MCP: `instructions` is a documented field of `InitializeResult` in 2025-11-25 ("Instructions describing how to use the server and its features"); I **could not find it** in the 2026-07-28 schema page, so its status in the new stateless revision is unverified. MCP prompts exist and are user-controlled templates (`prompts/list`, `prompts/get`), meant to be picked by the user in the client UI.
+**What I verified** (2026-12-14): `https://www.trytracky.app/llms.txt` returns 404 today (the app's HTML 404 page). The llms.txt proposal (v2.1, llmstxt.org) is a Markdown file at `/llms.txt` with an H1 (the only required part), a blockquote summary, optional notes, and H2 sections of link lists `[name](url): notes`, plus an optional `Base URL:` line; pages can also offer `.md` twins. It targets agents that fetch a site on demand. The proposal text I read does not define an `llms-full.txt`; that name appears only as a link in an example. Agent Skills (agentskills.io specification): a folder with `SKILL.md`, YAML frontmatter with required `name` (1-64 chars, lowercase, hyphens, same as the folder) and `description` (up to 1024 chars, says what it does and when to use it), progressive loading, body under 500 lines and about 5000 tokens recommended. Tracky returns the same MCP instructions in the 2025 handshake and the 2026 discovery response. MCP prompts exist and are user-controlled templates (`prompts/list`, `prompts/get`), meant to be picked by the user in the client UI.
 
 | | Who reads it and how | Strength | Weakness |
 | --- | --- | --- | --- |
@@ -581,7 +591,7 @@ Checked 2026-12-14. WorkOS' MCP page and the spec's "latest" revision may have c
 - llmstxt.org, *The /llms.txt file* v2.1: https://llmstxt.org/ (format, required H1, link lists, `.md` twins).
 - Agent Skills specification: https://agentskills.io/specification (`SKILL.md` frontmatter, size guidance).
 - MCP specification, Prompts: https://modelcontextprotocol.io/specification/latest/server/prompts
-- MCP schema, 2025-11-25 (`InitializeResult.instructions`): https://modelcontextprotocol.io/specification/2025-11-25/schema ; latest revision schema: https://modelcontextprotocol.io/specification/latest/schema (no `instructions` found).
+- MCP instructions appear in the [2025-11-25 initialization result](https://modelcontextprotocol.io/specification/2025-11-25/schema) and [2026-07-28 discovery result](https://modelcontextprotocol.io/specification/2026-07-28/server/discover).
 
 
 > Decisioni chiuse il 2026-12-14: test su `tracky-oos-staging` (deploy prima, dopo il 17/12);

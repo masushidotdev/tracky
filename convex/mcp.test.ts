@@ -7,6 +7,7 @@ import resendTest from '@convex-dev/resend/test';
 import workOSAuthKitTest from '@convex-dev/workos-authkit/test';
 import { convexTest } from 'convex-test';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { proxyMcpRequest } from '../src/lib/mcp-proxy';
 import { internal } from './_generated/api';
 import schema from './schema';
 import { MCP_PHASE1_TOOL_NAMES, MCP_SERVER_INSTRUCTIONS } from './mcp/tools';
@@ -266,6 +267,168 @@ describe('MCP Phase 1: flag, metadata, protocol, and security headers', () => {
       { 'MCP-Protocol-Version': '1999-01-01' },
     );
     expect(badVer.status).toBe(400);
+  });
+});
+
+const modernMeta = {
+  'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+  'io.modelcontextprotocol/clientCapabilities': {},
+};
+
+function modernHeaders(method: string, name?: string) {
+  return {
+    'MCP-Protocol-Version': '2026-07-28',
+    'Mcp-Method': method,
+    ...(name && { 'Mcp-Name': name }),
+  };
+}
+
+describe('MCP 2026-07-28 stateless requests and legacy compatibility', () => {
+  test.each(['2026-07-28', '2025-11-25', '2025-06-18'])(
+    'serves the same profile through the Worker and Convex on %s',
+    async (version) => {
+      const t = createTestEnv();
+      const token = await mintWorkosToken({});
+      const modern = version === '2026-07-28';
+      const method = 'tools/call';
+      const name = 'get_profile';
+      const params = { name, arguments: {}, ...(modern && { _meta: modernMeta }) };
+      const request = new Request(RESOURCE, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          ...(modern ? modernHeaders(method, name) : { 'MCP-Protocol-Version': version }),
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 12, method, params }),
+      });
+      const res = await proxyMcpRequest(request, {
+        envVars: { MCP_ENABLED: 'true', CONVEX_SITE_URL: 'https://test.convex.site' },
+        fetchImpl: async (url, init) => {
+          expect(url).toBe('https://test.convex.site/mcp');
+          return await t.fetch('/mcp', { ...init, body: await new Response(init?.body).text() });
+        },
+      });
+      expect(res.status).toBe(200);
+      const response = await res.json();
+      expect(response).toMatchObject({ id: 12, result: { isError: false, structuredContent: { plan: 'free' } } });
+      if (modern) expect(response).toHaveProperty('result.resultType', 'complete');
+      else expect(response).not.toHaveProperty('result.resultType');
+    },
+  );
+
+  test('discovers the server and lists tools with private, non-cacheable results', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({});
+    const _meta = {
+      ...modernMeta,
+      'io.modelcontextprotocol/clientInfo': { name: 'Test assistant', version: '1' },
+    };
+    for (const method of ['server/discover', 'tools/list']) {
+      const body = { jsonrpc: '2.0', id: method, method, params: { _meta } };
+      const res = await rpcCall(t, token, body, modernHeaders(method));
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.json()).toMatchObject({
+        jsonrpc: '2.0',
+        id: method,
+        result: {
+          resultType: 'complete',
+          cacheScope: 'private',
+          ttlMs: 0,
+          _meta: {
+            'io.modelcontextprotocol/serverInfo': {
+              name: 'tracky', title: 'Tracky', websiteUrl: 'https://www.trytracky.app',
+            },
+          },
+          ...(method === 'server/discover'
+            ? {
+                supportedVersions: ['2026-07-28', '2025-11-25', '2025-06-18'],
+                instructions: MCP_SERVER_INSTRUCTIONS,
+                capabilities: { tools: { listChanged: false } },
+              }
+            : { tools: expect.arrayContaining([expect.objectContaining({ name: 'get_profile' })]) }),
+        },
+      });
+    }
+    const grant = await t.run((ctx) => ctx.db.query('mcpGrants').unique());
+    expect(grant?.clientName).toBe('Test assistant');
+  });
+
+  test('allows direct calls without discovery and checks revocation on every request', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({});
+    const params = { _meta: modernMeta, name: 'get_profile', arguments: {} };
+    const call = { jsonrpc: '2.0', id: 0, method: 'tools/call', params };
+    const headers = modernHeaders(call.method, '=?base64?Z2V0X3Byb2ZpbGU=?=');
+    const res = await rpcCall(t, token, call, headers);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      id: 0, result: { resultType: 'complete', isError: false, structuredContent: {} },
+    });
+    await t.run(async (ctx) => {
+      const grant = await ctx.db.query('mcpGrants').unique();
+      if (grant) await ctx.db.patch('mcpGrants', grant._id, { revokedAtMs: Date.now() });
+    });
+    expect((await rpcCall(t, token, call, headers)).status).toBe(401);
+    const discover = { jsonrpc: '2.0', id: 1, method: 'server/discover', params: { _meta: modernMeta } };
+    expect((await rpcCall(t, token, discover, modernHeaders(discover.method))).status).toBe(401);
+  });
+
+  test('rejects conflicting or missing metadata before creating a grant or running a tool', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({});
+    const params = { _meta: modernMeta, name: 'get_profile' };
+    const call = { jsonrpc: '2.0', id: 1, method: 'tools/call', params };
+    const valid = modernHeaders(call.method, params.name);
+    const invalidHeaders: Array<Record<string, string>> = [
+      {},
+      { 'MCP-Protocol-Version': '2026-07-28' },
+      { ...valid, 'MCP-Protocol-Version': '2025-11-25' },
+      modernHeaders('tools/list', params.name),
+      modernHeaders(call.method),
+      modernHeaders(call.method, 'list_accounts'),
+      modernHeaders(call.method, '=?base64?invalid!?='),
+    ];
+    for (const headers of invalidHeaders) {
+      const res = await rpcCall(t, token, call, headers);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ id: 1, error: { code: -32020 } });
+    }
+    for (const _meta of [undefined, {}, { ...modernMeta, 'io.modelcontextprotocol/clientCapabilities': [] }]) {
+      const res = await rpcCall(t, token, { ...call, params: { ...params, _meta } }, valid);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ id: 1, error: { code: -32602 } });
+    }
+    expect(await t.run((ctx) => ctx.db.query('mcpGrants').first())).toBeNull();
+    expect(await t.run((ctx) => ctx.db.query('mcpAuditLog').first())).toBeNull();
+  });
+
+  test('reports unsupported versions and methods without upgrading initialize clients', async () => {
+    const t = createTestEnv();
+    const token = await mintWorkosToken({});
+    const requested = '2099-01-01';
+    const method = 'server/discover';
+    const _meta = { ...modernMeta, 'io.modelcontextprotocol/protocolVersion': requested };
+    const body = { jsonrpc: '2.0', id: 5, method, params: { _meta } };
+    const res = await rpcCall(t, token, body, { ...modernHeaders(method), 'MCP-Protocol-Version': requested });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      id: 5, error: { code: -32022, data: { requested, supported: ['2026-07-28', '2025-11-25', '2025-06-18'] } },
+    });
+    const unknown = { ...body, method: 'initialize', params: { _meta: modernMeta } };
+    const missing = await rpcCall(t, token, unknown, modernHeaders(unknown.method));
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ error: { code: -32601 } });
+    const init = await rpcCall(t, token, { ...unknown, params: { protocolVersion: '2026-07-28' } });
+    expect(init.headers.get('mcp-protocol-version')).toBe('2025-11-25');
+    expect(await init.json()).not.toHaveProperty('result.resultType');
+    for (const version of ['2025-11-25', '2025-06-18']) {
+      const ping = { jsonrpc: '2.0', id: 6, method: 'ping' };
+      const legacy = await rpcCall(t, token, ping, { 'MCP-Protocol-Version': version });
+      expect(await legacy.json()).toEqual({ jsonrpc: '2.0', id: 6, result: {} });
+    }
   });
 });
 
@@ -782,7 +945,7 @@ describe('MCP Phase 1: Codex review regressions (H1-H4, M3, M4, M7, M11, M12, L1
     expect(rateLimitedRows[0].tool).toBe('unknown_tool');
   });
 
-  test('M3: final serialized response stays <= 65,536 bytes with 200 large categories and marks truncated', async () => {
+  test.each(['legacy', 'modern'])('M3: %s response fits 65,536 bytes and marks truncation', async (mode) => {
     const t = createTestEnv();
     const now = Date.now();
     await t.run(async (ctx) => {
@@ -799,12 +962,13 @@ describe('MCP Phase 1: Codex review regressions (H1-H4, M3, M4, M7, M11, M12, L1
       }
     });
     const token = await mintWorkosToken({ sub: 'user_m3', sid: 'app_m3' });
+    const modern = mode === 'modern';
     const res = await rpcCall(t, token, {
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name: 'list_categories', arguments: { limit: 200 } },
-    });
+      params: { name: 'list_categories', arguments: { limit: 200 }, ...(modern && { _meta: modernMeta }) },
+    }, modern ? modernHeaders('tools/call', 'list_categories') : {});
     const raw = await res.text();
     expect(new TextEncoder().encode(raw).byteLength).toBeLessThanOrEqual(65_536);
     const json = JSON.parse(raw) as { result: { structuredContent: { truncated: boolean } } };
