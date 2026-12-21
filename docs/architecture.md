@@ -23,10 +23,17 @@ WorkOS.
 
 ## MCP access and revocation
 
-The Worker forwards the MCP and protected resource routes to Convex. WorkOS
-Connect issues tokens. Convex verifies each token and checks the user's grant
-for its client and consent before dispatching any MCP method, including
-`initialize`. The client can reuse a consent across installations.
+The Worker forwards the MCP and protected resource routes to Convex, preserving
+the MCP version, method, name and mirrored parameter headers. Convex checks
+the WorkOS Connect token, validates the protocol and checks the user's grant
+for its client and consent before dispatch. The client can reuse a consent
+across installations.
+
+On the same endpoint, MCP 2026-07-28 clients can call `server/discover` or
+invoke tools directly. Each request carries its own version and capabilities.
+Convex compares the HTTP version, method and tool name with the JSON body
+before recording a grant. Clients using 2025-11-25 or 2025-06-18 keep the
+`initialize` handshake and their original response format.
 
 Revoking access in Settings commits the local block and schedules a WorkOS
 cleanup in one mutation. The internal action reads the revoked grant and uses

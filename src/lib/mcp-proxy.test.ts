@@ -47,10 +47,14 @@ describe('mcp-proxy (Worker passthrough)', () => {
       headers: {
         Authorization: 'Bearer test-token',
         'Content-Type': 'application/json',
-        'MCP-Protocol-Version': '2025-11-25',
+        'MCP-Protocol-Version': '2026-07-28',
+        'Mcp-Method': 'tools/call',
+        'Mcp-Name': 'get_profile',
+        'Mcp-Param-Example': 'forwarded',
+        'Mcp-Other': 'ignored',
         Cookie: 'session=should-not-be-forwarded',
       },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_profile' } }),
     });
 
     const res = await proxyMcpRequest(req, {
@@ -64,7 +68,11 @@ describe('mcp-proxy (Worker passthrough)', () => {
 
     expect(capturedUrl).toBe('https://happy-otter-123.convex.site/mcp');
     expect(capturedHeaders.get('authorization')).toBe('Bearer test-token');
-    expect(capturedHeaders.get('mcp-protocol-version')).toBe('2025-11-25');
+    expect(capturedHeaders.get('mcp-protocol-version')).toBe('2026-07-28');
+    expect(capturedHeaders.get('mcp-method')).toBe('tools/call');
+    expect(capturedHeaders.get('mcp-name')).toBe('get_profile');
+    expect(capturedHeaders.get('mcp-param-example')).toBe('forwarded');
+    expect(capturedHeaders.get('mcp-other')).toBeNull();
     expect(capturedHeaders.get('cookie')).toBeNull();
     expect(res.status).toBe(401);
     expect(res.headers.get('www-authenticate')).toContain('resource_metadata=');
