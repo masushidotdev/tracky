@@ -157,6 +157,7 @@ import type * as mcp_proposalHelpers from "../mcp/proposalHelpers.js";
 import type * as mcp_proposals from "../mcp/proposals.js";
 import type * as mcp_protocol from "../mcp/protocol.js";
 import type * as mcp_rateLimits from "../mcp/rateLimits.js";
+import type * as mcp_revocation from "../mcp/revocation.js";
 import type * as mcp_sanitize from "../mcp/sanitize.js";
 import type * as mcp_tools from "../mcp/tools.js";
 import type * as mcp_verify from "../mcp/verify.js";
@@ -325,6 +326,7 @@ declare const fullApi: ApiFromModules<{
   "mcp/proposals": typeof mcp_proposals;
   "mcp/protocol": typeof mcp_protocol;
   "mcp/rateLimits": typeof mcp_rateLimits;
+  "mcp/revocation": typeof mcp_revocation;
   "mcp/sanitize": typeof mcp_sanitize;
   "mcp/tools": typeof mcp_tools;
   "mcp/verify": typeof mcp_verify;

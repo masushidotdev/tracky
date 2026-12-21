@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values';
+import { internal } from '../_generated/api';
 import { env, mutation, query } from '../_generated/server';
 import { requireAuthUser } from '../auth';
 import { formatAccountDisplayLabel, importManualTransactionsBatchCore } from '../banking/csvImport';
@@ -8,6 +9,7 @@ import { setAssignedForUser } from '../banking/plan';
 import { isMcpWritesEnabled } from './config';
 import { isUserDeletedOrDeleting, scopeValidator } from './grants';
 import { formatMinorAmountForPreview } from './proposalHelpers';
+import { revocationStatus } from './revocation';
 import { sanitizeRequiredText } from './sanitize';
 import type { McpScope } from './grants';
 
@@ -33,6 +35,9 @@ export const listMyMcpGrants = query({
         createdAtMs: v.number(),
         lastUsedAtMs: v.number(),
         revokedAtMs: v.optional(v.number()),
+        workosRevocation: v.optional(v.union(
+          v.literal('pending'), v.literal('complete'), v.literal('retry'), v.literal('unsupported'),
+        )),
         recentAudit: v.array(
           v.object({
             tool: v.string(),
@@ -54,12 +59,21 @@ export const listMyMcpGrants = query({
     if (await isUserDeletedOrDeleting(ctx, user.id)) {
       return { writesEnabled: false, grants: [] };
     }
+    // Keep active connections manageable even after many revoke/reconnect cycles.
     const grants = await ctx.db
       .query('mcpGrants')
-      .withIndex('by_userId', (q) => q.eq('userId', user.id))
+      .withIndex('by_userId_and_revokedAtMs', (q) => q.eq('userId', user.id).eq('revokedAtMs', undefined))
+      .order('desc')
       .take(50);
-
     grants.sort((a, b) => b.lastUsedAtMs - a.lastUsedAtMs);
+    if (grants.length < 50) {
+      const revoked = await ctx.db
+        .query('mcpGrants')
+        .withIndex('by_userId_and_revokedAtMs', (q) => q.eq('userId', user.id).gt('revokedAtMs', undefined))
+        .order('desc')
+        .take(50 - grants.length);
+      grants.push(...revoked);
+    }
 
     const enriched = await Promise.all(
       grants.map(async (grant) => {
@@ -78,7 +92,9 @@ export const listMyMcpGrants = query({
           scopes: grant.scopes,
           createdAtMs: grant.createdAtMs,
           lastUsedAtMs: grant.lastUsedAtMs,
-          ...(grant.revokedAtMs !== undefined ? { revokedAtMs: grant.revokedAtMs } : {}),
+          ...(grant.revokedAtMs !== undefined
+            ? { revokedAtMs: grant.revokedAtMs, workosRevocation: await revocationStatus(ctx, grant) }
+            : {}),
           recentAudit: logs.map((l) => ({
             tool: l.tool,
             outcome: l.outcome,
@@ -195,6 +211,15 @@ export const revokeMcpGrant = mutation({
     const grant = await ctx.db.get('mcpGrants', args.grantDocId);
     if (!grant || grant.userId !== user.id) {
       throw new ConvexError('Assistant grant not found');
+    }
+
+    // Keep the old sid blocked even when WorkOS is down. Repeating the mutation
+    // also completes local-only revocations made before provider cleanup existed.
+    if (await revocationStatus(ctx, grant) === 'retry') {
+      const job = await ctx.scheduler.runAfter(0, internal.mcp.revocation.revokeConsent, {
+        grantDocId: grant._id,
+      });
+      await ctx.db.patch('mcpGrants', grant._id, { workosRevocationJobId: job });
     }
 
     const now = grant.revokedAtMs ?? Date.now();

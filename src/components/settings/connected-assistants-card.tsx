@@ -85,13 +85,15 @@ export function ConnectedAssistantsCard() {
 
   const onRevoke = async (
     grantDocId: (NonNullable<typeof data>)['grants'][number]['grantDocId'],
-    clientId: string,
+    clientId?: string,
   ) => {
     setBusyId(String(grantDocId));
     try {
       await revokeGrant({ grantDocId });
-      trackEvent(analyticsEvents.mcpGrantRevoked, buildMcpGrantRevokedProps(clientId));
-      toast.success(t('settings.assistants.revokedToast'));
+      if (clientId) {
+        trackEvent(analyticsEvents.mcpGrantRevoked, buildMcpGrantRevokedProps(clientId));
+        toast.success(t('settings.assistants.revokedToast'));
+      }
     } catch {
       toast.error(t('settings.assistants.actionFailed'));
     } finally {
@@ -241,6 +243,25 @@ export function ConnectedAssistantsCard() {
                       </div>
                     ) : null}
                   </div>
+
+                  {isRevoked && grant.workosRevocation ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span role="status" className="min-w-48 flex-1">
+                        {t(`settings.assistants.revocation.${grant.workosRevocation}`)}
+                      </span>
+                      {grant.workosRevocation === 'retry' ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isBusy}
+                          onClick={() => void onRevoke(grant.grantDocId)}
+                        >
+                          {t('settings.assistants.finishRevocation')}
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {!isRevoked && currentLevel === 'direct_writes' ? (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">

@@ -793,6 +793,144 @@ describe('MCP Phase 2: end-to-end proposals, idempotency, pinned IDs, and advers
   });
 });
 
+describe('MCP WorkOS consent revocation and reconnection', () => {
+  const suffix = '01HXYZ123456789ABCDEFGHIJK';
+  const sid = `app_consent_${suffix}`;
+  const clientId = 'https://chatgpt.example/oauth/client.json';
+  const listUrl = 'https://api.workos.com/user_management/users/user_a/authorized_applications';
+  const consent = {
+    object: 'authorized_connect_application',
+    id: `authorized_connect_app_${suffix}`,
+    application: { client_id: clientId },
+    oauth_resource: RESOURCE,
+  };
+  const init = {
+    jsonrpc: '2.0', id: 1, method: 'initialize',
+    params: { protocolVersion: '2025-11-25', clientInfo: { name: 'openai-mcp (Codex)' } },
+  };
+  const page = (data: Array<unknown>, after: string | null = null) =>
+    Response.json({ data, list_metadata: { after } });
+  const mockWorkos = () => vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
+
+  async function connect() {
+    const t = createTestEnv();
+    await seedUserFixtures(t, 'user_a');
+    const token = await mintWorkosToken({ sid, client_id: clientId });
+    expect((await rpcCall(t, token, init)).status).toBe(200);
+    const owner = t.withIdentity({ subject: 'user_a' });
+    const list = async () => (await owner.query(api.mcp.manage.listMyMcpGrants, {})).grants;
+    const { grantDocId } = (await list())[0];
+    const revoke = () => owner.mutation(api.mcp.manage.revokeMcpGrant, { grantDocId });
+    return { t, token, owner, list, grantDocId, revoke };
+  }
+
+  test('blocks the old sid immediately, ends only that consent and accepts a new read-only handshake', async () => {
+    const { t, token, owner, list, grantDocId, revoke } = await connect();
+    await owner.mutation(api.mcp.manage.setMcpGrantAccessLevel, { grantDocId, accessLevel: 'direct_writes' });
+    vi.useFakeTimers();
+    const workos = mockWorkos()
+      .mockResolvedValueOnce(page([{ ...consent, id: 'authorized_connect_app_other' }], 'cursor'))
+      .mockResolvedValueOnce(page([consent]))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    try {
+      const first = await revoke();
+      expect(await revoke()).toEqual(first);
+      expect((await list())[0]?.workosRevocation).toBe('pending');
+      expect((await rpcCall(t, token, init)).status).toBe(401);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(workos).toHaveBeenCalledTimes(3);
+      expect(workos.mock.calls[1][0]).toContain('after=cursor');
+      expect(workos).toHaveBeenLastCalledWith(`${listUrl}/${consent.id}`, expect.objectContaining({
+        method: 'DELETE', redirect: 'error',
+      }));
+      expect(await revoke()).toEqual(first);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(workos).toHaveBeenCalledTimes(3);
+    } finally {
+      workos.mockRestore();
+      vi.useRealTimers();
+    }
+
+    const refreshed = await mintWorkosToken({ sid, client_id: clientId });
+    expect((await rpcCall(t, refreshed, init)).status).toBe(401);
+    const fresh = await mintWorkosToken({ sid: 'app_consent_01HXYZ123456789ABCDEFGHIJL', client_id: clientId });
+    expect((await rpcCall(t, fresh, init)).status).toBe(200);
+    const tools = await rpcCall(t, fresh, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    expect(await tools.json()).toMatchObject({ result: { tools: expect.arrayContaining([
+      expect.objectContaining({ name: 'get_profile' }),
+    ]) } });
+    const grants = await list();
+    expect(grants).toHaveLength(2);
+    expect(grants.find((g) => g.grantDocId === grantDocId)).toMatchObject({
+      revokedAtMs: expect.any(Number), workosRevocation: 'complete',
+    });
+    expect(grants.find((g) => !g.revokedAtMs)?.scopes).toEqual(['tracky:read']);
+    expect((await rpcCall(t, token, init)).status).toBe(401);
+  });
+
+  test('an owner can finish a legacy revocation after an outage without deleting a newer consent', async () => {
+    const { t, token, grantDocId, list, revoke } = await connect();
+    const revokedAtMs = Date.now() - 10_000;
+    await t.run((ctx) => ctx.db.patch('mcpGrants', grantDocId, { revokedAtMs }));
+    expect((await list())[0]?.workosRevocation).toBe('retry');
+    vi.useFakeTimers();
+    const workos = mockWorkos()
+      .mockResolvedValueOnce(page([consent]))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(page([{ ...consent, id: 'authorized_connect_app_new' }]));
+    try {
+      await revoke();
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect((await list())[0]).toMatchObject({ workosRevocation: 'retry', revokedAtMs });
+      expect((await rpcCall(t, token, init)).status).toBe(401);
+      await revoke();
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect((await list())[0]).toMatchObject({ workosRevocation: 'complete', revokedAtMs });
+      expect(workos.mock.calls.filter(([, options]) => options?.method === 'DELETE').map(([url]) => url))
+        .toEqual([`${listUrl}/${consent.id}`]);
+    } finally {
+      workos.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  test.each([
+    { ...consent, oauth_resource: 'https://other.example/mcp' },
+    { ...consent, application: { client_id: 'other' } },
+    { ...consent, application: null },
+  ])('refuses to delete an authorization with mismatched or incomplete metadata %#', async (row) => {
+    const { t, revoke, list } = await connect();
+    vi.useFakeTimers();
+    const workos = mockWorkos().mockResolvedValueOnce(page([row]));
+    try {
+      await revoke();
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(workos).toHaveBeenCalledTimes(1);
+      expect((await list())[0]).toMatchObject({ revokedAtMs: expect.any(Number), workosRevocation: 'retry' });
+    } finally {
+      workos.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  test('keeps active grants visible alongside the most recent revocations after 50 reconnects', async () => {
+    const { t, list, grantDocId } = await connect();
+    await t.run(async (ctx) => {
+      for (let i = 1; i <= 50; i++) {
+        await ctx.db.insert('mcpGrants', {
+          userId: 'user_a', clientId, grantId: `old_${i}`, scopes: ['tracky:read'],
+          createdAtMs: i, lastUsedAtMs: i, revokedAtMs: i,
+        });
+      }
+    });
+    const grants = await list();
+    expect(grants).toHaveLength(50);
+    expect(grants[0]?.grantDocId).toBe(grantDocId);
+    expect(grants[1]?.grantId).toBe('old_50');
+    expect(grants.at(-1)?.grantId).toBe('old_2');
+  });
+});
+
 describe('MCP Phase 2: PostHog event property allowlists (zero PII)', () => {
   test('client_kind and proposal decision builders emit only fixed enums', () => {
     expect(classifyMcpClientKind('client_grok_123')).toBe('grok');
