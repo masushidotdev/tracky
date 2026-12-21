@@ -4,7 +4,7 @@ description: Connect your own AI assistant to Tracky over MCP, choose Read-only,
 section: Assistance
 order: 132
 locale: en
-updatedAt: 2026-12-18
+updatedAt: 2026-12-21
 keywords: [MCP, AI assistant, connected assistants, access levels, write proposal, direct writes, manual account, approval, revoke, undo import, CSV import history]
 related: [analyst-notifications-automations, settings-and-privacy, csv-import, security-and-glossary]
 ---
@@ -61,12 +61,18 @@ If the assistant's OAuth token carries explicit `tracky:*` scopes, those scopes 
 
 ## Connected assistants
 
-Open **Settings -> Connected assistants** to manage the assistants you connected. Each connection is listed separately, including revoked ones, up to 50 connections. For each active connection you see its access level badge (**Read-only**, **Write proposals**, or **Direct writes**) and when it was last used; revoked connections show a **Revoked** badge instead.
+Open **Settings -> Connected assistants** to manage up to 50 connections. Active connections appear first with their access level and last use. The most recent revocations follow with a **Revoked** badge.
 
 - **Read-only**: the default for new connections. The assistant can read your financial data, but cannot create proposals or apply changes. Switching an assistant back to **Read-only** also prevents its pending proposals from being approved.
 - **Write proposals**: lets the assistant prepare changes as proposals that expire after 15 minutes and require your approval in Tracky.
 - **Direct writes**: lets the assistant apply the four write tools immediately without an approval link. Tracky shows a reminder under that connection while **Direct writes** is active.
-- **Revoke**: immediately blocks that connection from reading your budget or making changes (both proposals and direct writes). Its pending proposals can no longer be approved. Other connections stay active until you revoke them too.
+- **Revoke** immediately blocks reads, writes and approval of pending proposals for that connection. Tracky also asks WorkOS to end the authorization on every device that shares it.
+
+### Reconnect after revoking access
+
+1. In **Settings -> Connected assistants**, find the revoked connection. If you see **Finish revocation**, select it. This can happen with older revocations or if WorkOS was unavailable.
+2. Wait until Tracky says you can reconnect. In your assistant, choose **Connect** and approve access again. Reinstalling the plugin alone can reuse the blocked authorization.
+3. Check that the new connection appears as **Read-only**. The old entry stays revoked. Enable writes separately if needed.
 
 If the card says "MCP writes are currently disabled by the server administrator.", neither proposals nor direct writes can run, and no pending proposal can be approved. Reading continues only if MCP itself is enabled on the server.
 

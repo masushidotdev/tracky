@@ -4,7 +4,7 @@ description: Collega il tuo assistente AI a Tracky tramite MCP, scegli Sola lett
 section: Assistenza
 order: 132
 locale: it
-updatedAt: 2026-12-18
+updatedAt: 2026-12-21
 keywords: [MCP, assistente AI, assistenti connessi, livelli di accesso, proposta di scrittura, scritture dirette, conto manuale, approvazione, revoca, annulla import, cronologia import CSV]
 related: [analyst-notifications-automations, settings-and-privacy, csv-import, security-and-glossary]
 ---
@@ -61,12 +61,18 @@ Se il token OAuth dell'assistente contiene scope `tracky:*` espliciti, questi po
 
 ## Assistenti connessi
 
-Apri **Impostazioni -> Assistenti connessi** per gestire gli assistenti collegati. Ogni connessione è elencata separatamente, comprese quelle revocate, fino a 50 connessioni. Per ogni connessione attiva vedi il badge del livello di accesso (**Sola lettura**, **Proposte di scrittura** o **Scritture dirette**) e l'ultimo utilizzo; le connessioni revocate mostrano invece il badge **Revocato**.
+Apri **Impostazioni -> Assistenti connessi** per gestire fino a 50 connessioni. Le connessioni attive compaiono per prime con il livello di accesso e l'ultimo utilizzo. Seguono le revoche più recenti con il badge **Revocato**.
 
 - **Sola lettura**: il livello predefinito per ogni nuova connessione. L'assistente può leggere i tuoi dati finanziari, ma non può creare proposte né applicare modifiche. Riportare un assistente su **Sola lettura** impedisce anche di approvare le sue proposte in sospeso.
 - **Proposte di scrittura**: permette all'assistente di preparare modifiche come proposte che scadono dopo 15 minuti e richiedono la tua approvazione in Tracky.
 - **Scritture dirette**: permette all'assistente di applicare subito i quattro tool di scrittura senza link di approvazione. Tracky mostra un avviso sotto quella connessione finché **Scritture dirette** è attivo.
-- **Revoca**: blocca subito quella connessione, impedendole di leggere il budget o di applicare modifiche (sia proposte sia scritture dirette). Le sue proposte in sospeso non possono più essere approvate. Le altre connessioni restano attive finché non le revochi anch'esse.
+- **Revoca** blocca subito letture, scritture e approvazione delle proposte in sospeso per quella connessione. Tracky chiede anche a WorkOS di revocare l'autorizzazione su tutti i dispositivi che la condividono.
+
+### Ricollegare un assistente dopo la revoca
+
+1. In **Impostazioni -> Assistenti connessi**, trova la connessione revocata. Se vedi **Completa revoca**, seleziona il pulsante. Può comparire per le revoche meno recenti o se WorkOS non era disponibile.
+2. Attendi che Tracky confermi che puoi ricollegarti. Nel tuo assistente scegli **Connetti** e autorizza di nuovo l'accesso. La sola reinstallazione del plugin può riutilizzare l'autorizzazione bloccata.
+3. Verifica che la nuova connessione compaia in **Sola lettura**. La voce precedente resta revocata. Se ti servono le scritture, riattivale sulla nuova connessione.
 
 Se la scheda indica "Le scritture MCP sono attualmente disabilitate dall'amministratore del server.", non possono essere eseguite né proposte né scritture dirette e nessuna proposta in sospeso può essere approvata. La lettura resta disponibile solo se MCP stesso è abilitato sul server.
 

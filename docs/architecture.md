@@ -21,6 +21,20 @@ WorkOS.
   bank discovery, diagnostics, consent start, and manual sync; Convex owns the
   provider HTTP calls, signing, credentials, callback exchange, and cron sync.
 
+## MCP access and revocation
+
+The Worker forwards the MCP and protected resource routes to Convex. WorkOS
+Connect issues tokens. Convex verifies each token and checks the user's grant
+for its client and consent before dispatching any MCP method, including
+`initialize`. The client can reuse a consent across installations.
+
+Revoking access in Settings commits the local block and schedules a WorkOS
+cleanup in one mutation. The internal action reads the revoked grant and uses
+the server's WorkOS API key to find the exact authorization for this user,
+client and resource. It never uses the assistant's bearer token. A failed
+cleanup leaves the grant blocked and Settings offers a retry. A fresh consent
+creates a separate read-only grant. See [decision 0028](decisions/0028-mcp-server.md).
+
 ## Runtime and response security
 
 Local tooling and Workers Builds use the patched Node 22 baseline. The Worker frontend runs on workerd; all application Convex functions and installed components use the standard Convex runtime. A build gate rejects Node actions and verifies browser-compatible transitive imports. Patch ownership and operator evidence are described in `security-audit-2026-10.md`.

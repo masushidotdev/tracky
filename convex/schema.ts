@@ -1123,8 +1123,11 @@ export default defineSchema({
     createdAtMs: v.number(),
     lastUsedAtMs: v.number(),
     revokedAtMs: v.optional(v.number()),
+    workosRevocationJobId: v.optional(v.id('_scheduled_functions')),
+    workosRevokedAtMs: v.optional(v.number()),
   })
     .index('by_userId', ['userId'])
+    .index('by_userId_and_revokedAtMs', ['userId', 'revokedAtMs'])
     .index('by_userId_and_grantId', ['userId', 'grantId'])
     .index('by_userId_and_clientId_and_grantId', ['userId', 'clientId', 'grantId']),
 

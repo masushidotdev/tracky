@@ -1,14 +1,14 @@
 # 0028: MCP server for personal assistants (read and confirmed-write access to a user's own budget)
 
-Status: accepted (Phases 0–3 implemented and merged behind `MCP_ENABLED=false` and `MCP_WRITES_ENABLED=false`; Phase 4 engineering, self-hosting docs and EN/IT user docs implemented. Still pending owner approval: publishing `/llms.txt` and `/assistant/tracky/SKILL.md`, and any WorkOS Production change. MCP stays off in production until then).
+Status: accepted. The cloud MCP endpoint is live. Self-hosting remains opt-in.
 
-Date: 2026-12-14 (updated 2026-12-18 with Phase 0 verification and the Phase 1–4 implementation). Historical file:line references below refer to `df10be3` unless noted otherwise.
+Date: 2026-12-14 (updated 2026-12-21 after the consent reuse incident). Historical file references below refer to `df10be3` unless noted otherwise.
 
 ## Phase 0 Empirical Findings (Verified 2026-12-18 on staging)
 
 All Phase 0 unknowns were empirically settled against `https://staging.tracky-oos.workers.dev/mcp` with WorkOS staging (`tracky woozy-antelope-583 (dev)`) and MCP Inspector v2.20.0 (`MCP 2025-11-25`):
 
-- **Real WorkOS Connect MCP token claims**: `iss` is the AuthKit domain (not `api.workos.com`), `aud` is the exact single string canonical MCP resource URL, `sid` is present with `app_...` prefix (usable as the per-authorization grant handle), `client_id`, `sub`, `jti`, `auth_time`, `iat`, `exp` (300 s TTL) are present, `alg` is `RS256` with `kid`. Crucially, `typ`, `scope`, `scp`, and `sub_profile` are `null`, so the verifier must **not** require `typ` or `scope`.
+- **Real WorkOS Connect MCP token claims**: `iss` is the AuthKit domain (not `api.workos.com`), `aud` is the exact single string canonical MCP resource URL, `sid` is present with an `app_consent_...` prefix (a consent can span multiple installations), `client_id`, `sub`, `jti`, `auth_time`, `iat`, `exp` (300 s TTL) are present, `alg` is `RS256` with `kid`. Crucially, `typ`, `scope`, `scp`, and `sub_profile` are `null`, so the verifier must **not** require `typ` or `scope`.
 - **Verifier**: Native Web Crypto RS256 (~1.6 KB, zero new dependencies, passes `npm run security:convex-runtime`, strictly rejects mixed `aud` arrays, unlike `jose`'s default `audience` check).
 - **Protocol handler**: Hand-written JSON-RPC 2.0 Streamable HTTP handler (zero SDK dependencies; avoids `@modelcontextprotocol/sdk`'s 95 packages / 396 KB bundle and express/hono/ajv surface).
 - **Well-known metadata**: Serve both `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` behind `MCP_ENABLED` (default `false`).
@@ -33,13 +33,12 @@ choose whether to display server icons and may manage the plugin logo separately
 Phase 4 details:
 
 - `docs/self-hosting.md` and `docs/self-hosting.it.md` gained an "AI assistants (MCP server)" section: WorkOS dashboard steps (Resource Indicator, AuthKit domain, CIMD/DCR, scopes), the env vars, verification commands, and kill-switch/rollback steps.
-- EN/IT user docs `src/content/user-docs/{en,it}/connect-ai-assistant.mdx` are committed with `draft: true`, so they are not listed in `/app/docs` until the owner approves publishing them (same rule as `/llms.txt` and the guide).
+- The bilingual connection guide, `/llms.txt` and `/assistant/tracky/SKILL.md` shipped in #141.
 - Tests added for the remaining test-plan items: `src/lib/docker-edge-mcp.test.ts` (edge proxy forwards `/mcp` and both well-known paths and still blocks `/cdn-cgi/*`), `convex/mcp-phase4-test-plan.test.ts` (11-tool `tools/list` snapshot, excluded names, Convex auth issuers, wire format: JSON-serializable, decimal-string money, no cursor keys, <= 64 KB), and `src/lib/analytics/mcp-events-consent.test.ts` (MCP events only with consent accepted and PostHog configured).
-- `/llms.txt` and `/assistant/tracky/SKILL.md` are **not** in the repo. Their drafts stay local until the owner approves the exact English text.
 - The independent Codex review of the Phase 4 PR found two self-host regressions introduced by #135 and #136, both fixed here: `docker/entrypoint.sh` no longer started `docker/edge.mjs` (the supervision block was deleted), and `docker-compose.yml` placed `CONVEX_SITE_ORIGIN`, `MCP_ENABLED` and `MCP_WRITES_ENABLED` under `app.build` instead of `app.environment`. `src/lib/docker-selfhost-mcp-config.test.ts` guards the compose wiring.
 - `get_proposal` and idempotent replays are now scoped to the grant that created the proposal, so a second connection of the same user gets `not_found` / `idempotency_conflict`.
-- Known gaps, not fixed here: the "Connected assistants" query reads at most 50 grants before sorting by last use; revocation marks only the newest 50 pending proposals of the grant as expired (approval is still refused for all of them); revocation does not call WorkOS to delete the authorization. The native Convex auth rejection of an MCP token is checked statically (issuer list), not by sending a token through Convex auth.
-- WorkOS Production is unchanged. Enabling MCP in production needs a separate yes from the owner.
+- Revocation marks pending proposals among the latest 50 rows as expired. Approval checks the revoked grant for all proposals. Tests check the native Convex issuer allowlist statically.
+- The [reconnection investigation](../execution-plans/mcp-reconnection.md) verified that WorkOS can reuse the same consent across ChatGPT installations. Settings now prioritizes active grants and lists the latest revocations in the remaining slots, up to 50 entries in total.
 
 ## Problem
 
@@ -123,18 +122,13 @@ Everything below was read from the pages listed under Sources. Items I could not
   with a `WWW-Authenticate: Bearer ... resource_metadata="..."` header.
 - Access tokens last 5 minutes by default (environment setting). Refresh tokens are issued with `offline_access`, have **no
   automatic maximum or inactivity lifetime**, and public clients (CIMD, DCR public) rotate them on use.
-- Revocation: revoking AuthKit sessions does **not** revoke Connect authorizations. To disconnect a user from a client you
-  list the user's authorized applications and delete the authorization (by user ID and application or client ID). Already-issued
-  access tokens keep passing local JWT verification until they expire. Token introspection gives an online check, but public
-  clients cannot call it, so the MCP server calls it with a first-party application's credentials.
+- WorkOS Connect authorizations are independent of AuthKit login sessions. Deleting a consent ends refresh access. A signed access token can still pass local signature verification until expiry, so Tracky keeps the revoked grant.
 - **Scopes: this is the catch.** Dynamically registered (CIMD and DCR) clients can only request the standard OIDC scopes
   (`openid`, `profile`, `email`, `offline_access`) by default. Custom scopes for them are configured environment-wide
   (Connect, Configuration, MCP, "default scopes"), and the page points to a "setup steps and security caveats" page that
   **I could not fetch**. So per-user read/write scopes issued by WorkOS are **unverified** until a spike proves they work, and
   the caveats are unknown. Phase 0 has a fallback that does not depend on it (see Scopes).
-- Token claims: the only example payload in the docs (token introspection page) has `iss`, `sub` (a WorkOS user id), `sid`
-  (`app_consent_...`), `jti`, `exp`, `iat`. No `aud` or scope appears in that sample. I do not know yet whether a real MCP token
-  carries a scope claim. `sid` looks like a per-authorization id and would be a good grant handle; **unverified**.
+- The signed `sid` identifies the consent. A fresh token or a new installation can carry a previously revoked `sid`. Neither `iat` nor `jti` establishes a new consent.
 - Standalone Connect exists (your own login page, WorkOS only issues the OAuth tokens). Not needed here because Tracky already
   logs in through AuthKit.
 
@@ -235,11 +229,10 @@ The brief says "on the Worker". I recommend the **Convex HTTP action** behind a 
    Whether to use `jose` or ~60 lines of Web Crypto (as decision 0025 did for RS256 signing) is decided by the runtime check in phase 0.
 3. `userId = sub`. Reject if the account is being deleted or was deleted, by running the internal query `internal.auth.isAccountDeleting` (`convex/auth.ts:31`),
    the same fence `requireAuthUser` applies (`auth.ts:25`-`26`). `isAccountDeletionStarted` (`lib/accountDeletionGuard.ts:4`) needs a mutation or query `db`, so it is for the approval mutation, not for the HTTP action itself.
-4. Look up the **grant** (table `mcpGrants`, keyed by `userId` + the token's `sid` or client id, see Scopes). Missing or `revokedAt` set: 401. This is the
-   immediate revocation path, independent of the 5-minute token life.
+4. Look up `mcpGrants` by `(sub, client_id, sid)`. Create a read-only grant on first use. A matching `revokedAtMs` always returns 401.
 5. Check the scope for the tool: read tools need read, write tools need write. Otherwise 403 `insufficient_scope`.
 6. Rate limit, then run the tool, then write an audit row.
-7. Post-v1 option: for write tools also call WorkOS introspection (first-party app credentials) so a revoked authorization cannot write inside the token lifetime. In v1 the `mcpGrants.revokedAt` check and the re-check in the approval mutation cover this.
+7. Post-v1 option: for write tools also call WorkOS introspection (first-party app credentials) so a revoked authorization cannot write inside the token lifetime. In v1 the `mcpGrants.revokedAtMs` check and the re-check in the approval mutation cover this.
 
 Response rules: HTTP 401 for a missing or invalid token and 403 `insufficient_scope` for a missing scope (both with `WWW-Authenticate`, as the spec requires). JSON-RPC protocol errors (unknown method, bad params, unsupported version) use JSON-RPC error objects. A tool that runs but fails (not found, validation, rate limit, `upgradeRequired`) returns a normal result with `isError: true` and a short stable `code`. Request body cap 64 KB, serialized response cap 64 KB (rows are dropped with `truncated: true`), JWKS fetch timeout 3 s with a cached key set, and one `internalMutation` per call that checks grant, deletion fence and rate limit together (fewer round trips, one transaction).
 
@@ -290,9 +283,13 @@ challenge, per the spec) and the user sees it on the consent screen.
 
 Why Path B leads: WorkOS says custom scopes for dynamically registered clients are configured environment-wide, so a client can ask for `tracky:write` whatever the user intends, and the doc could not confirm that WorkOS can scope per client or per user. Tracky must therefore hold the real permission itself. A token's own scope claim, if any, is only an upper bound; the grant decides.
 
-`mcpGrants` (new table): `userId`, `grantId` (token `sid` **if the spike confirms it is a per-authorization id**; the key is always `userId` + `clientId` + `grantId`, never `clientId` alone, because two devices of one assistant must not share a revocation), `clientId`, `clientName` (display only, **unverified text**), `scopes`, `createdAtMs`,
-`lastUsedAtMs`, `revokedAtMs`. Account erasure and export must be extended by hand for **all four** new tables (`mcpGrants`, `mcpProposals`, `mcpAuditLog`, `csvImports`): add a wipe step before `workos` in the `STEPS` list (`accountDeletion.ts:19`-`22`) and the tables to `EXPORT_TABLES` (`dataExport.ts:67`). Whether deleting the WorkOS user also kills the Connect refresh tokens is **unverified**; Phase 0 tests it, and until then the wipe revokes the authorization explicitly. Revoking a grant sets `revokedAtMs`
-(immediate) and calls the WorkOS delete-authorization endpoint so the refresh token dies too. The exact WorkOS endpoint name is **unverified** (the docs describe the behaviour, not the call).
+### Revoking a consent and reconnecting
+
+The owner revokes a grant in Settings. Convex stores `revokedAtMs` and schedules an internal action by grant document ID in the same transaction. The action checks that the grant is still revoked and the account exists. It lists the user's [WorkOS authorized applications](https://workos.com/docs/reference/authkit/user) with a 10-second deadline and at most five pages of 100.
+
+The observed `app_consent_<suffix>` and `authorized_connect_app_<suffix>` share the same 26-character suffix. This mapping was verified for two successive consents. It is an integration assumption. Delete only the returned authorization ID after matching the full expected ID, OAuth client ID and exact resource. A client-wide or application-wide delete could disconnect unrelated grants. WorkOS may also revoke sibling authorizations sharing consent through an OAuth resource template.
+
+A successful deletion or an already absent consent completes cleanup. Unconfirmed attempts and legacy revocations can be retried from Settings. Never remove the local block or restore the old write level. A new consent gets a new document with read-only scope, separate proposals and audit history. Account export and erasure already cover the grant table.
 
 ### Write confirmation
 
@@ -358,14 +355,14 @@ out through them. That is a property of the assistant, not of Tracky. The docs f
 ### 3. Token leakage
 
 - Access tokens live 5 minutes by default. The refresh token is the long-lived secret and it never reaches our server. It stays with the client; we cannot revoke it
-  except through WorkOS (hence `mcpGrants.revokedAt` for immediate effect and the WorkOS authorization delete).
+  except through WorkOS (hence `mcpGrants.revokedAtMs` for immediate effect and the WorkOS authorization delete).
 - Never log `Authorization`, request bodies of write calls or tool results. The Worker has full invocation logging and persistence on (`wrangler.jsonc`, `observability`), so the
   pass-through route must not log headers, and a test asserts the logged fields. Audit rows store the grant id and `jti`, never the token.
 - Tokens only in the header (a query-string token is rejected). Responses on `/mcp` get `Cache-Control: no-store`, no CORS headers, `X-Content-Type-Options: nosniff`.
 - Errors never echo input or the token. Verification failures return a generic 401 and are rate limited by IP at the Cloudflare layer (a WAF rate-limit rule on `/mcp`; its availability on
   our plan is **unverified**) and per-user inside Convex once a token verifies.
 - Pre-auth floods: a request with no or a bad token costs a JWKS verification before any rate limit that keys on a user exists. On the cloud, add a Cloudflare rate-limit rule on `/mcp` (availability on our plan unverified); on self-host `docker/edge.mjs` has none, so the operator's proxy must. After verification the Convex limiter applies per grant and per user.
-- A stolen valid access token can read until expiry (5 minutes) unless the grant is revoked, and can propose but not execute writes. A stolen refresh token is a WorkOS-side problem; the user kills it from "revoke" (Phase 3).
+- A valid access token can use its effective grant permissions until expiry or local revocation. Deleting the WorkOS consent also blocks refresh.
 
 ### 4. Over-broad writes
 
