@@ -4,14 +4,14 @@ description: Import a bank export into a manual account with column mapping, pre
 section: Transactions
 order: 65
 locale: en
-updatedAt: 2026-07-16
+updatedAt: 2026-12-24
 keywords: [CSV import, bank export, manual account, column mapping, duplicate transactions, decimal comma]
 related: [manual-accounts, manual-transactions-and-transfers, dashboard-and-totals, settings-and-privacy]
 ---
 
 # Import bank transactions from CSV
 
-Use CSV import when you maintain an account manually and your bank can export its movements. Import is available only for active manual CACC and CARD accounts; connected accounts continue to receive transactions through synchronization.
+Use CSV import when you maintain an account manually and your bank can export its movements. Import is available only for active manual accounts (such as checking `CACC`, credit card `CARD`, cash `CASH`, or savings `SVGS`); connected accounts continue to receive transactions through synchronization.
 
 <Callout title="Your original file stays local">
   Tracky reads and parses the CSV in your browser. The original file is never uploaded; only the valid transaction
@@ -67,5 +67,5 @@ Rows that no rule can classify stay **Uncategorized** for your review. When smar
 
 - **A row is invalid:** read the reason below its description. Common causes are a missing description, zero or malformed amount, impossible or unsupported date, or both debit and credit filled.
 - **The currency does not match:** confirm that you selected the manual account in the file's currency. Split mixed-currency exports and import each part into the correct account.
-- **No manual account is available:** create an active CACC or CARD manual account, then return to mapping.
+- **No manual account is available:** create an active manual account (such as `CACC`, `CARD`, `CASH`, or `SVGS`), then return to mapping.
 - **The import was interrupted:** start again with the same file. Deduplication makes the retry safe.

@@ -35,6 +35,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexEnView,
       Route: BlogIndexEnRoute,
       posts: blogIndexEnPosts,
+      expectedCsvHref: '/blog/import-bank-csv-without-duplicates',
       expectedMcpHref: '/blog/connect-ai-assistant-mcp',
       expectedVsFireflyHref: '/blog/tracky-vs-firefly-iii',
       expectedVsYnabHref: '/blog/tracky-vs-ynab',
@@ -53,6 +54,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexItView,
       Route: BlogIndexItRoute,
       posts: blogIndexItPosts,
+      expectedCsvHref: '/it/blog/import-bank-csv-without-duplicates',
       expectedMcpHref: '/it/blog/connect-ai-assistant-mcp',
       expectedVsFireflyHref: '/it/blog/tracky-vs-firefly-iii',
       expectedVsYnabHref: '/it/blog/tracky-vs-ynab',
@@ -72,6 +74,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component,
       Route,
       posts,
+      expectedCsvHref,
       expectedMcpHref,
       expectedVsFireflyHref,
       expectedVsYnabHref,
@@ -89,34 +92,49 @@ describe('Blog index pages (EN and IT)', () => {
       const h1Matches = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/g) ?? [];
       expect(h1Matches).toHaveLength(1);
 
-      // Post cards rendered newest-first: MCP v0.6.0, Firefly III, YNAB, Actual Budget, Docker, v0.1.0
-      const mcpIdx = html.indexOf(`href="${expectedMcpHref}"`);
-      const vsFireflyIdx = html.indexOf(`href="${expectedVsFireflyHref}"`);
-      const vsYnabIdx = html.indexOf(`href="${expectedVsYnabHref}"`);
-      const vsActualIdx = html.indexOf(`href="${expectedVsActualHref}"`);
-      const dockerIdx = html.indexOf(`href="${expectedDockerHref}"`);
-      const v010Idx = html.indexOf(`href="${expectedV010Href}"`);
-      expect(mcpIdx).toBeGreaterThan(-1);
-      expect(vsFireflyIdx).toBeGreaterThan(-1);
-      expect(vsYnabIdx).toBeGreaterThan(-1);
-      expect(vsActualIdx).toBeGreaterThan(-1);
-      expect(dockerIdx).toBeGreaterThan(-1);
-      expect(v010Idx).toBeGreaterThan(-1);
-      expect(mcpIdx).toBeLessThan(vsFireflyIdx);
-      expect(vsFireflyIdx).toBeLessThan(vsYnabIdx);
-      expect(vsYnabIdx).toBeLessThan(vsActualIdx);
-      expect(vsActualIdx).toBeLessThan(dockerIdx);
-      expect(dockerIdx).toBeLessThan(v010Idx);
+      // Scope ordering and metadata assertions to the post cards list (excluding footer links)
+      const listMatch = html.match(/<div class="mka-blog-list">([\s\S]*?)<\/div>\s*<div class="mka-blog-releases">/);
+      expect(listMatch).toBeTruthy();
+      const listHtml = listMatch?.[1] ?? '';
+      const cardMatches = [...listHtml.matchAll(/<article class="mka-blog-card">([\s\S]*?)<\/article>/g)].map(
+        (match) => match[1],
+      );
+      expect(cardMatches).toHaveLength(posts.length);
 
-      // Time tags and tag chips
-      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-18">');
-      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-10">');
-      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-03">');
-      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-12-01">');
-      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-11-26">');
-      expect(html).toContain('<time class="mka-blog-card-date" dateTime="2026-11-24">');
-      for (const tag of expectedTags) {
-        expect(html).toContain(tag);
+      const expectedOrder = [
+        expectedCsvHref,
+        expectedMcpHref,
+        expectedVsFireflyHref,
+        expectedVsYnabHref,
+        expectedVsActualHref,
+        expectedDockerHref,
+        expectedV010Href,
+      ];
+      expect(posts.map((post) => post.href)).toEqual(expectedOrder);
+
+      const renderedCards = cardMatches.map((cardHtml) => {
+        const titleLinkMatch = cardHtml.match(/<h2 class="mka-blog-card-title"><a href="([^"]+)">([\s\S]*?)<\/a><\/h2>/);
+        const dateMatch = cardHtml.match(/<time class="mka-blog-card-date" dateTime="([^"]+)">([^<]+)<\/time>/);
+        const tagMatch = cardHtml.match(/<div class="mka-blog-card-meta">[\s\S]*?<span[^>]*>([^<]+)<\/span>/);
+        const footLinkMatch = cardHtml.match(/<div class="mka-blog-card-foot"><a[^>]*href="([^"]+)"[^>]*>/);
+        return {
+          href: titleLinkMatch?.[1],
+          footHref: footLinkMatch?.[1],
+          title: titleLinkMatch?.[2],
+          datePublished: dateMatch?.[1],
+          dateLabel: dateMatch?.[2],
+          tag: tagMatch?.[1],
+        };
+      });
+
+      for (const [index, post] of posts.entries()) {
+        const card = renderedCards[index];
+        expect(card.href).toBe(post.href);
+        expect(card.footHref).toBe(post.href);
+        expect(card.datePublished).toBe(post.datePublished);
+        expect(card.dateLabel).toBe(post.dateLabel);
+        expect(card.tag).toBe(post.tag);
+        expect(expectedTags).toContain(card.tag);
       }
 
       // Read link label (escaped apostrophe in IT)
@@ -183,36 +201,42 @@ describe('Blog index pages (EN and IT)', () => {
       expect(blogLd?.blogPost[0]).toMatchObject({
         headline: posts[0].title,
         url: `${SITE_ORIGIN}${posts[0].href}`,
-        datePublished: '2026-12-18',
+        datePublished: '2026-12-24',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[1]).toMatchObject({
         headline: posts[1].title,
         url: `${SITE_ORIGIN}${posts[1].href}`,
-        datePublished: '2026-12-10',
+        datePublished: '2026-12-18',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[2]).toMatchObject({
         headline: posts[2].title,
         url: `${SITE_ORIGIN}${posts[2].href}`,
-        datePublished: '2026-12-03',
+        datePublished: '2026-12-10',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[3]).toMatchObject({
         headline: posts[3].title,
         url: `${SITE_ORIGIN}${posts[3].href}`,
-        datePublished: '2026-12-01',
+        datePublished: '2026-12-03',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[4]).toMatchObject({
         headline: posts[4].title,
         url: `${SITE_ORIGIN}${posts[4].href}`,
-        datePublished: '2026-11-26',
+        datePublished: '2026-12-01',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[5]).toMatchObject({
         headline: posts[5].title,
         url: `${SITE_ORIGIN}${posts[5].href}`,
+        datePublished: '2026-11-26',
+        inLanguage: locale,
+      });
+      expect(blogLd?.blogPost[6]).toMatchObject({
+        headline: posts[6].title,
+        url: `${SITE_ORIGIN}${posts[6].href}`,
         datePublished: '2026-11-24',
         inLanguage: locale,
       });
@@ -236,6 +260,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
 
     const footerMatch = html.match(/<footer class="mka-footer">([\s\S]*?)<\/footer>/);
     expect(footerMatch?.[1]).toContain('<a href="/blog">Blog</a>');
+    expect(footerMatch?.[1]).toContain('href="/blog/import-bank-csv-without-duplicates"');
     expect(footerMatch?.[1]).toContain('href="/blog/connect-ai-assistant-mcp"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-firefly-iii"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-ynab"');
@@ -259,6 +284,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
 
     const footerMatch = html.match(/<footer class="mka-footer">([\s\S]*?)<\/footer>/);
     expect(footerMatch?.[1]).toContain('<a href="/it/blog">Blog</a>');
+    expect(footerMatch?.[1]).toContain('href="/it/blog/import-bank-csv-without-duplicates"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/connect-ai-assistant-mcp"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-firefly-iii"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-ynab"');

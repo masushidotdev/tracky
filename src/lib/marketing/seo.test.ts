@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 25 pages (50 URLs)', () => {
-    expect(marketingPages).toHaveLength(25);
+  test('inventory covers 26 pages (52 URLs)', () => {
+    expect(marketingPages).toHaveLength(26);
   });
 });
 
@@ -458,6 +458,66 @@ describe('buildMarketingHead', () => {
     });
   });
 
+  test('Import bank CSV blog routes resolve bilingual hreflang pair and OG image', () => {
+    const ogImage = ogImageFor('blog-import-bank-csv-without-duplicates');
+    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-import-bank-csv-without-duplicates.png');
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-import-bank-csv-without-duplicates.png'))).toBe(
+      true,
+    );
+
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/blog/import-bank-csv-without-duplicates',
+      ogImage,
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/blog/import-bank-csv-without-duplicates',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/import-bank-csv-without-duplicates',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/import-bank-csv-without-duplicates',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/import-bank-csv-without-duplicates',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/blog/import-bank-csv-without-duplicates',
+      ogImage,
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/blog/import-bank-csv-without-duplicates',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/import-bank-csv-without-duplicates',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/import-bank-csv-without-duplicates',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/import-bank-csv-without-duplicates',
+    });
+  });
+
   test('public demo routes resolve bilingual hreflang pair', () => {
     const enHead = buildMarketingHead({
       ...base,
@@ -502,6 +562,9 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.jpg');
     expect(ogImageFor('blog-tracky-vs-firefly-iii')).toContain('og-blog-tracky-vs-firefly-iii.png');
     expect(ogImageFor('blog-connect-ai-assistant-mcp')).toContain('og-blog-connect-ai-assistant-mcp.png');
+    expect(ogImageFor('blog-import-bank-csv-without-duplicates')).toContain(
+      'og-blog-import-bank-csv-without-duplicates.png',
+    );
     expect(ogImageFor('unknown-key')).toContain('og-default.png');
   });
 });

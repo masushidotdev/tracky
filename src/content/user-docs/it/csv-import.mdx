@@ -4,14 +4,14 @@ description: Importa un export bancario in un conto manuale con mappatura, antep
 section: Movimenti
 order: 65
 locale: it
-updatedAt: 2026-07-16
+updatedAt: 2026-12-24
 keywords: [importazione CSV, export bancario, conto manuale, mappatura colonne, transazioni duplicate, virgola decimale]
 related: [manual-accounts, manual-transactions-and-transfers, dashboard-and-totals, settings-and-privacy]
 ---
 
 # Importare movimenti bancari da CSV
 
-Usa l'importazione CSV quando gestisci un conto manualmente e la banca ti permette di esportarne i movimenti. Puoi importare solo su conti manuali CACC o CARD attivi; i conti collegati continuano a ricevere le transazioni tramite sincronizzazione.
+Usa l'importazione CSV quando gestisci un conto manualmente e la banca ti permette di esportarne i movimenti. Puoi importare solo su conti manuali attivi (come conto corrente `CACC`, carta di credito `CARD`, contanti `CASH` o risparmio `SVGS`); i conti collegati continuano a ricevere le transazioni tramite sincronizzazione.
 
 <Callout title="Il file originale resta sul dispositivo">
   Tracky legge e analizza il CSV nel browser. Il file originale non viene mai caricato; soltanto i dati dei movimenti
@@ -68,5 +68,5 @@ Le righe che nessuna regola riesce a classificare restano **Non categorizzate** 
 
 - **Una riga non è valida:** leggi il motivo sotto la descrizione. Le cause più comuni sono descrizione assente, importo nullo o malformato, data impossibile o non supportata, oppure addebito e accredito entrambi compilati.
 - **La valuta non coincide:** verifica di avere scelto il conto manuale nella valuta del file. Se l'export contiene più valute, dividilo e importa ogni parte nel conto corretto.
-- **Non compare alcun conto manuale:** crea un conto CACC o CARD attivo, poi torna alla mappatura.
+- **Non compare alcun conto manuale:** crea un conto manuale attivo (come `CACC`, `CARD`, `CASH` o `SVGS`), poi torna alla mappatura.
 - **L'importazione si è interrotta:** riparti dallo stesso file. La deduplicazione rende sicuro il nuovo tentativo.

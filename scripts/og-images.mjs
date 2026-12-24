@@ -41,6 +41,7 @@ const cards = {
   'og-blog-v0-1-0': ['Tracky v0.1.0 is out.', 'Tracky* — release'],
   'og-blog-self-hosting-docker': ['Your money. Your server.', 'Tracky* — self-hosting guide'],
   'og-blog-connect-ai-assistant-mcp': ['Connect your assistant.', 'Tracky* — MCP server (v0.6.0)'],
+  'og-blog-import-bank-csv-without-duplicates': ['Import CSVs. Zero dupes.', 'Tracky* — CSV import guide'],
 };
 
 if (!accountId || !apiToken) {
