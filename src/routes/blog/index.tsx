@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexEnPosts: Array<BlogPostSummary> = [
   {
+    slug: 'import-bank-csv-without-duplicates',
+    href: '/blog/import-bank-csv-without-duplicates',
+    title: 'Import bank CSVs into Tracky without duplicates or broken decimals',
+    description:
+      'Import bank CSV exports into a zero-based budget without duplicates, broken European decimals, or messy rollbacks — local browser parsing with fail-closed Undo.',
+    datePublished: '2026-12-24',
+    dateLabel: '24 Dec 2026',
+    tag: 'Guide',
+    tagTone: 'cobalt',
+  },
+  {
     slug: 'connect-ai-assistant-mcp',
     href: '/blog/connect-ai-assistant-mcp',
     title: 'Connect your AI assistant to Tracky with MCP (v0.6.0)',

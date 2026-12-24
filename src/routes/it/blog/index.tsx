@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexItPosts: Array<BlogPostSummary> = [
   {
+    slug: 'import-bank-csv-without-duplicates',
+    href: '/it/blog/import-bank-csv-without-duplicates',
+    title: 'Importare CSV bancari in Tracky senza duplicati né errori negli importi',
+    description:
+      'Importa CSV bancari in un budget zero-based senza duplicati né errori negli importi europei: parsing locale, deduplica SHA-256 e annullamento protetto.',
+    datePublished: '2026-12-24',
+    dateLabel: '24 dic 2026',
+    tag: 'Guida',
+    tagTone: 'cobalt',
+  },
+  {
     slug: 'connect-ai-assistant-mcp',
     href: '/it/blog/connect-ai-assistant-mcp',
     title: 'Collega il tuo assistente AI a Tracky con MCP (v0.6.0)',

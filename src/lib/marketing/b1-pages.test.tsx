@@ -69,6 +69,16 @@ import {
   ConnectAiAssistantMcpItView,
   connectAiAssistantMcpItFaq,
 } from '@/routes/it/blog/connect-ai-assistant-mcp';
+import {
+  Route as BlogCsvEnRoute,
+  ImportBankCsvEnView,
+  importBankCsvEnFaq,
+} from '@/routes/blog/import-bank-csv-without-duplicates';
+import {
+  Route as BlogCsvItRoute,
+  ImportBankCsvItView,
+  importBankCsvItFaq,
+} from '@/routes/it/blog/import-bank-csv-without-duplicates';
 
 const loggedOutAuth = {
   user: null,
@@ -362,9 +372,31 @@ const b1Pages = [
     faq: connectAiAssistantMcpItFaq,
     blogDate: '2026-12-18',
   },
+  {
+    name: 'EN Blog Import Bank CSV Without Duplicates',
+    locale: 'en' as const,
+    path: '/blog/import-bank-csv-without-duplicates',
+    altPath: '/it/blog/import-bank-csv-without-duplicates',
+    altLang: 'it',
+    Component: ImportBankCsvEnView,
+    Route: BlogCsvEnRoute,
+    faq: importBankCsvEnFaq,
+    blogDate: '2026-12-24',
+  },
+  {
+    name: 'IT Blog Import Bank CSV Without Duplicates',
+    locale: 'it' as const,
+    path: '/it/blog/import-bank-csv-without-duplicates',
+    altPath: '/blog/import-bank-csv-without-duplicates',
+    altLang: 'en',
+    Component: ImportBankCsvItView,
+    Route: BlogCsvItRoute,
+    faq: importBankCsvItFaq,
+    blogDate: '2026-12-24',
+  },
 ];
 
-describe('Atelier Phase b1 marketing pages (24 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (26 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {

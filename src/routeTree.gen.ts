@@ -26,6 +26,7 @@ import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogConnectAiAssistantMcpRouteImport } from './routes/blog/connect-ai-assistant-mcp'
+import { Route as BlogImportBankCsvWithoutDuplicatesRouteImport } from './routes/blog/import-bank-csv-without-duplicates'
 import { Route as BlogSelfHostingTrackyDockerRouteImport } from './routes/blog/self-hosting-tracky-docker'
 import { Route as BlogTrackyV010RouteImport } from './routes/blog/tracky-v0-1-0'
 import { Route as BlogTrackyVsActualBudgetRouteImport } from './routes/blog/tracky-vs-actual-budget'
@@ -52,6 +53,7 @@ import { Route as ItVsFogliDiCalcoloRouteImport } from './routes/it/vs-fogli-di-
 import { Route as DotwellKnownOauthProtectedResourceMcpRouteImport } from './routes/[.]well-known.oauth-protected-resource.mcp'
 import { Route as ItBlogIndexRouteImport } from './routes/it/blog/index'
 import { Route as ItBlogConnectAiAssistantMcpRouteImport } from './routes/it/blog/connect-ai-assistant-mcp'
+import { Route as ItBlogImportBankCsvWithoutDuplicatesRouteImport } from './routes/it/blog/import-bank-csv-without-duplicates'
 import { Route as ItBlogSelfHostingTrackyDockerRouteImport } from './routes/it/blog/self-hosting-tracky-docker'
 import { Route as ItBlogTrackyV010RouteImport } from './routes/it/blog/tracky-v0-1-0'
 import { Route as ItBlogTrackyVsActualBudgetRouteImport } from './routes/it/blog/tracky-vs-actual-budget'
@@ -175,6 +177,12 @@ const BlogConnectAiAssistantMcpRoute =
   BlogConnectAiAssistantMcpRouteImport.update({
     id: '/blog/connect-ai-assistant-mcp',
     path: '/blog/connect-ai-assistant-mcp',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const BlogImportBankCsvWithoutDuplicatesRoute =
+  BlogImportBankCsvWithoutDuplicatesRouteImport.update({
+    id: '/blog/import-bank-csv-without-duplicates',
+    path: '/blog/import-bank-csv-without-duplicates',
     getParentRoute: () => rootRouteImport,
   } as any)
 const BlogSelfHostingTrackyDockerRoute =
@@ -312,6 +320,12 @@ const ItBlogConnectAiAssistantMcpRoute =
   ItBlogConnectAiAssistantMcpRouteImport.update({
     id: '/it/blog/connect-ai-assistant-mcp',
     path: '/it/blog/connect-ai-assistant-mcp',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ItBlogImportBankCsvWithoutDuplicatesRoute =
+  ItBlogImportBankCsvWithoutDuplicatesRouteImport.update({
+    id: '/it/blog/import-bank-csv-without-duplicates',
+    path: '/it/blog/import-bank-csv-without-duplicates',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ItBlogSelfHostingTrackyDockerRoute =
@@ -555,6 +569,7 @@ export interface FileRoutesByFullPath {
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/blog/connect-ai-assistant-mcp': typeof BlogConnectAiAssistantMcpRoute
+  '/blog/import-bank-csv-without-duplicates': typeof BlogImportBankCsvWithoutDuplicatesRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
@@ -581,6 +596,7 @@ export interface FileRoutesByFullPath {
   '/it/': typeof ItIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/it/blog/connect-ai-assistant-mcp': typeof ItBlogConnectAiAssistantMcpRoute
+  '/it/blog/import-bank-csv-without-duplicates': typeof ItBlogImportBankCsvWithoutDuplicatesRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
@@ -637,6 +653,7 @@ export interface FileRoutesByTo {
   '/vs-spreadsheets': typeof VsSpreadsheetsRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/blog/connect-ai-assistant-mcp': typeof BlogConnectAiAssistantMcpRoute
+  '/blog/import-bank-csv-without-duplicates': typeof BlogImportBankCsvWithoutDuplicatesRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
@@ -663,6 +680,7 @@ export interface FileRoutesByTo {
   '/it': typeof ItIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/it/blog/connect-ai-assistant-mcp': typeof ItBlogConnectAiAssistantMcpRoute
+  '/it/blog/import-bank-csv-without-duplicates': typeof ItBlogImportBankCsvWithoutDuplicatesRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
@@ -720,6 +738,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/blog/connect-ai-assistant-mcp': typeof BlogConnectAiAssistantMcpRoute
+  '/blog/import-bank-csv-without-duplicates': typeof BlogImportBankCsvWithoutDuplicatesRoute
   '/blog/self-hosting-tracky-docker': typeof BlogSelfHostingTrackyDockerRoute
   '/blog/tracky-v0-1-0': typeof BlogTrackyV010Route
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
@@ -746,6 +765,7 @@ export interface FileRoutesById {
   '/it/': typeof ItIndexRoute
   '/.well-known/oauth-protected-resource/mcp': typeof DotwellKnownOauthProtectedResourceMcpRoute
   '/it/blog/connect-ai-assistant-mcp': typeof ItBlogConnectAiAssistantMcpRoute
+  '/it/blog/import-bank-csv-without-duplicates': typeof ItBlogImportBankCsvWithoutDuplicatesRoute
   '/it/blog/self-hosting-tracky-docker': typeof ItBlogSelfHostingTrackyDockerRoute
   '/it/blog/tracky-v0-1-0': typeof ItBlogTrackyV010Route
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
@@ -804,6 +824,7 @@ export interface FileRouteTypes {
     | '/vs-spreadsheets'
     | '/.well-known/oauth-protected-resource'
     | '/blog/connect-ai-assistant-mcp'
+    | '/blog/import-bank-csv-without-duplicates'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
@@ -830,6 +851,7 @@ export interface FileRouteTypes {
     | '/it/'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/it/blog/connect-ai-assistant-mcp'
+    | '/it/blog/import-bank-csv-without-duplicates'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
@@ -886,6 +908,7 @@ export interface FileRouteTypes {
     | '/vs-spreadsheets'
     | '/.well-known/oauth-protected-resource'
     | '/blog/connect-ai-assistant-mcp'
+    | '/blog/import-bank-csv-without-duplicates'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
@@ -912,6 +935,7 @@ export interface FileRouteTypes {
     | '/it'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/it/blog/connect-ai-assistant-mcp'
+    | '/it/blog/import-bank-csv-without-duplicates'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
@@ -968,6 +992,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/_app'
     | '/blog/connect-ai-assistant-mcp'
+    | '/blog/import-bank-csv-without-duplicates'
     | '/blog/self-hosting-tracky-docker'
     | '/blog/tracky-v0-1-0'
     | '/blog/tracky-vs-actual-budget'
@@ -994,6 +1019,7 @@ export interface FileRouteTypes {
     | '/it/'
     | '/.well-known/oauth-protected-resource/mcp'
     | '/it/blog/connect-ai-assistant-mcp'
+    | '/it/blog/import-bank-csv-without-duplicates'
     | '/it/blog/self-hosting-tracky-docker'
     | '/it/blog/tracky-v0-1-0'
     | '/it/blog/tracky-vs-actual-budget'
@@ -1052,6 +1078,7 @@ export interface RootRouteChildren {
   VsSpreadsheetsRoute: typeof VsSpreadsheetsRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   BlogConnectAiAssistantMcpRoute: typeof BlogConnectAiAssistantMcpRoute
+  BlogImportBankCsvWithoutDuplicatesRoute: typeof BlogImportBankCsvWithoutDuplicatesRoute
   BlogSelfHostingTrackyDockerRoute: typeof BlogSelfHostingTrackyDockerRoute
   BlogTrackyV010Route: typeof BlogTrackyV010Route
   BlogTrackyVsActualBudgetRoute: typeof BlogTrackyVsActualBudgetRoute
@@ -1077,6 +1104,7 @@ export interface RootRouteChildren {
   BlogIndexRoute: typeof BlogIndexRoute
   ItIndexRoute: typeof ItIndexRoute
   ItBlogConnectAiAssistantMcpRoute: typeof ItBlogConnectAiAssistantMcpRoute
+  ItBlogImportBankCsvWithoutDuplicatesRoute: typeof ItBlogImportBankCsvWithoutDuplicatesRoute
   ItBlogSelfHostingTrackyDockerRoute: typeof ItBlogSelfHostingTrackyDockerRoute
   ItBlogTrackyV010Route: typeof ItBlogTrackyV010Route
   ItBlogTrackyVsActualBudgetRoute: typeof ItBlogTrackyVsActualBudgetRoute
@@ -1213,6 +1241,13 @@ declare module '@tanstack/react-router' {
       path: '/blog/connect-ai-assistant-mcp'
       fullPath: '/blog/connect-ai-assistant-mcp'
       preLoaderRoute: typeof BlogConnectAiAssistantMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/import-bank-csv-without-duplicates': {
+      id: '/blog/import-bank-csv-without-duplicates'
+      path: '/blog/import-bank-csv-without-duplicates'
+      fullPath: '/blog/import-bank-csv-without-duplicates'
+      preLoaderRoute: typeof BlogImportBankCsvWithoutDuplicatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/self-hosting-tracky-docker': {
@@ -1395,6 +1430,13 @@ declare module '@tanstack/react-router' {
       path: '/it/blog/connect-ai-assistant-mcp'
       fullPath: '/it/blog/connect-ai-assistant-mcp'
       preLoaderRoute: typeof ItBlogConnectAiAssistantMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/blog/import-bank-csv-without-duplicates': {
+      id: '/it/blog/import-bank-csv-without-duplicates'
+      path: '/it/blog/import-bank-csv-without-duplicates'
+      fullPath: '/it/blog/import-bank-csv-without-duplicates'
+      preLoaderRoute: typeof ItBlogImportBankCsvWithoutDuplicatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/it/blog/self-hosting-tracky-docker': {
@@ -1812,6 +1854,8 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRouteWithChildren,
   BlogConnectAiAssistantMcpRoute: BlogConnectAiAssistantMcpRoute,
+  BlogImportBankCsvWithoutDuplicatesRoute:
+    BlogImportBankCsvWithoutDuplicatesRoute,
   BlogSelfHostingTrackyDockerRoute: BlogSelfHostingTrackyDockerRoute,
   BlogTrackyV010Route: BlogTrackyV010Route,
   BlogTrackyVsActualBudgetRoute: BlogTrackyVsActualBudgetRoute,
@@ -1837,6 +1881,8 @@ const rootRouteChildren: RootRouteChildren = {
   BlogIndexRoute: BlogIndexRoute,
   ItIndexRoute: ItIndexRoute,
   ItBlogConnectAiAssistantMcpRoute: ItBlogConnectAiAssistantMcpRoute,
+  ItBlogImportBankCsvWithoutDuplicatesRoute:
+    ItBlogImportBankCsvWithoutDuplicatesRoute,
   ItBlogSelfHostingTrackyDockerRoute: ItBlogSelfHostingTrackyDockerRoute,
   ItBlogTrackyV010Route: ItBlogTrackyV010Route,
   ItBlogTrackyVsActualBudgetRoute: ItBlogTrackyVsActualBudgetRoute,
