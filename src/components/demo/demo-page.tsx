@@ -48,6 +48,8 @@ export type DemoPageShellProps = {
   breadcrumbItems: Array<{ label: string; href?: string }>;
   heading: string;
   dek: string;
+  bannerBadge?: string;
+  modeChip?: string;
   switcherLink?: { href: string; label: string };
   children: React.ReactNode;
 };
@@ -59,6 +61,8 @@ export function DemoPageShell({
   breadcrumbItems,
   heading,
   dek,
+  bannerBadge,
+  modeChip,
   switcherLink,
   children,
 }: DemoPageShellProps) {
@@ -76,7 +80,7 @@ export function DemoPageShell({
       <div className="mka-demo-banner" role="region" aria-label={copy.bannerAriaLabel}>
         <div className="mka-demo-container mka-demo-banner-inner">
           <p className="mka-demo-banner-copy">
-            <Chip tone="marigold">{copy.bannerBadge}</Chip>
+            <Chip tone="marigold">{bannerBadge ?? copy.bannerBadge}</Chip>
             <span>{copy.bannerText}</span>
           </p>
           <div className="mka-demo-banner-actions">
@@ -106,7 +110,7 @@ export function DemoPageShell({
           <ChipRow>
             <Chip tone="cobalt">{copy.chips[0]}</Chip>
             <Chip tone="marigold">{copy.chips[1]}</Chip>
-            <Chip tone="sage">{copy.chips[2]}</Chip>
+            <Chip tone="sage">{modeChip ?? copy.chips[2]}</Chip>
           </ChipRow>
           <h1 className="mka-hero-headline">{heading}</h1>
           <p className="mka-hero-dek">{dek}</p>

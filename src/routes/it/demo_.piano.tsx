@@ -7,9 +7,9 @@ import { SITE_ORIGIN } from '@/lib/marketing/pages';
 import { breadcrumbJsonLd, buildMarketingHead, ogImageFor, softwareAppJsonLd } from '@/lib/marketing/seo';
 
 const path = '/it/demo/piano';
-const title = 'Demo Piano Tracky — Piano zero-based in sola lettura';
+const title = 'Demo Piano Tracky — Sandbox interattiva zero-based';
 const description =
-  'Esplora il Piano zero-based di Tracky con dati finti in euro, senza registrazione. Vedi Da assegnare a zero insieme ad Assegnato, Attività e Disponibile.';
+  'Prova la sandbox interattiva del Piano zero-based di Tracky nel browser, senza registrazione. Modifica i bucket in euro e guarda Da assegnare in tempo reale.';
 const breadcrumbs = [
   { name: 'Home', path: '/it/' },
   { name: 'Demo', path: '/it/demo' },

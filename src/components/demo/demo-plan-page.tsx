@@ -10,8 +10,10 @@ const demoPlanPageCopy = {
     demoHref: '/demo',
     demoLabel: 'Demo',
     planLabel: 'Plan',
+    bannerBadge: 'Interactive sandbox',
+    modeChip: 'Interactive sandbox',
     heading: 'Zero-based plan demo',
-    dek: 'In a zero-based plan, every euro of real income gets a job across category buckets until Ready to assign reaches zero. Inspect how a sample monthly euro household tracks Assigned, Activity, and Available without signing up.',
+    dek: 'In a zero-based plan, every euro of income gets a job across category buckets until Ready to assign reaches zero. Edit any bucket, add a sample bonus, or clear and budget from scratch right in your browser—no sign-up required.',
     backToDashboardLabel: '← Back to the dashboard demo',
   },
   it: {
@@ -20,8 +22,10 @@ const demoPlanPageCopy = {
     demoHref: '/it/demo',
     demoLabel: 'Demo',
     planLabel: 'Piano',
+    bannerBadge: 'Sandbox interattiva',
+    modeChip: 'Sandbox interattiva',
     heading: 'Demo del piano zero-based',
-    dek: 'In un piano zero-based ogni euro di entrate reali riceve un compito tra i bucket di categoria finché Da assegnare arriva a zero. Esplora come una famiglia di esempio in euro tiene traccia di Assegnato, Attività e Disponibile senza registrazione.',
+    dek: 'In un piano zero-based ogni euro di entrate riceve un compito tra i bucket di categoria finché Da assegnare arriva a zero. Modifica qualsiasi bucket, aggiungi un bonus di esempio o riparti da zero nel browser, senza registrazione.',
     backToDashboardLabel: '← Torna alla demo della dashboard',
   },
 } as const;
@@ -41,6 +45,8 @@ export function DemoPlanPageView({ auth, locale, today }: { auth: MarketingAuth;
       ]}
       heading={copy.heading}
       dek={copy.dek}
+      bannerBadge={copy.bannerBadge}
+      modeChip={copy.modeChip}
       switcherLink={{ href: copy.demoHref, label: copy.backToDashboardLabel }}
     >
       <DemoPlan locale={locale} today={today} />

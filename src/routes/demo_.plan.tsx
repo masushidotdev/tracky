@@ -7,9 +7,9 @@ import { SITE_ORIGIN } from '@/lib/marketing/pages';
 import { breadcrumbJsonLd, buildMarketingHead, ogImageFor, softwareAppJsonLd } from '@/lib/marketing/seo';
 
 const path = '/demo/plan';
-const title = 'Tracky Plan Demo — Read-only zero-based budgeting plan';
+const title = 'Tracky Plan Demo — Interactive zero-based budgeting sandbox';
 const description =
-  'Explore Tracky’s zero-based Plan with sample euro buckets—no sign-up required. See Ready to assign at zero alongside Assigned, Activity, and Available.';
+  'Try Tracky’s interactive zero-based Plan sandbox in your browser—no sign-up required. Reassign sample euro buckets and watch Ready to assign update live.';
 const breadcrumbs = [
   { name: 'Home', path: '/' },
   { name: 'Demo', path: '/demo' },
