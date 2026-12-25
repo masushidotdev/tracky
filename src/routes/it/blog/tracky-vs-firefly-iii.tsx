@@ -224,8 +224,8 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
                 un’anteprima completa prima della conferma.
               </p>
               <p>
-                Per vedere come funziona l’assegnazione a base zero in Tracky prima di registrarti, apri la{' '}
-                <a href={PLAN_DEMO_URL}>demo del Piano in sola lettura</a> (dati finti in euro, senza registrazione).
+                Per provare l’assegnazione a base zero in Tracky prima di registrarti, apri la{' '}
+                <a href={PLAN_DEMO_URL}>demo interattiva del Piano</a> (dati finti in euro, senza registrazione).
               </p>
             </B1ArticleEntry>
 
@@ -498,7 +498,7 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
                 <a href={FIREFLY_DEMO_DOC_URL} target="_blank" rel="noopener noreferrer">
                   sito demo pubblico ufficiale ↗
                 </a>, mentre Tracky offre una <a href={DEMO_URL}>demo della dashboard senza account</a> e una{' '}
-                <a href={PLAN_DEMO_URL}>demo del Piano in sola lettura</a> con dati finti in euro. Se in futuro volessi
+                <a href={PLAN_DEMO_URL}>demo interattiva del Piano</a> con dati finti in euro. Se in futuro volessi
                 spostare i movimenti da Firefly III a Tracky, esporta il CSV da Firefly III e importalo tramite la
                 mappatura colonne di Tracky: non esiste un importatore dedicato per Firefly III.
               </p>
@@ -710,7 +710,7 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
                   <a href={VS_ACTUAL_ARTICLE_URL}>Tracky vs Actual Budget: quale scegliere?</a>
                 </li>
                 <li>
-                  <a href={PLAN_DEMO_URL}>Demo del Piano in sola lettura (dati finti in euro, senza registrazione)</a>
+                  <a href={PLAN_DEMO_URL}>Demo interattiva del Piano (dati finti in euro, senza registrazione)</a>
                 </li>
               </ul>
             </B1ArticleEntry>
@@ -725,8 +725,8 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
         items={[
           {
             kicker: 'Demo',
-            title: 'Prova la demo del Piano in sola lettura',
-            description: 'Esplora bucket zero-based, target e Da assegnare con dati finti in euro, senza registrazione.',
+            title: 'Prova la demo interattiva del Piano',
+            description: 'Modifica bucket zero-based e Da assegnare nel browser con dati finti in euro, senza registrazione.',
             href: '/it/demo/piano',
             ctaLabel: 'Apri la demo del Piano →',
           },
@@ -790,7 +790,7 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
       />
 
       <FinalCta
-        headline="Prova la demo del Piano in sola lettura o inizia gratis."
+        headline="Prova la demo interattiva del Piano o inizia gratis."
         meta="Demo senza registrazione con dati finti in euro · App ospitata €0 · Self-host Docker MIT"
         primaryCta={<AuthCta auth={auth} locale="it" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={

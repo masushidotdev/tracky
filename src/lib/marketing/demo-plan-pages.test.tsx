@@ -49,7 +49,7 @@ describe('buildDemoPlanData', () => {
   });
 });
 
-describe('Public read-only plan demo routes (/demo/plan and /it/demo/piano)', () => {
+describe('Public interactive plan demo routes (/demo/plan and /it/demo/piano)', () => {
   test('registry pairs the two paths and the sitemap lists both', () => {
     const page = marketingPages.find((entry) => entry.key === 'demo-plan');
     expect(page).toMatchObject({ en: '/demo/plan', it: '/it/demo/piano' });
@@ -69,8 +69,10 @@ describe('Public read-only plan demo routes (/demo/plan and /it/demo/piano)', ()
       Component: DemoPlanEnView,
       Route: DemoPlanEnRoute,
       banner: 'Demo – fake data. Nothing here is real and nothing is saved.',
+      sandboxBadge: 'Interactive sandbox · Sample data',
       heading: 'Zero-based plan demo',
-      labels: ['Ready to assign', 'Assigned', 'Activity', 'Available'],
+      labels: ['Ready to assign', 'Assigned', 'Activity', 'Available', '+€250 bonus', 'Clear all', 'Undo', 'Reset sample'],
+      titleNeedle: 'Interactive',
       cta: 'Create your free account',
     },
     {
@@ -83,14 +85,17 @@ describe('Public read-only plan demo routes (/demo/plan and /it/demo/piano)', ()
       Component: DemoPlanItView,
       Route: DemoPlanItRoute,
       banner: 'Demo – dati finti. Niente qui è reale e niente viene salvato.',
+      sandboxBadge: 'Sandbox interattiva · Dati di esempio',
       heading: 'Demo del piano zero-based',
-      labels: ['Da assegnare', 'Assegnato', 'Attività', 'Disponibile'],
+      labels: ['Da assegnare', 'Assegnato', 'Attività', 'Disponibile', '+250 € bonus', 'Azzera tutto', 'Annulla', 'Ripristina esempio'],
+      titleNeedle: 'Sandbox interattiva',
       cta: 'Crea il tuo account gratuito',
     },
-  ])('$name page renders the plan with fake data, CTA, SEO head and clean links', (c) => {
+  ])('$name page renders the interactive plan sandbox with fake data, CTA, SEO head and clean links', (c) => {
     const html = renderToStaticMarkup(React.createElement(c.Component, { auth: loggedOutAuth, today: FIXED_DATE }));
     const text = extractVisibleText(html);
     expect(text).toContain(c.banner);
+    expect(text).toContain(c.sandboxBadge);
     expect(text).toContain(c.heading);
     for (const label of c.labels) expect(text).toContain(label);
     expect(text).toContain(c.cta);
@@ -112,7 +117,11 @@ describe('Public read-only plan demo routes (/demo/plan and /it/demo/piano)', ()
       links: Array<{ rel: string; hrefLang?: string; href: string }>;
     };
     expect(head.meta.find((entry) => entry.name === 'robots')?.content).toBe('index, follow');
-    expect(head.meta.find((entry) => typeof entry.title === 'string')?.title).toContain('Tracky');
+    const title = head.meta.find((entry) => typeof entry.title === 'string')?.title ?? '';
+    expect(title).toContain('Tracky');
+    expect(title).toContain(c.titleNeedle);
+    expect(title.toLowerCase()).not.toContain('read-only');
+    expect(title.toLowerCase()).not.toContain('sola lettura');
     const description = head.meta.find((entry) => entry.name === 'description')?.content ?? '';
     expect(description.length).toBeGreaterThan(0);
     expect(description.length).toBeLessThanOrEqual(160);

@@ -223,8 +223,8 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
                 <em>Reset available</em> — always showing a full preview before you confirm.
               </p>
               <p>
-                To see how zero-based assignment looks in Tracky before creating an account, open the{' '}
-                <a href={PLAN_DEMO_URL}>read-only Plan demo</a> (sample euro data, no sign-up).
+                To try zero-based assignment in Tracky before creating an account, open the{' '}
+                <a href={PLAN_DEMO_URL}>interactive zero-based Plan demo</a> (sample euro data, no sign-up).
               </p>
             </B1ArticleEntry>
 
@@ -490,8 +490,8 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
                 If you are still deciding, both projects let you explore before committing: Firefly III runs an{' '}
                 <a href={FIREFLY_DEMO_DOC_URL} target="_blank" rel="noopener noreferrer">
                   official public demo website ↗
-                </a>, and Tracky offers a <a href={DEMO_URL}>no-signup dashboard demo</a> and a{' '}
-                <a href={PLAN_DEMO_URL}>read-only Plan demo</a> with sample euro data. If you ever move transactions from
+                </a>, and Tracky offers a <a href={DEMO_URL}>no-signup dashboard demo</a> and an{' '}
+                <a href={PLAN_DEMO_URL}>interactive zero-based Plan demo</a> with sample euro data. If you ever move transactions from
                 Firefly III to Tracky, export CSV from Firefly III and import it with Tracky’s CSV column mapper —
                 there is no dedicated Firefly III importer in Tracky.
               </p>
@@ -703,7 +703,7 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
                   <a href={VS_ACTUAL_ARTICLE_URL}>Tracky vs Actual Budget: which should you choose?</a>
                 </li>
                 <li>
-                  <a href={PLAN_DEMO_URL}>Read-only Plan demo (sample euro data, no sign-up)</a>
+                  <a href={PLAN_DEMO_URL}>Interactive zero-based Plan demo (sample euro data, no sign-up)</a>
                 </li>
               </ul>
             </B1ArticleEntry>
@@ -718,8 +718,8 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
         items={[
           {
             kicker: 'Demo',
-            title: 'Try the read-only Plan demo',
-            description: 'Explore zero-based buckets, targets, and Ready to Assign with sample euro data — no sign-up.',
+            title: 'Try the interactive zero-based Plan demo',
+            description: 'Edit zero-based buckets and Ready to Assign with sample euro data in your browser — no sign-up.',
             href: '/demo/plan',
             ctaLabel: 'Open the Plan demo →',
           },
@@ -783,7 +783,7 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
       />
 
       <FinalCta
-        headline="Try the read-only Plan demo or start free."
+        headline="Try the interactive zero-based Plan demo or start free."
         meta="No-signup demo with sample euro data · €0 hosted app · MIT-licensed Docker self-host"
         primaryCta={<AuthCta auth={auth} locale="en" ctaLocation="marketing" variant="marigold" />}
         secondaryCta={
