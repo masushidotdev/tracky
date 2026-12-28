@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 26 pages (52 URLs)', () => {
-    expect(marketingPages).toHaveLength(26);
+  test('inventory covers 27 pages (54 URLs)', () => {
+    expect(marketingPages).toHaveLength(27);
   });
 });
 
@@ -547,6 +547,55 @@ describe('buildMarketingHead', () => {
       rel: 'alternate',
       hrefLang: 'x-default',
       href: 'https://www.trytracky.app/demo',
+    });
+
+    const cfEnHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/demo/cash-flow',
+      ogImage: ogImageFor('demo-cashflow'),
+    });
+    expect(cfEnHead.links).toContainEqual({ rel: 'canonical', href: 'https://www.trytracky.app/demo/cash-flow' });
+    expect(cfEnHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/demo/cash-flow',
+    });
+    expect(cfEnHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/demo/flusso-di-cassa',
+    });
+    expect(cfEnHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/demo/cash-flow',
+    });
+
+    const cfItHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/demo/flusso-di-cassa',
+      ogImage: ogImageFor('demo-cashflow'),
+    });
+    expect(cfItHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/demo/flusso-di-cassa',
+    });
+    expect(cfItHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/demo/cash-flow',
+    });
+    expect(cfItHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/demo/flusso-di-cassa',
+    });
+    expect(cfItHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/demo/cash-flow',
     });
   });
 

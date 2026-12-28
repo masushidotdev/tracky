@@ -32,6 +32,7 @@ import { Route as BlogTrackyV010RouteImport } from './routes/blog/tracky-v0-1-0'
 import { Route as BlogTrackyVsActualBudgetRouteImport } from './routes/blog/tracky-vs-actual-budget'
 import { Route as BlogTrackyVsFireflyIiiRouteImport } from './routes/blog/tracky-vs-firefly-iii'
 import { Route as BlogTrackyVsYnabRouteImport } from './routes/blog/tracky-vs-ynab'
+import { Route as DemoCashFlowRouteImport } from './routes/demo_.cash-flow'
 import { Route as DemoPlanRouteImport } from './routes/demo_.plan'
 import { Route as FeaturesAiAnalystRouteImport } from './routes/features/ai-analyst'
 import { Route as FeaturesBankConnectionsRouteImport } from './routes/features/bank-connections'
@@ -59,6 +60,7 @@ import { Route as ItBlogTrackyV010RouteImport } from './routes/it/blog/tracky-v0
 import { Route as ItBlogTrackyVsActualBudgetRouteImport } from './routes/it/blog/tracky-vs-actual-budget'
 import { Route as ItBlogTrackyVsFireflyIiiRouteImport } from './routes/it/blog/tracky-vs-firefly-iii'
 import { Route as ItBlogTrackyVsYnabRouteImport } from './routes/it/blog/tracky-vs-ynab'
+import { Route as ItDemoFlussoDiCassaRouteImport } from './routes/it/demo_.flusso-di-cassa'
 import { Route as ItDemoPianoRouteImport } from './routes/it/demo_.piano'
 import { Route as ItFunzioniAnalystAiRouteImport } from './routes/it/funzioni/analyst-ai'
 import { Route as ItFunzioniCollegamentoBancarioRouteImport } from './routes/it/funzioni/collegamento-bancario'
@@ -212,6 +214,11 @@ const BlogTrackyVsYnabRoute = BlogTrackyVsYnabRouteImport.update({
   path: '/blog/tracky-vs-ynab',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DemoCashFlowRoute = DemoCashFlowRouteImport.update({
+  id: '/demo_/cash-flow',
+  path: '/demo/cash-flow',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DemoPlanRoute = DemoPlanRouteImport.update({
   id: '/demo_/plan',
   path: '/demo/plan',
@@ -354,6 +361,11 @@ const ItBlogTrackyVsFireflyIiiRoute =
 const ItBlogTrackyVsYnabRoute = ItBlogTrackyVsYnabRouteImport.update({
   id: '/it/blog/tracky-vs-ynab',
   path: '/it/blog/tracky-vs-ynab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ItDemoFlussoDiCassaRoute = ItDemoFlussoDiCassaRouteImport.update({
+  id: '/it/demo_/flusso-di-cassa',
+  path: '/it/demo/flusso-di-cassa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItDemoPianoRoute = ItDemoPianoRouteImport.update({
@@ -575,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
   '/blog/tracky-vs-firefly-iii': typeof BlogTrackyVsFireflyIiiRoute
   '/blog/tracky-vs-ynab': typeof BlogTrackyVsYnabRoute
+  '/demo/cash-flow': typeof DemoCashFlowRoute
   '/demo/plan': typeof DemoPlanRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
   '/features/bank-connections': typeof FeaturesBankConnectionsRoute
@@ -602,6 +615,7 @@ export interface FileRoutesByFullPath {
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
   '/it/blog/tracky-vs-firefly-iii': typeof ItBlogTrackyVsFireflyIiiRoute
   '/it/blog/tracky-vs-ynab': typeof ItBlogTrackyVsYnabRoute
+  '/it/demo/flusso-di-cassa': typeof ItDemoFlussoDiCassaRoute
   '/it/demo/piano': typeof ItDemoPianoRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
   '/it/funzioni/collegamento-bancario': typeof ItFunzioniCollegamentoBancarioRoute
@@ -659,6 +673,7 @@ export interface FileRoutesByTo {
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
   '/blog/tracky-vs-firefly-iii': typeof BlogTrackyVsFireflyIiiRoute
   '/blog/tracky-vs-ynab': typeof BlogTrackyVsYnabRoute
+  '/demo/cash-flow': typeof DemoCashFlowRoute
   '/demo/plan': typeof DemoPlanRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
   '/features/bank-connections': typeof FeaturesBankConnectionsRoute
@@ -686,6 +701,7 @@ export interface FileRoutesByTo {
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
   '/it/blog/tracky-vs-firefly-iii': typeof ItBlogTrackyVsFireflyIiiRoute
   '/it/blog/tracky-vs-ynab': typeof ItBlogTrackyVsYnabRoute
+  '/it/demo/flusso-di-cassa': typeof ItDemoFlussoDiCassaRoute
   '/it/demo/piano': typeof ItDemoPianoRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
   '/it/funzioni/collegamento-bancario': typeof ItFunzioniCollegamentoBancarioRoute
@@ -744,6 +760,7 @@ export interface FileRoutesById {
   '/blog/tracky-vs-actual-budget': typeof BlogTrackyVsActualBudgetRoute
   '/blog/tracky-vs-firefly-iii': typeof BlogTrackyVsFireflyIiiRoute
   '/blog/tracky-vs-ynab': typeof BlogTrackyVsYnabRoute
+  '/demo_/cash-flow': typeof DemoCashFlowRoute
   '/demo_/plan': typeof DemoPlanRoute
   '/features/ai-analyst': typeof FeaturesAiAnalystRoute
   '/features/bank-connections': typeof FeaturesBankConnectionsRoute
@@ -771,6 +788,7 @@ export interface FileRoutesById {
   '/it/blog/tracky-vs-actual-budget': typeof ItBlogTrackyVsActualBudgetRoute
   '/it/blog/tracky-vs-firefly-iii': typeof ItBlogTrackyVsFireflyIiiRoute
   '/it/blog/tracky-vs-ynab': typeof ItBlogTrackyVsYnabRoute
+  '/it/demo_/flusso-di-cassa': typeof ItDemoFlussoDiCassaRoute
   '/it/demo_/piano': typeof ItDemoPianoRoute
   '/it/funzioni/analyst-ai': typeof ItFunzioniAnalystAiRoute
   '/it/funzioni/collegamento-bancario': typeof ItFunzioniCollegamentoBancarioRoute
@@ -830,6 +848,7 @@ export interface FileRouteTypes {
     | '/blog/tracky-vs-actual-budget'
     | '/blog/tracky-vs-firefly-iii'
     | '/blog/tracky-vs-ynab'
+    | '/demo/cash-flow'
     | '/demo/plan'
     | '/features/ai-analyst'
     | '/features/bank-connections'
@@ -857,6 +876,7 @@ export interface FileRouteTypes {
     | '/it/blog/tracky-vs-actual-budget'
     | '/it/blog/tracky-vs-firefly-iii'
     | '/it/blog/tracky-vs-ynab'
+    | '/it/demo/flusso-di-cassa'
     | '/it/demo/piano'
     | '/it/funzioni/analyst-ai'
     | '/it/funzioni/collegamento-bancario'
@@ -914,6 +934,7 @@ export interface FileRouteTypes {
     | '/blog/tracky-vs-actual-budget'
     | '/blog/tracky-vs-firefly-iii'
     | '/blog/tracky-vs-ynab'
+    | '/demo/cash-flow'
     | '/demo/plan'
     | '/features/ai-analyst'
     | '/features/bank-connections'
@@ -941,6 +962,7 @@ export interface FileRouteTypes {
     | '/it/blog/tracky-vs-actual-budget'
     | '/it/blog/tracky-vs-firefly-iii'
     | '/it/blog/tracky-vs-ynab'
+    | '/it/demo/flusso-di-cassa'
     | '/it/demo/piano'
     | '/it/funzioni/analyst-ai'
     | '/it/funzioni/collegamento-bancario'
@@ -998,6 +1020,7 @@ export interface FileRouteTypes {
     | '/blog/tracky-vs-actual-budget'
     | '/blog/tracky-vs-firefly-iii'
     | '/blog/tracky-vs-ynab'
+    | '/demo_/cash-flow'
     | '/demo_/plan'
     | '/features/ai-analyst'
     | '/features/bank-connections'
@@ -1025,6 +1048,7 @@ export interface FileRouteTypes {
     | '/it/blog/tracky-vs-actual-budget'
     | '/it/blog/tracky-vs-firefly-iii'
     | '/it/blog/tracky-vs-ynab'
+    | '/it/demo_/flusso-di-cassa'
     | '/it/demo_/piano'
     | '/it/funzioni/analyst-ai'
     | '/it/funzioni/collegamento-bancario'
@@ -1084,6 +1108,7 @@ export interface RootRouteChildren {
   BlogTrackyVsActualBudgetRoute: typeof BlogTrackyVsActualBudgetRoute
   BlogTrackyVsFireflyIiiRoute: typeof BlogTrackyVsFireflyIiiRoute
   BlogTrackyVsYnabRoute: typeof BlogTrackyVsYnabRoute
+  DemoCashFlowRoute: typeof DemoCashFlowRoute
   DemoPlanRoute: typeof DemoPlanRoute
   FeaturesAiAnalystRoute: typeof FeaturesAiAnalystRoute
   FeaturesBankConnectionsRoute: typeof FeaturesBankConnectionsRoute
@@ -1110,6 +1135,7 @@ export interface RootRouteChildren {
   ItBlogTrackyVsActualBudgetRoute: typeof ItBlogTrackyVsActualBudgetRoute
   ItBlogTrackyVsFireflyIiiRoute: typeof ItBlogTrackyVsFireflyIiiRoute
   ItBlogTrackyVsYnabRoute: typeof ItBlogTrackyVsYnabRoute
+  ItDemoFlussoDiCassaRoute: typeof ItDemoFlussoDiCassaRoute
   ItDemoPianoRoute: typeof ItDemoPianoRoute
   ItFunzioniAnalystAiRoute: typeof ItFunzioniAnalystAiRoute
   ItFunzioniCollegamentoBancarioRoute: typeof ItFunzioniCollegamentoBancarioRoute
@@ -1283,6 +1309,13 @@ declare module '@tanstack/react-router' {
       path: '/blog/tracky-vs-ynab'
       fullPath: '/blog/tracky-vs-ynab'
       preLoaderRoute: typeof BlogTrackyVsYnabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo_/cash-flow': {
+      id: '/demo_/cash-flow'
+      path: '/demo/cash-flow'
+      fullPath: '/demo/cash-flow'
+      preLoaderRoute: typeof DemoCashFlowRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo_/plan': {
@@ -1472,6 +1505,13 @@ declare module '@tanstack/react-router' {
       path: '/it/blog/tracky-vs-ynab'
       fullPath: '/it/blog/tracky-vs-ynab'
       preLoaderRoute: typeof ItBlogTrackyVsYnabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/it/demo_/flusso-di-cassa': {
+      id: '/it/demo_/flusso-di-cassa'
+      path: '/it/demo/flusso-di-cassa'
+      fullPath: '/it/demo/flusso-di-cassa'
+      preLoaderRoute: typeof ItDemoFlussoDiCassaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/it/demo_/piano': {
@@ -1861,6 +1901,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogTrackyVsActualBudgetRoute: BlogTrackyVsActualBudgetRoute,
   BlogTrackyVsFireflyIiiRoute: BlogTrackyVsFireflyIiiRoute,
   BlogTrackyVsYnabRoute: BlogTrackyVsYnabRoute,
+  DemoCashFlowRoute: DemoCashFlowRoute,
   DemoPlanRoute: DemoPlanRoute,
   FeaturesAiAnalystRoute: FeaturesAiAnalystRoute,
   FeaturesBankConnectionsRoute: FeaturesBankConnectionsRoute,
@@ -1888,6 +1929,7 @@ const rootRouteChildren: RootRouteChildren = {
   ItBlogTrackyVsActualBudgetRoute: ItBlogTrackyVsActualBudgetRoute,
   ItBlogTrackyVsFireflyIiiRoute: ItBlogTrackyVsFireflyIiiRoute,
   ItBlogTrackyVsYnabRoute: ItBlogTrackyVsYnabRoute,
+  ItDemoFlussoDiCassaRoute: ItDemoFlussoDiCassaRoute,
   ItDemoPianoRoute: ItDemoPianoRoute,
   ItFunzioniAnalystAiRoute: ItFunzioniAnalystAiRoute,
   ItFunzioniCollegamentoBancarioRoute: ItFunzioniCollegamentoBancarioRoute,

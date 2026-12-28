@@ -51,6 +51,7 @@ export type DemoPageShellProps = {
   bannerBadge?: string;
   modeChip?: string;
   switcherLink?: { href: string; label: string };
+  switcherLinks?: Array<{ href: string; label: string }>;
   children: React.ReactNode;
 };
 
@@ -64,8 +65,10 @@ export function DemoPageShell({
   bannerBadge,
   modeChip,
   switcherLink,
+  switcherLinks,
   children,
 }: DemoPageShellProps) {
+  const resolvedSwitcherLinks = switcherLinks ?? (switcherLink ? [switcherLink] : []);
   const copy = sharedDemoCopy[locale];
   const authCta: DemoCtaKind = auth.user ? 'open_app' : 'signup';
   const trackDemoCta = (cta: DemoCtaKind, placement: DemoPlacement) => {
@@ -114,11 +117,13 @@ export function DemoPageShell({
           </ChipRow>
           <h1 className="mka-hero-headline">{heading}</h1>
           <p className="mka-hero-dek">{dek}</p>
-          {switcherLink ? (
+          {resolvedSwitcherLinks.length > 0 ? (
             <p className="mka-demo-switch">
-              <a className="mka-text-link" href={switcherLink.href}>
-                {switcherLink.label}
-              </a>
+              {resolvedSwitcherLinks.map((link) => (
+                <a key={link.href} className="mka-text-link" href={link.href}>
+                  {link.label}
+                </a>
+              ))}
             </p>
           ) : null}
         </div>
@@ -161,6 +166,8 @@ const demoDashboardPageCopy = {
     dek: 'Explore Tracky’s Safe to spend breakdown, zero-based Plan progress, cash-flow projection, and balance history using fictional euro accounts. Click the Safe to spend card to inspect the breakdown sheet.',
     planDemoHref: '/demo/plan',
     planDemoLabel: 'See the zero-based plan demo →',
+    cashflowDemoHref: '/demo/cash-flow',
+    cashflowDemoLabel: 'Try the cash-flow forecast sandbox →',
   },
   it: {
     path: '/it/demo',
@@ -170,6 +177,8 @@ const demoDashboardPageCopy = {
     dek: 'Esplora il Disponibile dopo le spese, l’avanzamento del Piano zero-based, la proiezione del flusso di cassa e lo storico del saldo con conti finti in euro. Fai clic sulla scheda Disponibile dopo le spese per aprire il dettaglio.',
     planDemoHref: '/it/demo/piano',
     planDemoLabel: 'Guarda la demo del piano zero-based →',
+    cashflowDemoHref: '/it/demo/flusso-di-cassa',
+    cashflowDemoLabel: 'Prova la sandbox del flusso di cassa →',
   },
 } as const;
 
@@ -184,7 +193,10 @@ export function DemoPageView({ auth, locale, today }: { auth: MarketingAuth; loc
       breadcrumbItems={[{ label: 'Home', href: copy.homeHref }, { label: copy.breadcrumbTitle }]}
       heading={copy.heading}
       dek={copy.dek}
-      switcherLink={{ href: copy.planDemoHref, label: copy.planDemoLabel }}
+      switcherLinks={[
+        { href: copy.planDemoHref, label: copy.planDemoLabel },
+        { href: copy.cashflowDemoHref, label: copy.cashflowDemoLabel },
+      ]}
     >
       <DemoDashboard locale={locale} today={today} />
     </DemoPageShell>

@@ -306,7 +306,10 @@ function DemoPlanContent({ locale, initialData }: { locale: AppLocale; initialDa
   const overAssignedMoney: Money = { amountMinor: -rtaMinor, currency: 'EUR' };
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border bg-background p-4 font-sans text-foreground shadow-sm sm:p-6">
+    <div
+      data-ph-block
+      className="flex flex-col gap-4 rounded-2xl border bg-background p-4 font-sans text-foreground shadow-sm sm:p-6"
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant="secondary">{copy.sandboxBadge}</Badge>

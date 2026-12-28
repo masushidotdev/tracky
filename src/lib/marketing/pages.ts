@@ -22,6 +22,7 @@ export const marketingPages: Array<MarketingPage> = [
   { key: 'home', en: '/', it: '/it/', priority: 1.0, changefreq: 'weekly' },
   { key: 'demo', en: '/demo', it: '/it/demo', priority: 0.9, changefreq: 'monthly' },
   { key: 'demo-plan', en: '/demo/plan', it: '/it/demo/piano', priority: 0.8, changefreq: 'monthly' },
+  { key: 'demo-cashflow', en: '/demo/cash-flow', it: '/it/demo/flusso-di-cassa', priority: 0.8, changefreq: 'monthly' },
   { key: 'pricing', en: '/pricing', it: '/it/prezzi', priority: 0.9, changefreq: 'monthly' },
   { key: 'faq', en: '/faq', it: '/it/domande-frequenti', priority: 0.8, changefreq: 'monthly' },
   {

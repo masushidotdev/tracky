@@ -97,6 +97,12 @@ describe('DemoPlan interactive sandbox (EN)', () => {
     expect(host.textContent).toContain('Interactive sandbox · Sample data');
     expect(host.textContent).toContain('Edits stay in your browser');
 
+    // Outer sandbox root blocks PostHog session replay and contains all interactive inputs
+    const sandboxRoot = host.querySelector('[data-ph-block]');
+    expect(sandboxRoot).not.toBeNull();
+    expect(sandboxRoot?.querySelector('input[aria-label="Assigned amount for Groceries"]')).not.toBeNull();
+    expect(sandboxRoot?.querySelector('[data-rta-state]')).not.toBeNull();
+
     const rtaCard = host.querySelector('[data-rta-state]');
     expect(rtaCard?.getAttribute('data-rta-state')).toBe('balanced');
     expect(rtaCard?.textContent).toContain('Zero-based');
