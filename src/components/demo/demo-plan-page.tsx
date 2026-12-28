@@ -8,6 +8,7 @@ const demoPlanPageCopy = {
     path: '/demo/plan',
     homeHref: '/',
     demoHref: '/demo',
+    cashflowHref: '/demo/cash-flow',
     demoLabel: 'Demo',
     planLabel: 'Plan',
     bannerBadge: 'Interactive sandbox',
@@ -15,11 +16,13 @@ const demoPlanPageCopy = {
     heading: 'Zero-based plan demo',
     dek: 'In a zero-based plan, every euro of income gets a job across category buckets until Ready to assign reaches zero. Edit any bucket, add a sample bonus, or clear and budget from scratch right in your browser—no sign-up required.',
     backToDashboardLabel: '← Back to the dashboard demo',
+    cashflowSandboxLabel: 'Try the cash-flow forecast sandbox →',
   },
   it: {
     path: '/it/demo/piano',
     homeHref: '/it/',
     demoHref: '/it/demo',
+    cashflowHref: '/it/demo/flusso-di-cassa',
     demoLabel: 'Demo',
     planLabel: 'Piano',
     bannerBadge: 'Sandbox interattiva',
@@ -27,6 +30,7 @@ const demoPlanPageCopy = {
     heading: 'Demo del piano zero-based',
     dek: 'In un piano zero-based ogni euro di entrate riceve un compito tra i bucket di categoria finché Da assegnare arriva a zero. Modifica qualsiasi bucket, aggiungi un bonus di esempio o riparti da zero nel browser, senza registrazione.',
     backToDashboardLabel: '← Torna alla demo della dashboard',
+    cashflowSandboxLabel: 'Prova la sandbox del flusso di cassa →',
   },
 } as const;
 
@@ -47,7 +51,10 @@ export function DemoPlanPageView({ auth, locale, today }: { auth: MarketingAuth;
       dek={copy.dek}
       bannerBadge={copy.bannerBadge}
       modeChip={copy.modeChip}
-      switcherLink={{ href: copy.demoHref, label: copy.backToDashboardLabel }}
+      switcherLinks={[
+        { href: copy.demoHref, label: copy.backToDashboardLabel },
+        { href: copy.cashflowHref, label: copy.cashflowSandboxLabel },
+      ]}
     >
       <DemoPlan locale={locale} today={today} />
     </DemoPageShell>
