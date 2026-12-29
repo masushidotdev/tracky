@@ -532,6 +532,14 @@ export function TrackyVsActualBudgetItView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Articolo',
+            title: 'Tracky vs Goodbudget: quale scegliere?',
+            description:
+              'Confronto su budget a buste, app mobile native, condivisione familiare, banche, flusso di cassa e self-hosting.',
+            href: '/it/blog/tracky-vs-goodbudget',
+            ctaLabel: "Leggi l'articolo →",
+          },
+          {
+            kicker: 'Articolo',
             title: 'Tracky vs Firefly III: quale scegliere?',
             description:
               'Budget a base zero e Flusso di cassa a confronto con contabilità in partita doppia, multi-valuta e self-hosting di Firefly III.',

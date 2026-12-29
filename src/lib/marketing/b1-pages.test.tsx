@@ -79,6 +79,16 @@ import {
   ImportBankCsvItView,
   importBankCsvItFaq,
 } from '@/routes/it/blog/import-bank-csv-without-duplicates';
+import {
+  Route as BlogVsGoodbudgetEnRoute,
+  TrackyVsGoodbudgetEnView,
+  trackyVsGoodbudgetArticleEnFaq,
+} from '@/routes/blog/tracky-vs-goodbudget';
+import {
+  Route as BlogVsGoodbudgetItRoute,
+  TrackyVsGoodbudgetItView,
+  trackyVsGoodbudgetArticleItFaq,
+} from '@/routes/it/blog/tracky-vs-goodbudget';
 
 const loggedOutAuth = {
   user: null,
@@ -394,9 +404,31 @@ const b1Pages = [
     faq: importBankCsvItFaq,
     blogDate: '2026-12-24',
   },
+  {
+    name: 'EN Blog Tracky vs Goodbudget',
+    locale: 'en' as const,
+    path: '/blog/tracky-vs-goodbudget',
+    altPath: '/it/blog/tracky-vs-goodbudget',
+    altLang: 'it',
+    Component: TrackyVsGoodbudgetEnView,
+    Route: BlogVsGoodbudgetEnRoute,
+    faq: trackyVsGoodbudgetArticleEnFaq,
+    blogDate: '2026-12-29',
+  },
+  {
+    name: 'IT Blog Tracky vs Goodbudget',
+    locale: 'it' as const,
+    path: '/it/blog/tracky-vs-goodbudget',
+    altPath: '/blog/tracky-vs-goodbudget',
+    altLang: 'en',
+    Component: TrackyVsGoodbudgetItView,
+    Route: BlogVsGoodbudgetItRoute,
+    faq: trackyVsGoodbudgetArticleItFaq,
+    blogDate: '2026-12-29',
+  },
 ];
 
-describe('Atelier Phase b1 marketing pages (26 routes EN/IT)', () => {
+describe('Atelier Phase b1 marketing pages (28 routes EN/IT)', () => {
   test.each(b1Pages)(
     '$name renders Atelier landmarks, one h1, clean copy, no Vivi markers, valid links, and 1:1 FAQ JSON-LD (logged-out)',
     ({ Component, Route, faq, locale, altPath, altLang, blogDate }) => {

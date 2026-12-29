@@ -16,6 +16,8 @@ describe('isBlockedEdgePath', () => {
     expect(isBlockedEdgePath('/it/blog/tracky-vs-ynab')).toBe(false);
     expect(isBlockedEdgePath('/blog/tracky-vs-firefly-iii')).toBe(false);
     expect(isBlockedEdgePath('/it/blog/tracky-vs-firefly-iii')).toBe(false);
+    expect(isBlockedEdgePath('/blog/tracky-vs-goodbudget')).toBe(false);
+    expect(isBlockedEdgePath('/it/blog/tracky-vs-goodbudget')).toBe(false);
     expect(isBlockedEdgePath('/blog/connect-ai-assistant-mcp')).toBe(false);
     expect(isBlockedEdgePath('/it/blog/connect-ai-assistant-mcp')).toBe(false);
     expect(isBlockedEdgePath('/docs/cdn-cgi')).toBe(false);

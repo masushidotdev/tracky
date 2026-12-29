@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Tracky vs Goodbudget blog article (EN/IT)**: Added bilingual comparison blog articles at `/blog/tracky-vs-goodbudget` and `/it/blog/tracky-vs-goodbudget`.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added
