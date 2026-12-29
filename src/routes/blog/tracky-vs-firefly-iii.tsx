@@ -725,6 +725,14 @@ export function TrackyVsFireflyIiiEnView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Article',
+            title: 'Tracky vs Goodbudget: which should you choose?',
+            description:
+              'Comparing envelope budgeting, native mobile apps, household sharing, bank sync, cash flow, and self-hosting.',
+            href: '/blog/tracky-vs-goodbudget',
+            ctaLabel: 'Read the article →',
+          },
+          {
+            kicker: 'Article',
             title: 'Tracky vs YNAB: which should you choose?',
             description: 'Zero-based assignment, true expenses, cash flow, bank sync, pricing, and ownership compared.',
             href: '/blog/tracky-vs-ynab',

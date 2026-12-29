@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexEnPosts: Array<BlogPostSummary> = [
   {
+    slug: 'tracky-vs-goodbudget',
+    href: '/blog/tracky-vs-goodbudget',
+    title: 'Tracky vs Goodbudget: which should you choose?',
+    description:
+      'A candid decision guide from the Tracky maintainer comparing Tracky and Goodbudget on envelope budgeting, price, bank sync, mobile apps, sharing, cash flow, and self-hosting.',
+    datePublished: '2026-12-29',
+    dateLabel: '29 Dec 2026',
+    tag: 'Comparison',
+    tagTone: 'sage',
+  },
+  {
     slug: 'import-bank-csv-without-duplicates',
     href: '/blog/import-bank-csv-without-duplicates',
     title: 'Import bank CSVs into Tracky without duplicates or broken decimals',

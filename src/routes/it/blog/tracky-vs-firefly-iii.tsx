@@ -732,6 +732,14 @@ export function TrackyVsFireflyIiiItView({ auth }: { auth: MarketingAuth }) {
           },
           {
             kicker: 'Articolo',
+            title: 'Tracky vs Goodbudget: quale scegliere?',
+            description:
+              'Confronto su budget a buste, app mobile native, condivisione familiare, banche, flusso di cassa e self-hosting.',
+            href: '/it/blog/tracky-vs-goodbudget',
+            ctaLabel: "Leggi l'articolo →",
+          },
+          {
+            kicker: 'Articolo',
             title: 'Tracky vs YNAB: quale scegliere?',
             description: 'Confronto su budget a base zero, spese annuali, flusso di cassa, banche, prezzi e possesso dei dati.',
             href: '/it/blog/tracky-vs-ynab',

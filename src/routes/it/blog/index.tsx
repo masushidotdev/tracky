@@ -33,6 +33,17 @@ type BlogPostSummary = {
 
 export const blogIndexItPosts: Array<BlogPostSummary> = [
   {
+    slug: 'tracky-vs-goodbudget',
+    href: '/it/blog/tracky-vs-goodbudget',
+    title: 'Tracky vs Goodbudget: quale scegliere?',
+    description:
+      'Guida pratica del maintainer di Tracky a confronto con Goodbudget su budget a buste, prezzi, banche, app mobile, condivisione, flusso di cassa e self-hosting.',
+    datePublished: '2026-12-29',
+    dateLabel: '29 dic 2026',
+    tag: 'Confronto',
+    tagTone: 'sage',
+  },
+  {
     slug: 'import-bank-csv-without-duplicates',
     href: '/it/blog/import-bank-csv-without-duplicates',
     title: 'Importare CSV bancari in Tracky senza duplicati né errori negli importi',

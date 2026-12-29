@@ -166,6 +166,13 @@ export const marketingPages: Array<MarketingPage> = [
     priority: 0.8,
     changefreq: 'monthly',
   },
+  {
+    key: 'blog-tracky-vs-goodbudget',
+    en: '/blog/tracky-vs-goodbudget',
+    it: '/it/blog/tracky-vs-goodbudget',
+    priority: 0.8,
+    changefreq: 'monthly',
+  },
 ];
 
 /** Bump when marketing copy changes; used as sitemap lastmod. */

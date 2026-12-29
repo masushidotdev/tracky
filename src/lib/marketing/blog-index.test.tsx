@@ -35,6 +35,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexEnView,
       Route: BlogIndexEnRoute,
       posts: blogIndexEnPosts,
+      expectedVsGoodbudgetHref: '/blog/tracky-vs-goodbudget',
       expectedCsvHref: '/blog/import-bank-csv-without-duplicates',
       expectedMcpHref: '/blog/connect-ai-assistant-mcp',
       expectedVsFireflyHref: '/blog/tracky-vs-firefly-iii',
@@ -54,6 +55,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component: BlogIndexItView,
       Route: BlogIndexItRoute,
       posts: blogIndexItPosts,
+      expectedVsGoodbudgetHref: '/it/blog/tracky-vs-goodbudget',
       expectedCsvHref: '/it/blog/import-bank-csv-without-duplicates',
       expectedMcpHref: '/it/blog/connect-ai-assistant-mcp',
       expectedVsFireflyHref: '/it/blog/tracky-vs-firefly-iii',
@@ -74,6 +76,7 @@ describe('Blog index pages (EN and IT)', () => {
       Component,
       Route,
       posts,
+      expectedVsGoodbudgetHref,
       expectedCsvHref,
       expectedMcpHref,
       expectedVsFireflyHref,
@@ -102,6 +105,7 @@ describe('Blog index pages (EN and IT)', () => {
       expect(cardMatches).toHaveLength(posts.length);
 
       const expectedOrder = [
+        expectedVsGoodbudgetHref,
         expectedCsvHref,
         expectedMcpHref,
         expectedVsFireflyHref,
@@ -201,42 +205,48 @@ describe('Blog index pages (EN and IT)', () => {
       expect(blogLd?.blogPost[0]).toMatchObject({
         headline: posts[0].title,
         url: `${SITE_ORIGIN}${posts[0].href}`,
-        datePublished: '2026-12-24',
+        datePublished: '2026-12-29',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[1]).toMatchObject({
         headline: posts[1].title,
         url: `${SITE_ORIGIN}${posts[1].href}`,
-        datePublished: '2026-12-18',
+        datePublished: '2026-12-24',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[2]).toMatchObject({
         headline: posts[2].title,
         url: `${SITE_ORIGIN}${posts[2].href}`,
-        datePublished: '2026-12-10',
+        datePublished: '2026-12-18',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[3]).toMatchObject({
         headline: posts[3].title,
         url: `${SITE_ORIGIN}${posts[3].href}`,
-        datePublished: '2026-12-03',
+        datePublished: '2026-12-10',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[4]).toMatchObject({
         headline: posts[4].title,
         url: `${SITE_ORIGIN}${posts[4].href}`,
-        datePublished: '2026-12-01',
+        datePublished: '2026-12-03',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[5]).toMatchObject({
         headline: posts[5].title,
         url: `${SITE_ORIGIN}${posts[5].href}`,
-        datePublished: '2026-11-26',
+        datePublished: '2026-12-01',
         inLanguage: locale,
       });
       expect(blogLd?.blogPost[6]).toMatchObject({
         headline: posts[6].title,
         url: `${SITE_ORIGIN}${posts[6].href}`,
+        datePublished: '2026-11-26',
+        inLanguage: locale,
+      });
+      expect(blogLd?.blogPost[7]).toMatchObject({
+        headline: posts[7].title,
+        url: `${SITE_ORIGIN}${posts[7].href}`,
         datePublished: '2026-11-24',
         inLanguage: locale,
       });
@@ -262,6 +272,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
     expect(footerMatch?.[1]).toContain('<a href="/blog">Blog</a>');
     expect(footerMatch?.[1]).toContain('href="/blog/import-bank-csv-without-duplicates"');
     expect(footerMatch?.[1]).toContain('href="/blog/connect-ai-assistant-mcp"');
+    expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-goodbudget"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-firefly-iii"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-ynab"');
     expect(footerMatch?.[1]).toContain('href="/blog/tracky-vs-actual-budget"');
@@ -286,6 +297,7 @@ describe('AtelierSite blog navigation, footer, and aria-current', () => {
     expect(footerMatch?.[1]).toContain('<a href="/it/blog">Blog</a>');
     expect(footerMatch?.[1]).toContain('href="/it/blog/import-bank-csv-without-duplicates"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/connect-ai-assistant-mcp"');
+    expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-goodbudget"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-firefly-iii"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-ynab"');
     expect(footerMatch?.[1]).toContain('href="/it/blog/tracky-vs-actual-budget"');

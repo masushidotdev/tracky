@@ -35,8 +35,8 @@ describe('marketing pages registry', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  test('inventory covers 27 pages (54 URLs)', () => {
-    expect(marketingPages).toHaveLength(27);
+  test('inventory covers 28 pages (56 URLs)', () => {
+    expect(marketingPages).toHaveLength(28);
   });
 });
 
@@ -400,6 +400,64 @@ describe('buildMarketingHead', () => {
     });
   });
 
+  test('Tracky vs Goodbudget blog routes resolve bilingual hreflang pair and OG image', () => {
+    const ogImage = ogImageFor('blog-tracky-vs-goodbudget');
+    expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-tracky-vs-goodbudget.png');
+    expect(existsSync(join(process.cwd(), 'public', 'og', 'og-blog-tracky-vs-goodbudget.png'))).toBe(true);
+
+    const enHead = buildMarketingHead({
+      ...base,
+      locale: 'en',
+      path: '/blog/tracky-vs-goodbudget',
+      ogImage,
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/blog/tracky-vs-goodbudget',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-goodbudget',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-goodbudget',
+    });
+    expect(enHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-goodbudget',
+    });
+
+    const itHead = buildMarketingHead({
+      ...base,
+      locale: 'it',
+      path: '/it/blog/tracky-vs-goodbudget',
+      ogImage,
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'canonical',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-goodbudget',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'en',
+      href: 'https://www.trytracky.app/blog/tracky-vs-goodbudget',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'it',
+      href: 'https://www.trytracky.app/it/blog/tracky-vs-goodbudget',
+    });
+    expect(itHead.links).toContainEqual({
+      rel: 'alternate',
+      hrefLang: 'x-default',
+      href: 'https://www.trytracky.app/blog/tracky-vs-goodbudget',
+    });
+  });
+
   test('Connect AI assistant MCP blog routes resolve bilingual hreflang pair and OG image', () => {
     const ogImage = ogImageFor('blog-connect-ai-assistant-mcp');
     expect(ogImage).toBe('https://www.trytracky.app/og/og-blog-connect-ai-assistant-mcp.png');
@@ -610,6 +668,7 @@ describe('buildMarketingHead', () => {
     expect(ogImageFor('blog-tracky-vs-actual-budget')).toContain('og-blog-tracky-vs-actual-budget.jpg');
     expect(ogImageFor('blog-tracky-vs-ynab')).toContain('og-blog-tracky-vs-ynab.jpg');
     expect(ogImageFor('blog-tracky-vs-firefly-iii')).toContain('og-blog-tracky-vs-firefly-iii.png');
+    expect(ogImageFor('blog-tracky-vs-goodbudget')).toContain('og-blog-tracky-vs-goodbudget.png');
     expect(ogImageFor('blog-connect-ai-assistant-mcp')).toContain('og-blog-connect-ai-assistant-mcp.png');
     expect(ogImageFor('blog-import-bank-csv-without-duplicates')).toContain(
       'og-blog-import-bank-csv-without-duplicates.png',
